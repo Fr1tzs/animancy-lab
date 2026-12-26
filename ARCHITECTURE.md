@@ -5,7 +5,8 @@ One TypeScript application owns one editable Project. The editor replaces affect
 ## Responsibilities
 
 - src/project.ts defines projects, immutable editing operations, the history cursor and the playback clock. A frame holds one cel per layer and a duration in ticks. A cel contains ordered ink and eraser strokes. Duplicate frames share unchanged data until edited.
-- src/storage.ts validates version 1 on import. Validate a new project before replacing the current one. Retain old samples and migrate explicitly before changing versions.
+- src/storage.ts accepts v1 strokes and v2 strokes plus rectangle edits. The first patch upgrades a project on write. src/selection.ts stores run-length encoded RGBA and undoable placement operations. A clear rectangle has no pixel runs.
+- src/export.ts composites the visible frame onto white. src/gif.ts writes per-frame palettes and LZW blocks. src/mp4.ts encodes independent AVC samples and writes frame holds as MP4 sample durations. These paths use the artwork raster and never read the interactive cursor or selection overlay.
 - src/render.ts draws masks for pressure-sensitive strokes, applies erasing inside a layer, composites layers and caches up to five full frames. Caches are disposable. Pressure and tilt are saved. Tilt does not yet change the brush.
 - src/main.ts connects controls and pointer input to those operations. A complete stroke is one undo step. View transforms are inverted before storing samples. Playback follows elapsed time. Screen controls never enter exported artwork.
 - index.html and style.css define the workspace. Keep browser imports and DOM code out of project and storage.

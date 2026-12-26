@@ -4,6 +4,10 @@ See [GitHub Pages setup](PAGES.md) for automatic tests and deployment. Open the 
 
 ## Controls
 
+- Select (M) draws a rectangle on the active layer. Drag inside it to move the artwork. Use Copy and Paste or Ctrl/Cmd+C and Ctrl/Cmd+V. Press Escape to deselect. Copies stay in this tab, so you can paste on another frame or layer. Same-frame pastes with a selection are offset for visibility. Paste after switching frames to preserve the original position.
+- Save project offers an editable .animancy file, a silent MP4 and a looping GIF. Both animation formats include visible layers on white at 1920 × 1080. MP4 needs browser H.264 WebCodecs support. GIF timing rounds to hundredths of a second and colors are limited to 256 per drawing. Keep an editable project copy before closing the tab.
+- Existing v1 files still open. Moving or pasting saves a project as v2. Selection edits are pixel patches, so the copied area keeps its appearance and transparency while the original stroke records remain in the project. Older app versions cannot open v2 files.
+
 - Hover over the page with Brush or Eraser to see its full diameter. The ring tracks zoom and pen pressure while drawing. Fine tips get short crosshairs. The cursor never becomes part of a saved drawing.
 
 - B chooses Brush, E chooses Eraser, H chooses Pan. Hold Space and drag to pan. Use the wheel to zoom. Click Fit or the zoom percentage to reset the view.

@@ -1,9 +1,12 @@
 export type Sample = {x:number,y:number,pressure:number,tiltX:number,tiltY:number,time:number}
 export type Stroke = {points:Sample[],color:string,size:number,opacity:number,erase:boolean}
-export type Cel = Stroke[]
+export type Rect = {x:number,y:number,w:number,h:number}
+// A missing pixel stream clears a rectangle. Otherwise pairs encode count and RGBA.
+export type Patch = Rect & {kind:'patch',runs?:number[]}
+export type Cel = (Stroke|Patch)[]
 export type Layer = {name:string,visible:boolean}
 export type Frame = {hold:number,cels:Cel[]}
-export type Project = {formatVersion:1,width:number,height:number,fps:number,layers:Layer[],frames:Frame[]}
+export type Project = {formatVersion:1|2,width:number,height:number,fps:number,layers:Layer[],frames:Frame[]}
 export type State = {project:Project,frame:number,layer:number}
 
 export function fresh():State {
@@ -17,7 +20,8 @@ export function changeCel(s:State,fn:(cel:Cel)=>Cel):State {
   const f=frames[s.frame], cels=f.cels.slice()
   cels[s.layer]=fn(cels[s.layer])
   frames[s.frame]={...f,cels}
-  return {...s,project:{...s.project,frames}}
+  const formatVersion=cels[s.layer].some(op=>'kind' in op)?2:s.project.formatVersion
+  return {...s,project:{...s.project,frames,formatVersion}}
 }
 export function editFrame(s:State,op:'blank'|'copy'|'delete'|'left'|'right'|'hold',hold=1):State {
   const p=s.project,frames=p.frames.slice(),i=s.frame

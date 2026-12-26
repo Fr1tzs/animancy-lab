@@ -2,6 +2,7 @@ import {test} from 'vitest'
 import {strict as assert} from 'node:assert'
 import {fresh,History,editFrame,editLayer,frameAt,changeCel} from '../src/project.ts'
 import {parseProject} from '../src/storage.ts'
+import {packPixels,unpackPixels,shiftRect,positionPatch} from '../src/selection.ts'
 const stroke={points:[{x:5,y:6,time:8,pressure:.4,tiltX:0,tiltY:0}],size:5,color:'#333333',opacity:.5,erase:false}
 const ink=()=>changeCel(fresh(),()=>[stroke])
 test('undo and redo include pressure',()=>{
@@ -39,6 +40,33 @@ test('save and reopen',()=>{
   assert.deepEqual(parseProject(JSON.stringify(p)),p)
 })
 test('reject corrupt data and unknown formats',()=>{
-  for(const bad of [{formatVersion:2},{frames:[]},{fps:0},{layers:[]},{frames:[{hold:1,cels:[[{}]]}]}])
+  for(const bad of [{formatVersion:3},{frames:[]},{fps:0},{layers:[]},{frames:[{hold:1,cels:[[{}]]}]}])
     assert.throws(()=>parseProject(JSON.stringify({...fresh().project,...bad})))
+})
+const patch={kind:'patch' as const,x:3,y:7,w:2,h:1,runs:[2,0xff000080]}
+test('preserve alpha and repeated pixels',()=>{
+  const a=new Uint8ClampedArray([255,0,0,128,255,0,0,128,0,0,0,0])
+  const b=new Uint8ClampedArray(a.length)
+  const runs=packPixels(a)
+  assert.deepEqual(runs,[...patch.runs,1,0])
+  unpackPixels(runs,b);assert.deepEqual(a,b)
+})
+test('paste on another frame, move and undo without affecting original',()=>{
+  const h=new History(),s=editFrame(ink(),'blank')
+  h.commit(positionPatch(s,patch,patch,'paste'))
+  const r=shiftRect(patch,-40,4000)
+  h.commit(positionPatch(h.current,patch,r,'reposition'))
+  assert.equal(h.current.project.frames[1].cels[0].length,1)
+  assert.deepEqual(r,{x:0,y:1079,w:2,h:1})
+  assert.deepEqual(h.current.project.frames[0],ink().project.frames[0])
+  h.undo();assert.deepEqual(h.current.project.frames[1].cels[0],[patch])
+})
+test('older drawings open, moved regions round trip and corrupt patches fail',()=>{
+  const old=ink().project
+  assert.equal(parseProject(JSON.stringify(old)).formatVersion,1)
+  const p=positionPatch(ink(),patch,shiftRect(patch,10,0),'move').project
+  assert.equal(p.formatVersion,2);assert.deepEqual(parseProject(JSON.stringify(p)),p)
+  const malformed={...p,frames:[{hold:1,cels:[[{...patch,runs:[9000,0]}]]}]}
+  assert.throws(()=>parseProject(JSON.stringify(malformed)))
+  assert.throws(()=>parseProject(JSON.stringify({...p,formatVersion:1})))
 })

@@ -10,15 +10,17 @@
 <main><aside>
 <button id="brush" title="Brush (B)"><svg viewBox="0 0 24 24"><path d="M8 15 19 3q2-1 2 2L11 18M8 15q-5 0-5 6 8 0 8-3Z"/></svg>Brush</button>
 <button id="erase" title="Eraser (E)"><svg viewBox="0 0 24 24"><path d="m3 14 11-11 7 7-10 11H9Zm5-5 7 7m-5 5h11"/></svg>Eraser</button>
+<button id="select" title="Select rectangle (M)"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="1" stroke-dasharray="4 3"/></svg>Select</button>
 <button id="pan" title="Pan (H) or hold Space"><svg viewBox="0 0 24 24"><path d="M12 2v20M2 12h20M9 5l3-3 3 3m-6 14 3 3 3-3m4-10 3 3-3 3M5 9l-3 3 3 3"/></svg>Pan</button>
 <div id="palette"></div><input id="color" aria-label="Custom ink color" type="color" value="#302347">
 </aside>
 <section><div class="settings">
+<div id="selectionTools" hidden><button id="copyArt" disabled>Copy</button><button id="pasteArt" disabled>Paste</button><button id="clearBox">Deselect</button><span id="hint">Drag around artwork on this layer</span></div>
 <label>Size <input id="size" type="range" min="1" max="120" value="12"><output id="px"></output></label>
 <label>Opacity <input id="opacity" type="range" min="1" max="100" value="100"><output id="pct"></output></label>
 <button id="less" title="Zoom out">−</button><button id="fit" title="Reset view">Fit</button><button id="more" title="Zoom in">+</button>
 <button id="rotate" title="Rotate 15 degrees">⟳</button>
-</div><div id="desk"><canvas id="paper" width="1920" height="1080" aria-label="Drawing surface"></canvas></div></section></main>
+</div><div id="desk"><div id="region" hidden></div><canvas id="paper" width="1920" height="1080" aria-label="Drawing surface"></canvas></div></section></main>
 <footer><div class="strip">
 <button id="play">▶ Play</button><button id="onion" title="Previous drawing in violet, next in coral">Onion skin</button>
 <label>FPS <input type="number" id="fps" min="1" max="60"></label>
@@ -27,4 +29,12 @@
 <button id="left" title="Move frame left">←</button><button id="right" title="Move frame right">→</button>
 <button id="copy">Duplicate</button><button id="remove">Delete</button><button id="blank">+ Frame</button>
 </div><div id="tracks"><div id="layers"></div><div id="frames"></div></div></footer>
+<dialog id="saveMenu" aria-labelledby="saveTitle">
+<h2 id="saveTitle">Save project</h2><p id="summary"></p>
+<button id="projectFile"><strong>Editable project</strong><small>Keep layers and timeline</small><b>.animancy</b></button>
+<button id="videoFile"><strong>MP4 video</strong><small>Play or share your animation</small><b>.mp4</b></button>
+<button id="gifFile"><strong>Looping GIF</strong><small>Repeat automatically</small><b>.gif</b></button>
+<p id="exportInfo" role="status">Videos and GIFs use a white background.</p>
+<button id="cancelSave">Cancel</button>
+</dialog>
 <script type="module" src="src/main.ts"></script></body></html>

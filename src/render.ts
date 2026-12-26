@@ -1,4 +1,5 @@
-import type {Project,Stroke,Sample,Frame} from './project.ts'
+import type {Project,Stroke,Sample,Frame,Cel,Rect,Patch} from './project.ts'
+import {packPixels,unpackPixels} from './selection.ts'
 
 function buffer(){
   const c=document.createElement('canvas')
@@ -28,15 +29,34 @@ function stamp(line:Stroke){
   layerBuffer.globalCompositeOperation=line.erase?'destination-out':'source-over'
   layerBuffer.drawImage(ink.canvas,0,0)
 }
-function drawLayer(out:CanvasRenderingContext2D,cel:Stroke[]){
+function drawLayer(out:CanvasRenderingContext2D,cel:Cel){
     if(!cel.length)return
     layerBuffer.clearRect(0,0,layerBuffer.canvas.width,layerBuffer.canvas.height)
     for(const line of cel){
+      if('kind' in line){
+        const {x,y,w,h,runs}=line
+        if(!runs)layerBuffer.clearRect(x,y,w,h)
+        else{
+          const pixels=ink.createImageData(w,h)
+          unpackPixels(runs,pixels.data)
+          ink.putImageData(pixels,0,0)
+          layerBuffer.globalAlpha=1;layerBuffer.globalCompositeOperation='source-over'
+          layerBuffer.drawImage(ink.canvas,0,0,w,h,x,y,w,h)
+        }
+        continue
+      }
       startMask()
       line.points.forEach((b,j)=>segment(line.points[j-1]??b,b,line))
       stamp(line)
     }
     out.drawImage(layerBuffer.canvas,0,0)
+}
+export function copyRegion(cel:Cel,r:Rect):Patch|undefined{
+  const out=buffer()
+  drawLayer(out,cel)
+  const data=out.getImageData(r.x,r.y,r.w,r.h).data
+  if(!data.some((a,i)=>i%4===3&&a))return
+  return {kind:'patch',x:r.x,y:r.y,w:r.w,h:r.h,runs:packPixels(data)}
 }
 export function raster(p:Project,index:number){
   if(viewLayers!==p.layers){cache.clear();viewLayers=p.layers}
@@ -65,6 +85,24 @@ export function preview(ctx:CanvasRenderingContext2D,line:Stroke){
   stamp(line)
   ctx.clearRect(0,0,1920,1080)
   for(const part of [below,layerBuffer,above])ctx.drawImage(part.canvas,0,0)
+}
+// Reuse the three layer buffers during a drag, even on a complex drawing.
+export function prepareMove(p:Project,index:number,layer:number,onion:boolean,patch:Patch,reposition:boolean){
+  prepare(p,index,layer,onion)
+  if(reposition){
+    active.clearRect(0,0,p.width,p.height)
+    drawLayer(active,p.frames[index].cels[layer].slice(0,-1))
+  }else active.clearRect(patch.x,patch.y,patch.w,patch.h)
+  const pixels=ink.createImageData(patch.w,patch.h)
+  unpackPixels(patch.runs!,pixels.data)
+  ink.putImageData(pixels,0,0)
+}
+export function previewMove(ctx:CanvasRenderingContext2D,r:Rect){
+  ctx.clearRect(0,0,1920,1080)
+  ctx.drawImage(below.canvas,0,0)
+  ctx.drawImage(active.canvas,0,0)
+  ctx.drawImage(ink.canvas,0,0,r.w,r.h,r.x,r.y,r.w,r.h)
+  ctx.drawImage(above.canvas,0,0)
 }
 export function ghost(ctx:CanvasRenderingContext2D,p:Project,index:number){
   ctx.save()
