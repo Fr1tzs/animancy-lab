@@ -7,6 +7,15 @@ const sizes=[[744,1133],[820,1180],[834,1194],[834,1210],[1024,1366],[1032,1376]
 async function verify(page,width,height){
   await page.setViewportSize({width,height})
   await page.waitForTimeout(100)
+  await page.tap('#bucket')
+  assert(await page.isVisible('#bucketOptions'))
+  for(const id of ['gaps','visible','under']){
+    await page.tap('#'+id)
+    assert.equal(await page.getAttribute('#'+id,'aria-pressed'),'true')
+    await page.tap('#'+id)
+  }
+  const options=await page.locator('#bucketOptions').boundingBox()
+  assert(options.x>=0&&options.x+options.width<=width)
   await page.tap('#erase')
   const {clipped,w,h}=await page.evaluate(()=>{
     const clipped=[]

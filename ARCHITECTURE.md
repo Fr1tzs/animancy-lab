@@ -7,6 +7,7 @@ One TypeScript application owns one editable Project. The editor replaces affect
 - src/project.ts defines projects, immutable editing operations, the history cursor and the playback clock. A frame holds one cel per layer and a duration in ticks. A cel contains ordered ink and eraser strokes. Duplicate frames share unchanged data until edited.
 - src/storage.ts reads v1 and v2 projects and writes v3 archives with shared drawings and operations. Internal formatVersion 1 or 2 describes editing features. The disk format is independent. src/selection.ts chooses compact runs or dense RGBA bytes. No payload means clear.
 - src/recovery.ts schedules recovery snapshots and drives the recovery dialog. src/browserDrafts.ts stores two revisions per session in IndexedDB and updates shared assets in the same transaction.
+- src/bucket.ts fills a four-connected region from artwork pixels. Read the active layer or visible composite without onion guides. Commit one cropped patch to the selected cel on release. Close gaps temporarily widens barriers by two pixels on each side. Under ink uses the optional patch flag `behind` for destination-over compositing. Missing flags retain the original source-over behavior. Background patches must leave strokes accessible to Object eraser.
 - src/input.ts arbitrates gesture, pen and mouse input. src/pen.ts owns preferences. Keep sampled pressure in the project so changing a curve affects only future strokes.
 - src/export.ts composites the visible frame onto white. src/gif.ts writes per-frame palettes and LZW blocks. src/mp4.ts encodes independent AVC samples and writes frame holds as MP4 sample durations. These paths use the artwork raster and never read the interactive cursor or selection overlay.
 - src/render.ts draws masks for pressure-sensitive strokes, applies erasing inside a layer, composites layers and caches up to five full frames. Cached canvases are recycled. Copy pixels synchronously before yielding. Active ink, replay and onion masks must remain independent. Timeline thumbnails are allocated near the visible strip. Pressure and tilt are saved. Tilt does not yet change the brush.
@@ -25,6 +26,8 @@ For a future Tauri build, select an implementation at that same import. Reuse th
 - Add runtime modules to offline.mjs in dependency order. Run node scripts/platform-check.cjs after rebuilding the standalone editor.
 
 ## UI design principles
+
+**Increase capability through contextual controls, direct manipulation, and intelligent defaults before increasing the number of visible tools.**
 
 Keep Animancy Lab usable on the first visit. Before adding a control, check whether the artist can act directly on the canvas or timeline, whether an existing control can do the job, and whether it needs to stay visible when its feature is inactive.
 

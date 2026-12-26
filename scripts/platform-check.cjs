@@ -33,6 +33,7 @@ async function run(){
     await fileMenu()
     await click('recover')
     await page.locator('#draftList button').filter({hasText:'Previous'}).click()
+    await page.locator('#recovery').waitFor({state:'hidden'})
     assert.equal(await pixels(),ink)
     await click('blank')
     await fileMenu()

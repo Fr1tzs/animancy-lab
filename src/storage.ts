@@ -27,6 +27,7 @@ function validateProject(p:Project,binary=false){
         if('kind' in s){
           check(p.formatVersion===2&&s.kind==='patch'&&range(s.w,1,p.width)&&range(s.h,1,p.height))
           check(range(s.x,0,p.width-s.w)&&range(s.y,0,p.height-s.h))
+          if(s.behind!==undefined)check(typeof s.behind==='boolean'&&!!(s.rgba||s.runs))
           if(s.rgba!==undefined){
             check(binary&&s.rgba instanceof Uint8ClampedArray&&s.rgba.length===s.w*s.h*4&&s.runs===undefined)
           }

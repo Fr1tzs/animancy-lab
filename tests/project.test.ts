@@ -238,3 +238,43 @@ test('sensitivity restores saved endpoints and approximates the previous two con
   assert(sensitivityLevel({curve:'1',limit:65})>50)
   assert.equal(sensitivityLevel({curve:'0.6',limit:20}),100)
 })
+
+import {bucketPatch} from '../src/bucket.ts'
+const fillDefaults={tolerance:0,gaps:false,visible:false,under:false}
+test('bucket stays connected, respects row edges and compares against the seed',()=>{
+  const pixels=new Uint8ClampedArray([0,0,0,255,20,0,0,255,40,0,0,255,0,0,0,255])
+  const fill=(tolerance:number)=>bucketPatch(pixels,4,1,0,0,'#ffee00',{...fillDefaults,tolerance})
+  assert.equal(fill(0)?.w,1)
+  assert.equal(fill(10)?.w,2)
+  assert.equal(fill(100)?.w,4)
+  pixels[7]=0
+  assert.equal(bucketPatch(pixels,2,2,1,0,'#000000',fillDefaults)?.h,1)
+  assert.equal(bucketPatch(pixels,2,2,0,0,'#000000',fillDefaults),undefined)
+  assert.equal(bucketPatch(pixels,2,2,-1,0,'#000000',fillDefaults),undefined)
+})
+test('closing bridges four pixels without painting the wall, leaving larger openings',()=>{
+  const pixels=new Uint8ClampedArray(21*15*4)
+  for(let y=0;y<15;y++)if(y<5||y>=9)pixels[4*(y*21+10)+3]=255
+  const fill=(gaps:boolean)=>bucketPatch(pixels,21,15,9,2,'#123456',{...fillDefaults,gaps})
+  assert.equal(fill(false)?.w,21)
+  assert.equal(fill(true)?.w,10)
+  pixels[4*(9*21+10)+3]=0
+  assert.equal(fill(true)?.w,21)
+})
+test('under-ink fill survives save and undo and leaves strokes reachable',async()=>{
+  const pixels=new Uint8ClampedArray([0,0,0,0,0,0,0,150,0,0,0,255])
+  const patch=bucketPatch(pixels,3,1,0,0,'#00ff00',{...fillDefaults,under:true})!
+  assert.equal(patch.w,2)
+  assert.equal(patch.behind,true)
+  const point={x:1,y:0,pressure:1,tiltX:0,tiltY:0,time:0}
+  const ink={color:'#000000',points:[point],size:2,erase:false,opacity:1}
+  assert.ok(objectSweep([ink,patch]).visit(point))
+  const book=new History()
+  book.commit(changeCel(book.current,()=>[ink,patch]))
+  const project=book.current.project
+  assert.deepEqual(await readProject(projectBlob(project)),project)
+  book.undo()
+  assert.equal(book.current.project.frames[0].cels[0].length,0)
+  book.redo()
+  assert.equal(book.current.project,project)
+})

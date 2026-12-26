@@ -15,9 +15,14 @@ Use the [UI terminology glossary](UI-GLOSSARY.md) to name controls in mock-ups, 
 
 ## Controls
 
-- Pick any of the 24 swatches to start brushing. Click the palette or current color for Edit colors. Use the rainbow strip for hue, then drag across the square to change saturation and brightness. You can also type values or a six-digit hex code. Compare Current and New, then choose OK to apply. Cancel leaves the brush unchanged. The last ten distinct colors are available during this session.
+- Pick any of the 24 swatches to start brushing or keep filling when Bucket is active. Click the palette or current color for Edit colors. Use the rainbow strip for hue, then drag across the square to change saturation and brightness. You can also type values or a six-digit hex code. Compare Current and New, then choose OK to apply. Cancel leaves the brush unchanged. The last ten distinct colors are available during this session.
 - The white page is the exported frame. The gray surround is for viewing and panning. Blank toolbox slots reserve space for future tools.
 
+- Paint Bucket (G) fills a connected region with the active color. Tap once to fill and undo once to reverse. The top toolbar remembers these settings in this browser.
+  - Tolerance starts at 12%. Lower it for a closer color match or raise it to include similar shades. At 100% the whole canvas matches.
+  - Close gaps bridges small openings up to about four canvas pixels. Turn it off for very narrow spaces.
+  - All visible uses every visible layer as a boundary and paints only on the selected layer. Draw outlines on Ink 2, then select Ink 1 and enable All visible to color underneath.
+  - Under ink puts color behind existing marks on the selected layer. Turn it off to recolor opaque fills. Earlier builds may draw these fills on top, so reopen them in the updated editor.
 - Select (M) draws a rectangle on the active layer. Drag inside it to move the artwork. Use Copy and Paste or Ctrl/Cmd+C and Ctrl/Cmd+V. Press Escape to deselect. Copies stay in this tab, so you can paste on another frame or layer. Same-frame pastes with a selection are offset for visibility. Paste after switching frames to preserve the original position.
 - Save project offers an editable .animancy file, a silent MP4 and a looping GIF. Both animation formats include visible layers on white at 1920 × 1080. MP4 needs browser H.264 WebCodecs support. GIF timing rounds to hundredths of a second and colors are limited to 256 per drawing. Keep an editable project copy before closing the tab.
 - Existing v1 and v2 files still open. New saves use v3. Selection edits are pixel patches, so the copied area keeps its appearance and transparency while the original stroke records remain in the project. Older app versions cannot open v3 files, so keep the original files.
@@ -62,7 +67,7 @@ Run `node offline.mjs` then `node scripts/benchmark.mjs` and open benchmark.html
 | 1440 × 900 | 101 → 8 ms | 12.79 → 0.83 ms | 120 → 13 |
 | 1133 × 744 touch emulation | 72 → 8 ms | 17.60 → 0.93 ms | 120 → 11 |
 
-After `node offline.mjs`, run `node scripts/platform-check.cjs` with Chrome and Playwright to check editable project downloads and reopening, previous-revision recovery, PNG, GIF and MP4. The check uses a temporary browser profile and requires an AVC encoder.
+After `node offline.mjs`, run `node scripts/bucket-check.cjs` for fills and layer isolation. Run `node scripts/platform-check.cjs` with Chrome and Playwright to check editable project downloads and reopening, previous-revision recovery, PNG, GIF and MP4. The check uses a temporary browser profile and requires an AVC encoder.
 
 Run the optional `node scripts/tablet-check.cjs` with Chrome and Playwright available to Node after building Animancy.html. It checks mini, 11-inch and 13-inch layouts in both orientations and shorter landscape windows. Test physical Safari separately on each size. Rotate while a drawing is open, test pressure with a compatible Pencil, rest a palm while drawing, scrub, play a detailed loop, background the app, recover and reopen a downloaded file. Record the device, OS, drawing complexity, display cadence and any missed strokes before claiming hardware performance.
 

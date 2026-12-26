@@ -79,6 +79,11 @@ See [main.ts](src/main.ts) and [workspace.css](ui/workspace.css). The **tool opt
 | --- | --- | --- |
 | Size slider and size readout | Diameter in pixels, remembered separately for Brush and Pixel eraser | `#size`, `#px` |
 | Opacity slider and opacity readout | Strength in percent, remembered separately for Brush and Pixel eraser | `#opacity`, `#pct` |
+| Paint Bucket settings | Replace Size and Opacity while Bucket is selected. On compact screens the toggles sit below Tolerance. | `#bucketOptions` |
+| Tolerance slider and readout | How closely connected pixels must match the tapped color and opacity | `#tolerance`, `#toleranceValue` |
+| Close gaps toggle | Bridge openings up to about four canvas pixels | `#gaps` |
+| All visible toggle | Use visible layers as boundaries while painting on the active layer | `#visible` |
+| Under ink toggle | Place fill behind existing marks on the active layer | `#under` |
 | Selection toolbar | Contextual group shown with Select | `#selectionTools` |
 | Copy selection button | Copy the selected artwork on the active layer | `#copyArt` |
 | Paste button | Place copied artwork on the active layer | `#pasteArt` |
@@ -96,6 +101,7 @@ See [toolbox.ts](src/toolbox.ts). The **left toolbox** (`aside`) contains the si
 
 | Preferred name | What to look for | Code locator |
 | --- | --- | --- |
+| Paint Bucket tool | Bucket (G) fills a connected area in the active color | `#bucket` |
 | Brush tool | Draw a stroke in the active color | `#brush` |
 | Eraser tool | Activate the last eraser mode and show its buttons in the main toolbar | `#erase` |
 | Select tool | Create or move a rectangular selection | `#select` |

@@ -1,3 +1,4 @@
+import {bucketPatch} from './bucket.ts'
 import {objectSweep} from './objects.ts'
 import {steadyPoint,trackForce,strokeEvents} from './strokes.ts'
 import {setupInput} from './input.ts'
@@ -11,7 +12,7 @@ import {setupTimeline} from './timeline.ts'
 import type {OnionRange} from './onion.ts'
 import {positionPatch,shiftRect} from './selection.ts'
 import type {Rect,Patch} from './project.ts'
-import {copyRegion,prepareMove,previewMove} from './render.ts'
+import {fillSource,copyRegion,prepareMove,previewMove} from './render.ts'
 import {platform} from './browser.ts'
 import {History,changeCel,editFrame,editLayer,frameAt} from './project.ts'
 import type {State,Stroke,Project,Sample} from './project.ts'
@@ -49,7 +50,7 @@ const timeline = setupTimeline({
     commit(editLayer({...book.current,layer:index},op))
   }
 })
-const colors = setupColors(()=>setTool('brush'))
+const colors = setupColors(()=>{if(tool!=='bucket')setTool('brush')})
 setupMenus()
 const prefs=penPreferences(platform.preferences)
 const initialProject=saved
@@ -81,9 +82,9 @@ desk.append(tip)
 let hover:PointerEvent|undefined
 function updateTip(){
   const panning=tool==='pan'||space||(pointer!==-1&&drag)
-  const whole=tool==='erase'&&toolbox.whole()
-  paper.style.cursor=panning?'grab':whole?'crosshair':tool==='select'?(box?'move':'crosshair'):'none'
-  if(!hover||panning||whole||tool==='select'){tip.hidden=true;return}
+  const crosshair=tool==='bucket'||(tool==='erase'&&toolbox.whole())
+  paper.style.cursor=panning?'grab':crosshair?'crosshair':tool==='select'?(box?'move':'crosshair'):'none'
+  if(!hover||panning||crosshair||tool==='select'){tip.hidden=true;return}
   const {clientX,clientY}=hover
   if(document.elementFromPoint(clientX,clientY)!==paper){tip.hidden=true;return}
   const pressure=line?.points.at(-1)?.pressure??1
@@ -274,6 +275,17 @@ function sample(e:PointerEvent){
   segment(line.points.at(-1)??b,b,line)
   line.points.push(b)
 }
+// Wait for release so a second finger or pointer cancellation can abort a tap.
+let fillPoint:{x:number,y:number}|undefined
+function fillAt(point:{x:number,y:number}){
+  const {project:p,frame,layer}=book.current
+  const options=toolbox.bucket
+  const source=fillSource(p,frame,layer,options.visible)
+  const patch=bucketPatch(source,p.width,p.height,point.x,point.y,colors.value,options)
+  if(patch)commit(changeCel(book.current,cel=>[...cel,patch]))
+  else status(options.gaps?'No fill. Try turning off Close gaps.':'No change')
+}
+
 let sweep:ReturnType<typeof objectSweep>|undefined
 function removeObjects(e:PointerEvent){
   if(!sweep)return
@@ -292,7 +304,8 @@ function startInput(e:PointerEvent,pan:boolean){
     if(e.target!==paper)return false
     const {project:p,layer,frame}=book.current
     if(!p.layers[layer].visible){status('Show the selected layer to draw');return false}
-    if(tool==='select')startSelection(e)
+    if(tool==='bucket')fillPoint=coords(e)
+    else if(tool==='select')startSelection(e)
     else{
       prepare(p,frame,layer,onion)
       if(tool==='erase'&&toolbox.whole()){
@@ -332,6 +345,12 @@ function endInput(e:PointerEvent){
   previewRequest=0
   if(e.pointerId!==pointer)return
   pointer=-1
+  if(fillPoint){
+    const point=fillPoint
+    fillPoint=undefined
+    fillAt(point)
+    return
+  }
   if(sweep){
     const {project,frame,layer}=book.current
     // A cancelled drag never reaches here. One completed sweep is one undo.
@@ -367,6 +386,7 @@ const interacting=setupInput(desk,{
     previewRequest=0
     pointer=-1
     sweep=undefined
+    fillPoint=undefined
     line=hover=lastRaw=undefined
     if(gesture)clearSelection()
     updateTip()

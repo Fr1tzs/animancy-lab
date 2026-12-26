@@ -25,6 +25,14 @@
         <div id="palette"></div>
       </div>
       <div class="tool-options">
+        <div id="bucketOptions" role="group" aria-label="Paint Bucket settings" hidden>
+          <label for="tolerance">Tolerance <output id="toleranceValue" for="tolerance"></output>
+            <input id="tolerance" type="range" min="0" max="100" value="12">
+          </label>
+          <button id="gaps" aria-pressed="false" title="Close gaps up to 4 canvas pixels">Close gaps</button>
+          <button id="visible" aria-pressed="false" title="Use all visible layers as boundaries">All visible</button>
+          <button id="under" aria-pressed="false" title="Fill behind existing ink on this layer">Under ink</button>
+        </div>
         <div id="erasers" role="group" aria-label="Eraser mode" hidden>
           <button id="pixels" aria-label="Pixel eraser" aria-pressed="true">Pixel<span> eraser</span></button>
           <button id="objects" aria-label="Object eraser" aria-pressed="false">Object<span> eraser</span></button>

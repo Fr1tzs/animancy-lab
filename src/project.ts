@@ -2,7 +2,7 @@ export type Sample = {x:number,y:number,pressure:number,tiltX:number,tiltY:numbe
 export type Stroke = {points:Sample[],color:string,size:number,opacity:number,erase:boolean}
 export type Rect = {x:number,y:number,w:number,h:number}
 // A missing pixel stream clears a rectangle. Otherwise pairs encode count and RGBA.
-export type Patch = Rect & {kind:'patch',runs?:number[],rgba?:Uint8ClampedArray}
+export type Patch = Rect & {kind:'patch',behind?:boolean,runs?:number[],rgba?:Uint8ClampedArray}
 export type Cel = (Stroke|Patch)[]
 export type Layer = {name:string,visible:boolean}
 export type Frame = {hold:number,cels:Cel[]}

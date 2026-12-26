@@ -55,7 +55,7 @@ function front(cel:Cel,x:number,y:number){
   for(let i=cel.length-1;i>=0;i--){
     const op=cel[i]
     if('kind' in op){
-      if(covers(op,x,y))return -1
+      if(!op.behind&&covers(op,x,y))return -1
     }else if(touches(op,x,y)){
       if(!op.erase)return i
       if(op.opacity===1)return -1

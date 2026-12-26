@@ -8,6 +8,7 @@
 }
 .art-palette { background-image: url("./icons/palette.png") }
 .art-brush { background-image: url("./icons/brush.png") }
+.art-bucket { background-image: url("./icons/bucket.png") }
 .art-erase { background-image: url("./icons/erase.png") }
 .art-select { background-image: url("./icons/select.png") }
 .art-pan { background-image: url("./icons/pan.png") }

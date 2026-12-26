@@ -47,7 +47,7 @@ function drawLayer(out:CanvasRenderingContext2D,cel:Cel){
           if(rgba)pixels.data.set(rgba)
           else unpackPixels(runs!,pixels.data)
           replay.putImageData(pixels,0,0)
-          layerBuffer.globalAlpha=1;layerBuffer.globalCompositeOperation='source-over'
+          layerBuffer.globalAlpha=1;layerBuffer.globalCompositeOperation=line.behind?'destination-over':'source-over'
           layerBuffer.drawImage(replay.canvas,0,0,w,h,x,y,w,h)
         }
         continue
@@ -57,6 +57,13 @@ function drawLayer(out:CanvasRenderingContext2D,cel:Cel){
       stamp(line,layerBuffer,replay)
     }
     out.drawImage(layerBuffer.canvas,0,0)
+}
+// Read artwork only. The display canvas includes onion skins and previews.
+export function fillSource(p:Project,index:number,layer:number,visible:boolean){
+  if(visible||p.layers.length===1)return raster(p,index).getContext('2d')!.getImageData(0,0,p.width,p.height).data
+  ink.clearRect(0,0,p.width,p.height)
+  drawLayer(ink,p.frames[index].cels[layer])
+  return ink.getImageData(0,0,p.width,p.height).data
 }
 export function copyRegion(cel:Cel,r:Rect):Patch|undefined{
   const out=buffer()
