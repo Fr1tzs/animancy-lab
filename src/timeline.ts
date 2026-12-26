@@ -64,7 +64,37 @@ export function setupTimeline(actions: TimelineActions) {
   let activeFrame: Element | undefined
   let layers: State['project']['layers'] | undefined
   let displayed: Frame[] = []
-  let previews = new WeakMap<Frame, HTMLCanvasElement>()
+  // Retain buttons for keyboard navigation, handles and scroll geometry.
+  // Only visible cells and their immediate neighbors need bitmap storage.
+  let source:State['project'] | undefined
+  const inView=new Set<HTMLButtonElement>()
+  function thumbnail(item:HTMLButtonElement){
+    const index=Number(item.dataset.index)
+    if(!source?.frames[index])return
+    let canvas=item.querySelector('canvas')
+    if(!canvas){
+      canvas=document.createElement('canvas')
+      canvas.width=160
+      canvas.height=90
+      canvas.setAttribute('aria-hidden','true')
+      item.prepend(canvas)
+    }
+    const context=canvas.getContext('2d')!
+    context.globalCompositeOperation='copy'
+    context.drawImage(raster(source,index),0,0,160,90)
+  }
+  const observer=new IntersectionObserver(entries=>{
+    for(const entry of entries){
+      const item=entry.target as HTMLButtonElement
+      if(entry.isIntersecting&&item.isConnected){
+        inView.add(item)
+        thumbnail(item)
+      }else{
+        inView.delete(item)
+        item.querySelector('canvas')?.remove()
+      }
+    }
+  },{root:frameList,rootMargin:'0px 160px'})
   button('addLayer').onclick = () => actions.editLayer('add', selectedLayer)
   button('removeLayer').onclick = () => actions.editLayer('delete', selectedLayer)
 
@@ -95,9 +125,40 @@ export function setupTimeline(actions: TimelineActions) {
     }
   }
 
+  // A quick swipe still scrolls the strip. Hold, then slide to scrub drawings.
+  let holdTimer=0,scrubbing=false
+  function stopScrub(){
+    clearTimeout(holdTimer)
+    scrubbing=false
+  }
+  frameList.addEventListener('touchstart',e=>{
+    stopScrub()
+    if(e.touches.length!==1)return
+    const item=(e.target as Element).closest('button[data-index]')
+    if(!item)return
+    holdTimer=window.setTimeout(()=>{
+      scrubbing=true
+      actions.selectFrame(Number(item.getAttribute('data-index')))
+    },350)
+  },{passive:true})
+  frameList.addEventListener('touchmove',e=>{
+    if(!scrubbing||e.touches.length!==1||!e.cancelable)return stopScrub()
+    e.preventDefault()
+    const {clientX,clientY}=e.touches[0]
+    const item=document.elementFromPoint(clientX,clientY)?.closest('#frames button[data-index]')
+    if(item&&item!==activeFrame)actions.selectFrame(Number(item.getAttribute('data-index')))
+  },{passive:false})
+  frameList.addEventListener('touchend',e=>{
+    if(scrubbing&&e.cancelable)e.preventDefault()
+    stopScrub()
+  },{passive:false})
+  frameList.addEventListener('touchcancel',stopScrub)
+
   function frameButton(index: number) {
     const item = document.createElement('button')
-    item.innerHTML = '<canvas width="160" height="90" aria-hidden="true"></canvas><span class="frame-info"></span>'
+    item.innerHTML = '<span class="frame-info"></span>'
+    item.dataset.index=String(index)
+    observer.observe(item)
     item.onclick = () => actions.selectFrame(index)
     item.setAttribute('aria-pressed', 'false')
     frameList.append(item)
@@ -105,29 +166,22 @@ export function setupTimeline(actions: TimelineActions) {
   }
 
   function renderFrames({project}: State) {
-    // Immutable frame identity lets us reuse unchanged thumbnails. Layer
-    // visibility affects every drawing, so changing it invalidates the cache.
+    source=project
     if (layers !== project.layers) {
       layers = project.layers
       displayed = []
-      previews = new WeakMap()
     }
     if (displayed === project.frames) return
-    while (frameList.childElementCount > project.frames.length) frameList.lastElementChild!.remove()
+    while (frameList.childElementCount > project.frames.length){
+      const item=frameList.lastElementChild as HTMLButtonElement
+      observer.unobserve(item)
+      inView.delete(item)
+      item.remove()
+    }
     project.frames.forEach((frame, index) => {
       if (displayed[index] === frame) return
-      const item = frameList.children[index] ?? frameButton(index)
-      let thumbnail = previews.get(frame)
-      if (!thumbnail) {
-        thumbnail = document.createElement('canvas')
-        thumbnail.width = 160
-        thumbnail.height = 90
-        thumbnail.getContext('2d')!.drawImage(raster(project, index), 0, 0, 160, 90)
-        previews.set(frame, thumbnail)
-      }
-      const context = item.querySelector('canvas')!.getContext('2d')!
-      context.globalCompositeOperation = 'copy'
-      context.drawImage(thumbnail, 0, 0)
+      const item = (frameList.children[index] as HTMLButtonElement | undefined) ?? frameButton(index)
+      if(inView.has(item))thumbnail(item)
       item.setAttribute('aria-label', 'Frame ' + (index + 1) + ', hold ' + frame.hold)
       item.lastElementChild!.textContent = String(index + 1).padStart(2, '0') + '  ×' + frame.hold
     })
@@ -150,7 +204,7 @@ export function setupTimeline(actions: TimelineActions) {
       activeFrame?.setAttribute('aria-pressed', 'false')
       activeFrame = frameList.children[frame]
       activeFrame.setAttribute('aria-pressed', 'true')
-      activeFrame.scrollIntoView({block:'nearest', inline:'nearest'})
+      if(!scrubbing)activeFrame.scrollIntoView({block:'nearest', inline:'nearest'})
     }
     button('onion').setAttribute('aria-pressed', String(actions.onion.enabled))
     showHandles(frame,playing)

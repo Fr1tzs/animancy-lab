@@ -165,3 +165,16 @@
 }
 .ink-actions button { min-width: 90px; min-height: 34px }
 .ink-actions button[type=submit] { font-weight: bold; outline: 1px solid var(--dark) }
+
+/* Portrait tablets have spare vertical space. Keep all 24 colors in reach. */
+@media(any-pointer:coarse) and (orientation:portrait) and (min-width:740px){
+  #colors { flex-basis:46% }
+  #paletteIcon { flex-basis:48px; height:48px }
+  #palette .ink-edit { display:none }
+  #palette .ink-current { flex-basis:36px; height:40px }
+  #palette .ink-grid { grid-template-columns:repeat(8,1fr); gap:2px }
+  #palette .ink-swatch { aspect-ratio:auto; height:36px }
+  @container inkBar (width < 405px) {
+    #palette .ink-grid { grid-template-columns:repeat(6,1fr) }
+  }
+}

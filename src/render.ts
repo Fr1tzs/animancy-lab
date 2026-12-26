@@ -1,5 +1,5 @@
 import type {Project,Stroke,Sample,Frame,Cel,Rect,Patch} from './project.ts'
-import {packPixels,unpackPixels} from './selection.ts'
+import {pixelPayload,unpackPixels} from './selection.ts'
 import {onionFrames,type OnionRange} from './onion.ts'
 
 function buffer(){
@@ -7,7 +7,8 @@ function buffer(){
   c.width=1920;c.height=1080
   return c.getContext('2d')!
 }
-const layerBuffer=buffer(), ink=buffer()
+// A background thumbnail or export must never overwrite the live pen/move mask.
+const layerBuffer=buffer(), ink=buffer(), replay=buffer()
 const cache=new Map<Frame,HTMLCanvasElement>()
 let viewLayers:Project['layers']|undefined
 
@@ -16,39 +17,44 @@ export function tipDiameter(size:number,pressure:number){
 }
 
 // Build one opaque mask per stroke so overlap doesn't increase opacity.
-export function segment(a:Sample,b:Sample,line:Stroke){
+export function segment(a:Sample,b:Sample,line:Stroke,mask=ink){
   const width=(p:Sample)=>tipDiameter(line.size,p.pressure)
-  ink.strokeStyle=ink.fillStyle=line.color
-  ink.lineCap='round'
-  ink.lineWidth=(width(a)+width(b))/2
-  ink.beginPath();ink.moveTo(a.x,a.y);ink.lineTo(b.x,b.y);ink.stroke()
-  ink.beginPath();ink.arc(b.x,b.y,width(b)/2,0,2*Math.PI);ink.fill()
+  mask.strokeStyle=mask.fillStyle=line.color
+  mask.lineCap='round'
+  mask.lineWidth=(width(a)+width(b))/2
+  mask.beginPath();mask.moveTo(a.x,a.y);mask.lineTo(b.x,b.y);mask.stroke()
+  mask.beginPath();mask.arc(b.x,b.y,width(b)/2,0,2*Math.PI);mask.fill()
 }
 export function startMask(){ink.clearRect(0,0,1920,1080)}
-function stamp(line:Stroke){
-  layerBuffer.globalAlpha=line.opacity
-  layerBuffer.globalCompositeOperation=line.erase?'destination-out':'source-over'
-  layerBuffer.drawImage(ink.canvas,0,0)
+function stamp(line:Stroke,target=layerBuffer,mask=ink){
+  target.globalAlpha=line.opacity
+  target.globalCompositeOperation=line.erase?'destination-out':'source-over'
+  target.drawImage(mask.canvas,0,0)
 }
 function drawLayer(out:CanvasRenderingContext2D,cel:Cel){
     if(!cel.length)return
+    if(cel===preparedCel && out!==active){
+      out.drawImage(active.canvas,0,0)
+      return
+    }
     layerBuffer.clearRect(0,0,layerBuffer.canvas.width,layerBuffer.canvas.height)
     for(const line of cel){
       if('kind' in line){
-        const {x,y,w,h,runs}=line
-        if(!runs)layerBuffer.clearRect(x,y,w,h)
+        const {x,y,w,h,runs,rgba}=line
+        if(!runs&&!rgba)layerBuffer.clearRect(x,y,w,h)
         else{
-          const pixels=ink.createImageData(w,h)
-          unpackPixels(runs,pixels.data)
-          ink.putImageData(pixels,0,0)
+          const pixels=replay.createImageData(w,h)
+          if(rgba)pixels.data.set(rgba)
+          else unpackPixels(runs!,pixels.data)
+          replay.putImageData(pixels,0,0)
           layerBuffer.globalAlpha=1;layerBuffer.globalCompositeOperation='source-over'
-          layerBuffer.drawImage(ink.canvas,0,0,w,h,x,y,w,h)
+          layerBuffer.drawImage(replay.canvas,0,0,w,h,x,y,w,h)
         }
         continue
       }
-      startMask()
-      line.points.forEach((b,j)=>segment(line.points[j-1]??b,b,line))
-      stamp(line)
+      replay.clearRect(0,0,replay.canvas.width,replay.canvas.height)
+      line.points.forEach((b,j)=>segment(line.points[j-1]??b,b,line,replay))
+      stamp(line,layerBuffer,replay)
     }
     out.drawImage(layerBuffer.canvas,0,0)
 }
@@ -57,26 +63,57 @@ export function copyRegion(cel:Cel,r:Rect):Patch|undefined{
   drawLayer(out,cel)
   const data=out.getImageData(r.x,r.y,r.w,r.h).data
   if(!data.some((a,i)=>i%4===3&&a))return
-  return {kind:'patch',x:r.x,y:r.y,w:r.w,h:r.h,runs:packPixels(data)}
+  return {kind:'patch',x:r.x,y:r.y,w:r.w,h:r.h,...pixelPayload(data)}
 }
+// Borrowed until eviction. Callers draw immediately or take a PNG snapshot.
+const spare:HTMLCanvasElement[]=[]
 export function raster(p:Project,index:number){
-  if(viewLayers!==p.layers){cache.clear();viewLayers=p.layers}
+  if(viewLayers!==p.layers){
+    spare.push(...cache.values())
+    cache.clear()
+    viewLayers=p.layers
+  }
   const frame=p.frames[index]
   const hit=cache.get(frame)
-  if(hit)return hit
-  const out=buffer()
+  if(hit){
+    cache.delete(frame)
+    cache.set(frame,hit)
+    return hit
+  }
+  if(cache.size>=5){
+    const oldest=cache.keys().next().value!
+    spare.push(cache.get(oldest)!)
+    cache.delete(oldest)
+  }
+  const surface=spare.pop()
+  const out=surface?.getContext('2d')??buffer()
+  if(surface)out.clearRect(0,0,p.width,p.height)
   frame.cels.forEach((cel,i)=>{if(p.layers[i].visible)drawLayer(out,cel)})
-  if(cache.size>=5)cache.delete(cache.keys().next().value!)
   cache.set(frame,out.canvas)
   return out.canvas
 }
 // Prepare lower, active and upper layers once per pen-down.
 const below=buffer(),active=buffer(),above=buffer()
+let preparedCel:Cel|undefined
+
+// Only the live pen mask may be appended. Selection previews invalidate this cache.
+export function finishStroke(previous:Cel,next:Cel,line:Stroke){
+  if(previous!==preparedCel)return
+  stamp(line,active)
+  preparedCel=next
+}
 export function prepare(p:Project,index:number,layer:number,onion:OnionRange){
-  for(const ctx of [below,active,above])ctx.clearRect(0,0,p.width,p.height)
+  for(const ctx of [below,above])ctx.clearRect(0,0,p.width,p.height)
   if(onion.enabled)ghost(below,p,index,onion)
+  const current=p.frames[index].cels[layer]
+  if(current!==preparedCel){
+    active.globalAlpha=1;active.globalCompositeOperation='source-over'
+    active.clearRect(0,0,p.width,p.height)
+    drawLayer(active,current)
+    preparedCel=current
+  }
   p.frames[index].cels.forEach((cel,i)=>{
-    if(p.layers[i].visible)drawLayer(i<layer?below:i===layer?active:above,cel)
+    if(i!==layer&&p.layers[i].visible)drawLayer(i<layer?below:above,cel)
   })
   startMask()
 }
@@ -90,12 +127,15 @@ export function preview(ctx:CanvasRenderingContext2D,line:Stroke){
 // Reuse the three layer buffers during a drag, even on a complex drawing.
 export function prepareMove(p:Project,index:number,layer:number,onion:OnionRange,patch:Patch,reposition:boolean){
   prepare(p,index,layer,onion)
+  preparedCel=undefined
   if(reposition){
+    active.globalAlpha=1;active.globalCompositeOperation='source-over'
     active.clearRect(0,0,p.width,p.height)
     drawLayer(active,p.frames[index].cels[layer].slice(0,-1))
   }else active.clearRect(patch.x,patch.y,patch.w,patch.h)
   const pixels=ink.createImageData(patch.w,patch.h)
-  unpackPixels(patch.runs!,pixels.data)
+  if(patch.rgba)pixels.data.set(patch.rgba)
+  else unpackPixels(patch.runs!,pixels.data)
   ink.putImageData(pixels,0,0)
 }
 export function previewMove(ctx:CanvasRenderingContext2D,r:Rect){

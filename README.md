@@ -1,6 +1,15 @@
-# Animancy Lab • Flipbook 0.1
+# Animancy Lab • Foundation 0.2
 
-See [GitHub Pages setup](PAGES.md) for automatic tests and deployment. Open the published site or run the offline build below and open Animancy.html. Make a few marks, choose + Frame, use the faint previous drawing to place your next one and press Play. Choose File → Save project → Editable project and confirm that the download finished before leaving. There is no autosave. File → Open project restores a saved animation. File → Export current frame as PNG saves visible artwork with transparency and excludes onion skins.
+See [GitHub Pages setup](PAGES.md) for automatic tests and deployment. Open the published site or run the offline build below and open Animancy.html. Make a few marks, choose + Frame, use the faint previous drawing to place your next one and press Play. Choose File → Save project → Editable project and confirm that the download finished before leaving. Local recovery copies are temporary. Download editable files regularly. File → Open project restores a saved animation. File → Export current frame as PNG saves visible artwork with transparency and excludes onion skins.
+
+## Tablet controls and recovery
+
+- Draw with a pen or one finger. Under View → Pen and touch, use the pressure meter to choose a curve. Pen-only mode turns a single finger into a pan tool. Mouse input stays available. Palm filtering is approximate, so enable pen-only mode if you see stray marks.
+- Move two fingers together to pan, pinch to zoom or twist to rotate. Tap with two fingers to undo or three to redo. Fit resets the view. System gestures may intercept taps, so the toolbar buttons remain available.
+- With finger drawing enabled and Brush selected, hold on ink for about half a second to sample its color. Swipe the timeline to scroll or hold a thumbnail briefly and slide across drawings to scrub.
+- File → Recover project shows up to two revisions per editing session in this browser. A prompt offers recovery when the newest draft has unsaved changes. Remove old copies there after saving a separate file.
+- Completed edits queue a local save after 750 ms of inactivity or about five seconds of continuous editing. A sudden shutdown can lose recent changes. Private browsing, low storage, changing browsers or clearing site data can remove access. If a warning appears, download an editable copy immediately.
+- The website still needs a connection to load. Recovery does not sync across devices.
 
 ## Controls
 
@@ -9,7 +18,7 @@ See [GitHub Pages setup](PAGES.md) for automatic tests and deployment. Open the 
 
 - Select (M) draws a rectangle on the active layer. Drag inside it to move the artwork. Use Copy and Paste or Ctrl/Cmd+C and Ctrl/Cmd+V. Press Escape to deselect. Copies stay in this tab, so you can paste on another frame or layer. Same-frame pastes with a selection are offset for visibility. Paste after switching frames to preserve the original position.
 - Save project offers an editable .animancy file, a silent MP4 and a looping GIF. Both animation formats include visible layers on white at 1920 × 1080. MP4 needs browser H.264 WebCodecs support. GIF timing rounds to hundredths of a second and colors are limited to 256 per drawing. Keep an editable project copy before closing the tab.
-- Existing v1 files still open. Moving or pasting saves a project as v2. Selection edits are pixel patches, so the copied area keeps its appearance and transparency while the original stroke records remain in the project. Older app versions cannot open v2 files.
+- Existing v1 and v2 files still open. New saves use v3. Selection edits are pixel patches, so the copied area keeps its appearance and transparency while the original stroke records remain in the project. Older app versions cannot open v3 files, so keep the original files.
 
 - Hover over the page with Brush or Eraser to see its full diameter. The ring tracks zoom and pen pressure while drawing. Fine tips get short crosshairs. The cursor never becomes part of a saved drawing.
 
@@ -19,7 +28,7 @@ See [GitHub Pages setup](PAGES.md) for automatic tests and deployment. Open the 
 - The numbers count thumbnails, up to ten per side. A held drawing counts once. Distant drawings fade. Handles appear only where there are neighboring drawings. Your range follows the selected drawing, stops at the ends and returns when more drawings are available. Toggling Onion skin preserves the range in this session. Playback and exports hide the guides.
 - Layer controls live below the canvas. Higher numbers draw above lower ones. Click the eye to toggle visibility. The minus button removes that layer from every frame.
 - Ctrl/Cmd Z undoes. Add Shift to redo. Ctrl/Cmd S opens the save dialog. Ctrl/Cmd O opens a project.
-- Prototype limits are 1920 × 1080, 24 layers, 1,000 drawings on the timeline, and 80 undo steps. Start with short loops. Larger files can exhaust memory before these limits. Test pen feel on your actual hardware.
+- Prototype limits are 1920 × 1080, 24 layers, 1,000 drawings on the timeline, and up to 80 undo steps subject to an estimated 128 MiB history budget. Start with short loops. Larger files can exhaust memory before these limits. Test pen feel on your actual hardware.
 
 ## Develop
 
@@ -41,3 +50,14 @@ The Pages upload package contains source files only. Keep personal projects and 
 6. For UI changes, check a desktop and a narrow screen. Pick a swatch, cancel a custom color, then confirm another and draw with it. Test keyboard shortcuts and menus. Check that empty slots never receive focus and no panel clips a working control.
 
 Keep a working checkpoint. Review git diff and stage just the files for one verified feature. Keep private artwork out of Git.
+
+## Foundation performance and iPad checks
+
+Run `node offline.mjs` then `node scripts/benchmark.mjs` and open benchmark.html in a clean browser profile. Use the median of three fresh loads. The fixture builds 120 frames, with 160 strokes on the first frame. It measures synchronous refresh, average preparation across seven starts and cached paint submission. It counts thumbnail canvases after 300 ms. These times exclude file decoding, deferred thumbnail completion and display latency.
+
+| Chrome viewport | Refresh before → after | Stroke preparation before → after | Thumbnail canvases before → after |
+| --- | --- | --- | --- |
+| 1440 × 900 | 101 → 8 ms | 12.79 → 0.83 ms | 120 → 13 |
+| 1133 × 744 touch emulation | 72 → 8 ms | 17.60 → 0.93 ms | 120 → 11 |
+
+Run the optional `node scripts/tablet-check.cjs` with Chrome and Playwright available to Node after building Animancy.html. It checks mini, 11-inch and 13-inch layouts in both orientations and shorter landscape windows. Test physical Safari separately on each size. Rotate while a drawing is open, test pressure with a compatible Pencil, rest a palm while drawing, scrub, play a detailed loop, background the app, recover and reopen a downloaded file. Record the device, OS, drawing complexity, display cadence and any missed strokes before claiming hardware performance.

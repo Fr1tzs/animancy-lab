@@ -2,7 +2,7 @@ export type Sample = {x:number,y:number,pressure:number,tiltX:number,tiltY:numbe
 export type Stroke = {points:Sample[],color:string,size:number,opacity:number,erase:boolean}
 export type Rect = {x:number,y:number,w:number,h:number}
 // A missing pixel stream clears a rectangle. Otherwise pairs encode count and RGBA.
-export type Patch = Rect & {kind:'patch',runs?:number[]}
+export type Patch = Rect & {kind:'patch',runs?:number[],rgba?:Uint8ClampedArray}
 export type Cel = (Stroke|Patch)[]
 export type Layer = {name:string,visible:boolean}
 export type Frame = {hold:number,cels:Cel[]}
@@ -54,25 +54,77 @@ export function editLayer(s:State,op:'add'|'delete'|'toggle'):State {
   const frames=p.frames.map(f=>({...f,cels:op==='add'?[...f.cels,[]]:f.cels.filter((_,j)=>j!==i)}))
   return {...s,layer:op==='add'?layers.length-1:Math.min(i,layers.length-1),project:{...p,layers,frames}}
 }
+// Frame lists are immutable. Rebuild cumulative hold times only after an edit.
+const clocks=new WeakMap<Frame[],number[]>()
 export function frameAt(p:Project,ms:number){
-  let tick=Math.floor(ms*p.fps/1000)%p.frames.reduce((n,f)=>n+f.hold,0)
-  for(const [i,f] of p.frames.entries()){
-    if(tick<f.hold)return i
-    tick-=f.hold
+  let ends=clocks.get(p.frames)
+  if(!ends){
+    let sum=0
+    ends=p.frames.map(frame=>sum+=frame.hold)
+    clocks.set(p.frames,ends)
   }
-  return 0
+  const tick=Math.floor(ms*p.fps/1000)%ends[ends.length-1]
+  let lo=0,hi=ends.length-1
+  while(lo<hi){
+    const mid=(lo+hi)>>>1
+    if(tick<ends[mid])hi=mid
+    else lo=mid+1
+  }
+  return lo
+}
+// Conservatively estimate payloads retained by an undo/redo transition.
+// Unchanged frames and shared stroke/patch buffers are never charged per point.
+function retainedBytes(from:Project,to:Project){
+  const keep=new Set(to.frames)
+  const removed=from.frames.filter(f=>!keep.has(f))
+  let bytes=128+from.frames.length*8
+  if(!removed.length)return bytes
+  const old=new Set(from.frames)
+  const payload=(op:Cel[number])=>'kind' in op ? op.rgba??op.runs : op.points
+  const shared=new Set<object|undefined>()
+  for(const f of to.frames)if(!old.has(f)){
+    for(const cel of f.cels)for(const op of cel)shared.add(payload(op))
+  }
+  for(const f of new Set(removed))for(const cel of f.cels){
+    bytes+=64+cel.length*8
+    for(const op of cel){
+      const data=payload(op)
+      if(!data||shared.has(data))continue
+      shared.add(data)
+      bytes+='kind' in op ? op.rgba?.byteLength??(op.runs?.length??0)*8 : op.points.length*96
+    }
+  }
+  return bytes
 }
 export class History {
+  private budget:number
+  private costs=new WeakMap<State,number>()
+  constructor(budget=128*1024*1024){this.budget=budget}
+  private push(list:State[],next:State){
+    this.costs.set(this.current,retainedBytes(this.current.project,next.project))
+    list.push(this.current)
+    let remaining=this.budget
+    // Keep the nearest actions in both directions. Never evict the current drawing.
+    for(let i=0;i<80;i++){
+      for(const stack of [list,list===this.past?this.future:this.past]){
+        const state=stack[stack.length-1-i]
+        if(!state)continue
+        const bytes=this.costs.get(state)??0
+        if(bytes>remaining)stack.splice(0,stack.length-i)
+        else remaining-=bytes
+      }
+    }
+    if(list.length>80)list.shift()
+  }
   past:State[]=[]
   future:State[]=[]
   current=fresh()
   commit(next:State){
     if(next===this.current)return
-    this.past.push(this.current)
-    if(this.past.length>80)this.past.shift()
-    this.current=next
     this.future=[]
+    this.push(this.past,next)
+    this.current=next
   }
-  undo(){const s=this.past.pop();if(s){this.future.push(this.current);this.current=s}}
-  redo(){const s=this.future.pop();if(s){this.past.push(this.current);this.current=s}}
+  undo(){const s=this.past.pop();if(s){this.push(this.future,s);this.current=s}}
+  redo(){const s=this.future.pop();if(s){this.push(this.past,s);this.current=s}}
 }

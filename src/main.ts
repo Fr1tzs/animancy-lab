@@ -1,3 +1,6 @@
+import {setupInput,penPressure} from './input.ts'
+import {penPreferences} from './pen.ts'
+import {setupRecovery} from './recovery.ts'
 import {setupMenus} from './menus.ts'
 import {setupColors} from './colors.ts'
 import {setupToolbox} from './toolbox.ts'
@@ -10,15 +13,15 @@ import {copyRegion,prepareMove,previewMove} from './render.ts'
 import {exportLoop} from './export.ts'
 import {History,changeCel,editFrame,editLayer,frameAt} from './project.ts'
 import type {State,Stroke,Project} from './project.ts'
-import {raster,prepare,segment,preview,ghost,tipDiameter} from './render.ts'
-import {parseProject} from './storage.ts'
+import {finishStroke,raster,prepare,segment,preview,ghost,tipDiameter} from './render.ts'
+import {readProject,projectBlob} from './storage.ts'
 
 const el=(id:string)=>document.getElementById(id)!
 const field=(id:string)=>el(id) as HTMLInputElement
 const button=(id:string)=>el(id) as HTMLButtonElement
 const paper=el('paper') as HTMLCanvasElement,ctx=paper.getContext('2d')!
 const desk=el('desk'),book=new History()
-let saved:Project=book.current.project
+let saved:Project|undefined=book.current.project
 let tool:ToolId='brush'
 const onion:OnionRange={enabled:true,before:1,after:1}
 let playing=false,space=false
@@ -46,6 +49,27 @@ const timeline = setupTimeline({
 })
 const colors = setupColors(()=>setTool('brush'))
 setupMenus()
+const prefs=penPreferences()
+const initialProject=saved
+const recovery=setupRecovery((state,name)=>{
+  if(saved!==book.current.project&&!confirm('Replace unsaved work with this recovery copy?'))return
+  ;(el('recovery') as HTMLDialogElement).close()
+  replaceProject(state,name,true)
+},()=>book.current.project===initialProject&&pointer===-1&&!document.querySelector('dialog[open]'))
+function checkpoint(){
+  recovery.schedule(book.current,el('documentName').textContent||'Untitled',saved!==book.current.project)
+}
+function replaceProject(state:State,name:string,recovered=false){
+  stop()
+  recovery.newProject()
+  book.current=state
+  book.past=[];book.future=[]
+  saved=recovered?undefined:state.project
+  el('documentName').textContent=name
+  button('fit').click()
+  refresh()
+  if(recovered)status('Recovered locally. Download a project to keep your edits.')
+}
 
 // Keep the cursor outside the artwork and its export buffers.
 const tip=document.createElement('div')
@@ -200,7 +224,7 @@ function refresh(){
   status(saved===book.current.project?'':'Unsaved changes')
   paint()
 }
-function commit(s:State){stop();book.commit(s);refresh()}
+function commit(s:State){stop();book.commit(s);checkpoint();refresh()}
 function select(i:number){
   stop()
   if(book.current.project.frames[i])book.current={...book.current,frame:i}
@@ -208,7 +232,7 @@ function select(i:number){
 }
 for(const op of ['blank','copy','delete','left','right'] as const)
   el(op==='delete'?'remove':op).onclick=()=>commit(editFrame(book.current,op))
-for(const op of ['undo','redo'] as const)el(op).onclick=()=>{stop();book[op]();refresh()}
+for(const op of ['undo','redo'] as const)el(op).onclick=()=>{stop();book[op]();checkpoint();refresh()}
 el('onion').onclick=()=>{onion.enabled=!onion.enabled;paint()}
 function number(id:string){const input=field(id);return Math.max(1,Math.min(Number(input.max),Math.round(+input.value)))}
 field('fps').onchange=()=>commit({...book.current,project:{...book.current.project,fps:number('fps')}})
@@ -236,7 +260,7 @@ function coords(e:PointerEvent){
   const r=desk.getBoundingClientRect()
   const x=(e.clientX-r.left-r.width/2-dx)/scale,y=(e.clientY-r.top-r.height/2-dy)/scale
   return {x:960+x*Math.cos(angle)+y*Math.sin(angle),y:540+y*Math.cos(angle)-x*Math.sin(angle),
-    pressure:e.pointerType==='pen'?e.pressure:1,tiltX:e.tiltX,tiltY:e.tiltY,time:e.timeStamp}
+    pressure:penPressure(e.pointerType,e.pressure,prefs.exponent()),tiltX:e.tiltX,tiltY:e.tiltY,time:e.timeStamp}
 }
 function sample(e:PointerEvent){
   if(!line)return
@@ -244,14 +268,14 @@ function sample(e:PointerEvent){
   segment(line.points.at(-1)??b,b,line)
   line.points.push(b)
 }
-desk.onpointerdown=e=>{
-  if(pointer!==-1||e.button>1)return
+let previewRequest=0
+function startInput(e:PointerEvent,pan:boolean){
   stop()
-  drag=tool==='pan'||space||e.button===1
+  drag=pan||tool==='pan'||space||e.button===1
   if(!drag){
-    if(e.target!==paper)return
+    if(e.target!==paper)return false
     const {project:p,layer,frame}=book.current
-    if(!p.layers[layer].visible)return status('Show the selected layer to draw')
+    if(!p.layers[layer].visible){status('Show the selected layer to draw');return false}
     if(tool==='select')startSelection(e)
     else{
       prepare(p,frame,layer,onion)
@@ -259,37 +283,73 @@ desk.onpointerdown=e=>{
       sample(e);preview(ctx,line)
     }
   }
-  pointer=e.pointerId;desk.setPointerCapture(pointer)
+  pointer=e.pointerId
   hover=e;updateTip()
+  return true
 }
-desk.onpointermove=e=>{
+function moveInput(e:PointerEvent,deltaX:number,deltaY:number){
   const {x,y}=coords(e)
   el('coordinates').textContent=x>=0&&x<1920&&y>=0&&y<1080
     ? Math.floor(x)+', '+Math.floor(y)+' px' : ''
   if(pointer===-1){hover=e;updateTip();return}
   if(pointer!==e.pointerId)return
   hover=e
-  if(drag){dx+=e.movementX;dy+=e.movementY;view()}
+  if(drag){dx+=deltaX;dy+=deltaY;view()}
   else if(gesture)moveSelection(e)
   else if(line){
     const samples=e.getCoalescedEvents?.()
     for(const pen of samples?.length?samples:[e])sample(pen)
-    preview(ctx,line)
-    updateTip()
+    if(!previewRequest)previewRequest=requestAnimationFrame(()=>{
+      previewRequest=0
+      if(line)preview(ctx,line)
+      updateTip()
+    })
   }
 }
-desk.onlostpointercapture=desk.onpointercancel=desk.onpointerup=e=>{
+function endInput(e:PointerEvent){
+  cancelAnimationFrame(previewRequest)
+  previewRequest=0
   if(e.pointerId!==pointer)return
   pointer=-1
   endSelection(e)
   const stroke=line;line=undefined
   hover=e.type==='pointerup'&&e.pointerType!=='touch'?e:undefined
   updateTip()
-  if(stroke)commit(changeCel(book.current,cel=>[...cel,stroke]))
+  if(stroke)commit(changeCel(book.current,cel=>{
+    const next=[...cel,stroke]
+    finishStroke(cel,next,stroke)
+    return next
+  }))
 }
-document.addEventListener('click',e=>{if(pointer>=0)e.stopPropagation()},true)
+const interacting=setupInput(desk,{
+  begin:startInput,move:moveInput,end:endInput,
+  cancel(){
+    cancelAnimationFrame(previewRequest)
+    previewRequest=0
+    pointer=-1
+    line=hover=undefined
+    if(gesture)clearSelection()
+    updateTip()
+    paint()
+  },
+  read:()=>({zoom,angle,dx,dy}),
+  transform(state){zoom=state.zoom;angle=state.angle;dx=state.dx;dy=state.dy;view()},
+  penOnly:prefs.penOnly,
+  history(redo){button(redo?'redo':'undo').click()},
+  canPick:()=>tool==='brush'&&!drag,
+  pick(e){
+    const {x,y}=coords(e)
+    if(x<0||y<0||x>=1920||y>=1080)return
+    const {project,frame}=book.current
+    const pixel=raster(project,frame).getContext('2d')!.getImageData(Math.floor(x),Math.floor(y),1,1).data
+    if(!pixel[3])return status('No color here')
+    colors.applyInk('#'+Array.from(pixel.slice(0,3),v=>v.toString(16).padStart(2,'0')).join(''))
+    status('Picked '+colors.value)
+  }
+})
+document.addEventListener('click',e=>{if(interacting())e.stopPropagation()},true)
 document.onkeydown=e=>{
-  if(pointer>=0||saveMenu.open||(e.target instanceof HTMLInputElement&&e.target.type==='number'))return
+  if(interacting()||document.querySelector('dialog[open]')||(e.target instanceof HTMLInputElement&&e.target.type==='number'))return
   if(e.ctrlKey||e.metaKey){
     if(e.key.toLowerCase()==='c'&&box){e.preventDefault();copyArt();return}
     if(e.key.toLowerCase()==='v'&&clip){e.preventDefault();pasteArt();return}
@@ -349,8 +409,11 @@ el('videoFile').onclick=()=>saveAnimation('mp4')
 el('gifFile').onclick=()=>saveAnimation('gif')
 el('projectFile').onclick=()=>{
   saveMenu.close()
-  saved=book.current.project
-  download(new Blob([JSON.stringify(saved)],{type:'application/json'}),'Flipbook.animancy')
+  try{
+    download(projectBlob(book.current.project),'Flipbook.animancy')
+    saved=book.current.project
+    checkpoint();recovery.flush()
+  }catch{return status('Download failed. Keep this tab open and retry.')}
   status('Download requested · check your files')
 }
 el('png').onclick=()=>{
@@ -363,12 +426,10 @@ field('file').onchange=async()=>{
   if(!file)return
   input.value=''
   try{
-    const p=parseProject(await file.text())
+    const p=await readProject(file)
     if(saved!==book.current.project&&!confirm('Replace unsaved work? Cancel to save a copy first.'))return
-    stop();book.current={project:p,frame:0,layer:0}
-    el('documentName').textContent=file.name
-    book.past=[];book.future=[];saved=p;button('fit').click();refresh()
+    replaceProject({project:p,frame:0,layer:0},file.name)
   }catch{status('Cannot open this file · check format and version')}
 }
-window.onbeforeunload=e=>{if(saved!==book.current.project){e.preventDefault();e.returnValue=true}}
+window.onbeforeunload=e=>{recovery.flush();if(saved!==book.current.project){e.preventDefault();e.returnValue=true}}
 setTool(tool);settings();view();refresh()

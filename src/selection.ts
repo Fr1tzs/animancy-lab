@@ -1,11 +1,19 @@
 import type {Rect,Patch,State} from './project.ts'
 import {changeCel} from './project.ts'
 
-export function packPixels(data:Uint8ClampedArray){
+// Stop expanding high-detail regions as soon as raw bytes are cheaper.
+export function pixelPayload(data:Uint8ClampedArray):Pick<Patch,'runs'|'rgba'>{
+  const runs=packPixels(data,Math.max(64,data.length/8))
+  return runs ? {runs} : {rgba:data}
+}
+export function packPixels(data:Uint8ClampedArray):number[]
+export function packPixels(data:Uint8ClampedArray,limit:number):number[]|undefined
+export function packPixels(data:Uint8ClampedArray,limit=Infinity){
   const runs:number[]=[]
   for(let i=0;i<data.length;i+=4){
     const rgba=((data[i]<<24)|(data[i+1]<<16)|(data[i+2]<<8)|data[i+3])>>>0
     if(runs.at(-1)===rgba)runs[runs.length-2]++
+    else if(runs.length>=limit)return undefined
     else runs.push(1,rgba)
   }
   return runs

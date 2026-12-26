@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta name="apple-mobile-web-app-title" content="Animancy Lab">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Animancy Lab</title>
   <link rel="stylesheet" href="style.css">
@@ -44,6 +46,7 @@
   </header>
 
   <main>
+    <div id="storageWarning" role="alert" hidden></div>
     <aside aria-label="Toolbox">
       <div id="toolGrid" role="group" aria-label="Tools"></div>
       <div class="view-tools" role="group" aria-label="View">
@@ -73,6 +76,30 @@
   </div>
 
   <input hidden type="file" id="file" accept=".json,.animancy">
+  <dialog id="penSettings" aria-labelledby="penTitle">
+    <h2 id="penTitle">Pen and touch</h2>
+    <form method="dialog">
+      <label><input type="checkbox" id="penOnly"> Draw with pen only. One finger pans.</label>
+      <label>Pressure response
+        <select id="pressureCurve">
+          <option value="0.6">Light touch</option>
+          <option value="1" selected>Normal</option>
+          <option value="1.6">Firm touch</option>
+        </select>
+      </label>
+      <div id="penSample">Test pen pressure here
+        <meter id="testPressure" aria-label="Pen pressure" min="0" max="1" value="0"></meter>
+      </div>
+      <div>Use two fingers to pan, pinch or rotate. Tap with two fingers to undo and three to redo. Hold a finger on artwork to sample color when finger drawing is enabled.</div>
+      <button>Done</button>
+    </form>
+  </dialog>
+  <dialog id="recovery" aria-labelledby="recoveryTitle">
+    <h2 id="recoveryTitle">Recover project</h2>
+    <p>Choose a local copy to resume. Download an editable project to keep a permanent copy.</p>
+    <div id="draftList"></div>
+    <form method="dialog"><button>Continue without restoring</button></form>
+  </dialog>
   <dialog id="saveMenu" aria-labelledby="saveTitle">
     <h2 id="saveTitle">Save project</h2>
     <div class="save-options">

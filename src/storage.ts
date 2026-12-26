@@ -1,7 +1,13 @@
-import type {Project} from './project.ts'
+import type {Project,Cel} from './project.ts'
 
 export function parseProject(json:string):Project {
-  const p:Project=JSON.parse(json)
+  const data=JSON.parse(json)
+  return data?.formatVersion===3 ? restoreArchive(data,data.assets) : validateProject(data)
+}
+
+function validateProject(p:Project,binary=false){
+  const checked=new Set<Cel>()
+  const validated=new Set<Asset>()
   function check(ok:boolean){if(!ok)throw Error('Invalid project data')}
   function range(x:number,min:number,max:number){return Number.isInteger(x)&&x>=min&&x<=max}
   if(p?.formatVersion!==1&&p?.formatVersion!==2)throw Error('Unsupported project version')
@@ -13,10 +19,17 @@ export function parseProject(json:string):Project {
     check(range(f.hold,1,120)&&Array.isArray(f.cels)&&f.cels.length===p.layers.length)
     for(const cel of f.cels){
       check(Array.isArray(cel))
+      if(checked.has(cel))continue
+      checked.add(cel)
       for(const s of cel){
+        if(validated.has(s))continue
+        validated.add(s)
         if('kind' in s){
           check(p.formatVersion===2&&s.kind==='patch'&&range(s.w,1,p.width)&&range(s.h,1,p.height))
           check(range(s.x,0,p.width-s.w)&&range(s.y,0,p.height-s.h))
+          if(s.rgba!==undefined){
+            check(binary&&s.rgba instanceof Uint8ClampedArray&&s.rgba.length===s.w*s.h*4&&s.runs===undefined)
+          }
           if(s.runs!==undefined){
             check(Array.isArray(s.runs)&&s.runs.length%2===0)
             let count=0
@@ -36,4 +49,81 @@ export function parseProject(json:string):Project {
     }
   }
   return p
+}
+
+// File and recovery use the same index. IDs are local to a snapshot.
+export type Asset=Cel[number]
+export type Archive={
+  formatVersion:3,width:number,height:number,fps:number,layers:Project['layers'],
+  frames:{hold:number,cels:number[]}[],drawings:number[][]
+}
+export function archiveProject(p:Project){
+  const drawings:number[][]=[],assets:Asset[]=[]
+  const ids=new Map<Cel,number>(),operations=new Map<Asset,number>()
+  function identify(cel:Cel){
+    if(!ids.has(cel)){
+      ids.set(cel,drawings.length)
+      drawings.push(cel.map(op=>{
+        if(!operations.has(op))operations.set(op,assets.push(op)-1)
+        return operations.get(op)!
+      }))
+    }
+    return ids.get(cel)!
+  }
+  const index:Archive={formatVersion:3,width:p.width,height:p.height,fps:p.fps,layers:p.layers,
+    frames:p.frames.map(f=>({hold:f.hold,cels:f.cels.map(identify)})),drawings}
+  return {index,assets}
+}
+
+export function restoreArchive(index:Archive,assets:Asset[]):Project{
+  if(index.formatVersion!==3||!Array.isArray(assets)||!Array.isArray(index.drawings)||
+    !Array.isArray(index.frames)||index.frames.length>1000)throw Error('Invalid archive')
+  function entry<T>(items:T[],id:number){
+    if(!Number.isInteger(id)||id<0||id>=items.length)throw Error('Broken drawing reference')
+    return items[id]
+  }
+  const drawings=index.drawings.map(ids=>ids.map(id=>entry(assets,id)))
+  const frames=index.frames.map(f=>({hold:f.hold,cels:f.cels.map(id=>entry(drawings,id))}))
+  return validateProject({formatVersion:assets.some(op=>'kind' in op)?2:1,
+    width:index.width,height:index.height,fps:index.fps,layers:index.layers,frames},true)
+}
+
+// Ordinary projects stay readable JSON. Dense RGBA payloads follow a length-prefixed
+// UTF-8 manifest so neither JSON nor base64 expands millions of pixel values.
+export function projectBlob(project:Project){
+  const {index,assets}=archiveProject(project)
+  const chunks:Blob[]=[]
+  const ids=new Map<Uint8ClampedArray,number>()
+  const json=JSON.stringify({...index,assets},(_,value)=>{
+    if(!(value instanceof Uint8ClampedArray))return value
+    if(!ids.has(value))ids.set(value,chunks.push(new Blob([new Uint8Array(value)]))-1)
+    return ids.get(value)
+  })
+  if(!chunks.length)return new Blob([json],{type:'application/json'})
+  const manifest=new Blob([json])
+  return new Blob(['ANM3',String(manifest.size).padStart(12,'0'),manifest,...chunks],
+    {type:'application/octet-stream'})
+}
+export async function readProject(file:Blob):Promise<Project>{
+  const header=await file.slice(0,16).text()
+  if(!header.startsWith('ANM3'))return parseProject(await file.text())
+  if(!/^ANM3\d{12}$/.test(header))throw Error('Invalid archive header')
+  let offset=16+Number(header.slice(4))
+  if(offset>file.size)throw Error('Incomplete manifest')
+  const index=JSON.parse(await file.slice(16,offset).text())
+  const chunks:Uint8ClampedArray[]=[]
+  for(const op of index.assets){
+    if(op.rgba===undefined)continue
+    const id=op.rgba,size=op.w*op.h*4
+    if(!Number.isInteger(id)||id<0||id>chunks.length||!Number.isInteger(size)||
+       size<4||size>1920*1080*4)throw Error('Invalid pixel chunk')
+    if(id===chunks.length){
+      if(offset+size>file.size)throw Error('Missing pixels')
+      chunks.push(new Uint8ClampedArray(await file.slice(offset,offset+size).arrayBuffer()))
+      offset+=size
+    }
+    op.rgba=chunks[id]
+  }
+  if(offset!==file.size)throw Error('Unexpected trailing data')
+  return restoreArchive(index,index.assets)
 }

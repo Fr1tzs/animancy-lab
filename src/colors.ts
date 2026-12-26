@@ -185,5 +185,5 @@ export function setupColors(onPick:()=>void) {
     applyInk(inkToHex(hsv))
   }
   dialog.querySelector<HTMLButtonElement>('.ink-actions button[type=button]')!.onclick = ()=>dialog.close()
-  return {get value(){ return ink }}
+  return {applyInk,get value(){ return ink }}
 }

@@ -5,10 +5,12 @@ One TypeScript application owns one editable Project. The editor replaces affect
 ## Responsibilities
 
 - src/project.ts defines projects, immutable editing operations, the history cursor and the playback clock. A frame holds one cel per layer and a duration in ticks. A cel contains ordered ink and eraser strokes. Duplicate frames share unchanged data until edited.
-- src/storage.ts accepts v1 strokes and v2 strokes plus rectangle edits. The first patch upgrades a project on write. src/selection.ts stores run-length encoded RGBA and undoable placement operations. A clear rectangle has no pixel runs.
+- src/storage.ts reads v1 and v2 projects and writes v3 archives with shared drawings and operations. Internal formatVersion 1 or 2 describes editing features. The disk format is independent. src/selection.ts chooses compact runs or dense RGBA bytes. No payload means clear.
+- src/recovery.ts keeps two snapshots per editing session in IndexedDB. It writes new operation payloads, the snapshot index and cleanup in one transaction. Keep browser persistence separate from file downloads.
+- src/input.ts arbitrates gesture, pen and mouse input. src/pen.ts owns preferences. Keep sampled pressure in the project so changing a curve affects only future strokes.
 - src/export.ts composites the visible frame onto white. src/gif.ts writes per-frame palettes and LZW blocks. src/mp4.ts encodes independent AVC samples and writes frame holds as MP4 sample durations. These paths use the artwork raster and never read the interactive cursor or selection overlay.
-- src/render.ts draws masks for pressure-sensitive strokes, applies erasing inside a layer, composites layers and caches up to five full frames. Caches are disposable. Pressure and tilt are saved. Tilt does not yet change the brush.
-- src/main.ts connects controls and pointer input to those operations. A complete stroke is one undo step. View transforms are inverted before storing samples. Playback follows elapsed time. Screen controls never enter exported artwork.
+- src/render.ts draws masks for pressure-sensitive strokes, applies erasing inside a layer, composites layers and caches up to five full frames. Cached canvases are recycled. Copy pixels synchronously before yielding. Active ink, replay and onion masks must remain independent. Timeline thumbnails are allocated near the visible strip. Pressure and tilt are saved. Tilt does not yet change the brush.
+- src/main.ts connects controls and pointer input to those operations. A complete stroke is one undo step. View transforms are inverted before storing samples. Playback uses elapsed time and a binary search over cumulative holds. Replace the frames array when timing changes. Screen controls never enter exported artwork.
 - index.html defines the workspace regions. Keep DOM code and browser imports out of project and storage.
 
 ## UI design principles

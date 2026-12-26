@@ -102,3 +102,62 @@ test('older drawings open, moved regions round trip and corrupt patches fail',()
   assert.throws(()=>parseProject(JSON.stringify(malformed)))
   assert.throws(()=>parseProject(JSON.stringify({...p,formatVersion:1})))
 })
+
+import {archiveProject,projectBlob,readProject} from '../src/storage.ts'
+import {pixelPayload} from '../src/selection.ts'
+
+test('v3 shares identical drawings and preserves independently editable strokes',async()=>{
+  const s=editFrame(ink(),'copy')
+  const {index,assets}=archiveProject(s.project)
+  assert.equal(index.drawings.length,1)
+  assert.equal(assets.length,1)
+  const p=await readProject(projectBlob(s.project))
+  assert.deepEqual(p,s.project)
+  assert.equal(p.frames[0].cels[0],p.frames[1].cels[0])
+  const changed=changeCel({...s,project:p},()=>[])
+  assert.equal(changed.project.frames[0].cels[0].length,1)
+  assert.throws(()=>parseProject(JSON.stringify({...index,assets,drawings:[[42]]})))
+})
+test('dense edits use shared binary chunks, preserve alpha and reject truncation',async()=>{
+  const bytes=Uint8ClampedArray.from({length:4096},(_,i)=>i%251)
+  const op={...pixelPayload(bytes),kind:'patch' as const,w:32,h:32,x:0,y:0}
+  assert.equal(op.rgba,bytes)
+  const p=changeCel(fresh(),()=>[op,{...op,x:32}]).project
+  const blob=projectBlob(p)
+  assert(blob.size<bytes.length+1000)
+  assert.deepEqual(await readProject(blob),p)
+  await assert.rejects(readProject(blob.slice(0,-1)))
+})
+test('history budget includes redo without evicting current artwork',()=>{
+  const h=new History(1024)
+  h.commit(changeCel(fresh(),()=>[{kind:'patch',x:0,y:0,w:32,h:32,rgba:new Uint8ClampedArray(4096)}]))
+  h.undo()
+  assert.equal(h.future.length,0)
+  assert.deepEqual(h.current,fresh())
+})
+
+import {penPressure,pinch,touchPair} from '../src/input.ts'
+
+test('pressure curves affect the pen only and clamp hardware extremes',()=>{
+  assert.equal(penPressure('mouse',0,1),1)
+  assert.equal(penPressure('touch',.2,.6),1)
+  assert.equal(penPressure('pen',.25,1),.25)
+  assert.equal(penPressure('pen',2,.6),1)
+  assert.equal(penPressure('pen',-1,1.6),0)
+  assert(penPressure('pen',.5,.6)>.5)
+  assert(penPressure('pen',.5,1.6)<.5)
+})
+
+test('pinch anchors the artwork under moving fingers and clamps zoom',()=>{
+  const point=(clientX:number,clientY:number)=>({clientX,clientY})
+  const from=touchPair(point(20,10),point(40,10),point(10,10))
+  const to=touchPair(point(40,10),point(40,50),point(10,10))
+  const view={zoom:1,angle:0,dx:10,dy:0}
+  const result=pinch(view,from,to)
+  assert.equal(result.zoom,2)
+  assert.equal(result.angle,Math.PI/2)
+  assert.equal(result.dx,30)
+  assert.equal(result.dy,0)
+  assert.equal(pinch({...view,zoom:8},from,to).zoom,10)
+  assert.equal(pinch({...view,zoom:.25},to,from).zoom,.25)
+})
