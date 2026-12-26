@@ -74,9 +74,21 @@ export function raster(p:Project,index:number){
     viewLayers=p.layers
   }
   const frame=p.frames[index]
-  const hit=cache.get(frame)
+  // Reopening a project recreates frame wrappers. Timing can vary while
+  // every layer still points to the same immutable drawing. Reuse those
+  // pixels by identity only, within the existing five-entry cache.
+  let key=frame
+  if(!cache.has(frame)){
+    for(const candidate of cache.keys()){
+      if(frame.cels.every((cel,i)=>cel===candidate.cels[i])){
+        key=candidate
+        break
+      }
+    }
+  }
+  const hit=cache.get(key)
   if(hit){
-    cache.delete(frame)
+    cache.delete(key)
     cache.set(frame,hit)
     return hit
   }
