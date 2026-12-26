@@ -13,9 +13,10 @@ type InputActions={
   penOnly:()=>boolean
 }
 
-export function penPressure(type:string,pressure:number,exponent:number){
+export function penPressure(type:string,pressure:number,exponent:number,fullWidth=1){
   if(type!=='pen')return 1
-  return Math.pow(Math.min(1,Math.max(0,pressure)),exponent)
+  // Normalize before shaping so every curve reaches full width at the chosen force.
+  return Math.pow(Math.min(1,Math.max(0,pressure/fullWidth)),exponent)
 }
 
 export function touchPair(a:Contact,b:Contact,center:Contact){

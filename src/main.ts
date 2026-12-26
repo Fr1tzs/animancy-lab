@@ -1,6 +1,6 @@
 import {objectSweep} from './objects.ts'
 import {steadyPoint,trackForce,strokeEvents} from './strokes.ts'
-import {setupInput,penPressure} from './input.ts'
+import {setupInput} from './input.ts'
 import {penPreferences} from './pen.ts'
 import {setupRecovery} from './recovery.ts'
 import {setupMenus} from './menus.ts'
@@ -265,7 +265,7 @@ function coords(e:PointerEvent){
   const r=desk.getBoundingClientRect()
   const x=(e.clientX-r.left-r.width/2-dx)/scale,y=(e.clientY-r.top-r.height/2-dy)/scale
   return {x:960+x*Math.cos(angle)+y*Math.sin(angle),y:540+y*Math.cos(angle)-x*Math.sin(angle),
-    pressure:penPressure(e.pointerType,force(e).value,prefs.exponent()),tiltX:e.tiltX,tiltY:e.tiltY,time:e.timeStamp}
+    pressure:prefs.pressure(e.pointerType,force(e).value),tiltX:e.tiltX,tiltY:e.tiltY,time:e.timeStamp}
 }
 function sample(e:PointerEvent){
   if(!line)return

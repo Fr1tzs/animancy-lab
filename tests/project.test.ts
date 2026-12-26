@@ -203,3 +203,14 @@ test('object erase respects later cuts, patches and translucent masks',()=>{
   assert.deepEqual(sweep.result(),[dot])
   assert.equal(cel.length,2)
 })
+
+test('full width threshold scales pen input before the curve and caps the response',()=>{
+  for(const exponent of [.6,1,1.6]){
+    assert.equal(penPressure('pen',0,exponent,.65),0)
+    assert.equal(penPressure('pen',.325,exponent,.65),.5**exponent)
+    assert.equal(penPressure('pen',.65,exponent,.65),1)
+    assert.equal(penPressure('pen',.9,exponent,.65),1)
+    assert.equal(penPressure('pen',.65,exponent),.65**exponent)
+    assert.equal(penPressure('touch',.1,exponent,.65),1)
+  }
+})

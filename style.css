@@ -79,7 +79,13 @@ dialog h2 { background: var(--navy); color: white; font-size: 16px; padding: 5px
 #penSettings form { display:grid; gap:14px; padding:14px; line-height:1.45 }
 #penSettings :is(label,button,select) { min-height:40px; font:inherit }
 #penSettings label { display:flex; gap:8px; align-items:center }
-#penSettings input { width:22px; height:22px }
+#penSettings input[type=checkbox] { width:22px; height:22px }
+#penSettings .pressure-limit label { min-height:22px; justify-content:space-between; font-weight:bold }
+#penSettings #fullWidth { display:block; width:100%; margin:0; height:44px; touch-action:none }
+#limitValue { font-variant-numeric:tabular-nums; color:var(--navy) }
+@media(max-height:700px){
+  #penSettings form { gap:7px; padding:9px }
+}
 #penSample { background:white; box-shadow:var(--sunken); text-align:center; padding:14px; touch-action:none }
 #pressureReport { display:block; font-weight:bold }
 #testPressure { width:100%; display:block; height:24px }
