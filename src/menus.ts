@@ -1,5 +1,5 @@
 // Menu entries delegate to existing controls, including their disabled state.
-// File-only commands get their own buttons so they share the same click API.
+// Menu-only commands get their own buttons so they share the same click API.
 type Item = [target:string, label:string, shortcut?:string]
 type Menu = [name:string, items:(Item|null)[]]
 const menus: Menu[] = [
@@ -43,7 +43,7 @@ export function setupMenus(){
         key.textContent = shortcut
         cmd.append(key)
       }
-      const direct = id==='open'||id==='png'
+      const direct = id==='open'||id==='png'||id==='rotate'
       if(direct)cmd.id = id
       const target = direct?cmd:document.getElementById(id) as HTMLButtonElement
       if(!target)throw Error('Menu target is missing: '+id)

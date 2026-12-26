@@ -94,7 +94,7 @@
 .project-actions .art { display: block; width: 36px; height: 31px; margin: 0 auto 2px }
 #save { margin-left: 6px; font-weight: bold }
 main {
-  --rail: 150px;
+  --rail: 78px;
   display: grid;
   grid-template-columns: var(--rail) minmax(0,1fr);
   gap: var(--pad);
@@ -111,18 +111,23 @@ aside {
   scrollbar-width: thin;
 }
 #toolGrid {
+  --tool-height: 72px;
   display: grid;
-  grid-template-columns: repeat(2,minmax(0,1fr));
-  grid-auto-rows: clamp(62px,8.8dvh,85px);
-  gap: 3px;
+  flex: 1;
+  grid-template-columns: minmax(0,1fr);
+  /* Only whole rows get space. Extra slots collapse, extra working tools scroll. */
+  grid-template-rows: repeat(auto-fill,calc(var(--tool-height) + 3px));
+  grid-auto-rows: min-content;
+  align-content: start;
 }
 #toolGrid button {
+  height: var(--tool-height);
   display: grid;
   overflow: hidden;
   gap: 3px;
   grid-template-rows: minmax(0,1fr) auto;
   padding: 7px 4px 6px;
-  font-size: 13px;
+  font-size: 14px;
 }
 #toolGrid .art { width: 100%; height: 100%; justify-self: center }
 #toolGrid :is(.art-brush,.art-erase) { width: 56% }
@@ -136,15 +141,15 @@ aside {
 }
 .tool-slot {
   pointer-events: none;
+  height: calc(100% - 3px);
   background-color: #bdbdbd;
   box-shadow: inset 1px 1px var(--shadow), inset -1px -1px #eee;
 }
-.view-tools, .zoom { display: grid; gap: 3px }
 .view-tools { padding-top: var(--pad); border-top: 1px solid var(--shadow); box-shadow: inset 0 1px var(--light) }
 .view-tools button { min-height: 36px; padding: 5px 2px }
-.zoom { grid-template-columns: 35px minmax(0,1fr) 35px }
+.zoom { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 3px }
 .zoom button { font-size: 22px }
-#fit { font-size: 13px; display: flex; align-items: center; justify-content: center; gap: 3px }
+#fit { grid-area: 2 / 1 / 3 / 3; font-size: 14px; display: flex; align-items: center; justify-content: center; gap: 4px }
 #fit .art { width: 21px; height: 17px }
 .statusbar { display: flex; gap: 4px; padding: 0 5px 5px; min-height: 29px; font-size: 13px }
 .statusbar span {
@@ -158,15 +163,9 @@ aside {
 #hint { text-align: left; min-width: 0; flex: 1; text-overflow: ellipsis; overflow: hidden }
 #coordinates { width: 144px }
 @media(max-height:840px), (max-width:1120px){
-  main { --rail: 132px }
-  #toolGrid { grid-auto-rows: clamp(56px,8.9dvh,74px) }
-  .tool-slot:nth-child(n+9) { display:none }
-  .zoom { grid-template-columns: 31px minmax(0,1fr) 31px }
-  #fit .art { width: 16px }
   .wide { display:none }
 }
 @media(max-height:710px){
-  #toolGrid .tool-slot:nth-child(n+7) { display: none }
   .titlebar { height: 26px }
   .toolbar { padding-block: 3px 5px }
   .statusbar { display:none }
@@ -193,19 +192,8 @@ aside {
   .tool-options { order:3; flex:1 0 100%; display:flex; box-shadow:none; padding:0; gap:14px }
   #selectionTools { min-height: 27px }
   #selectionTools button { min-height: 27px }
-  main { --rail: 65px; --pad: 4px }
-  #toolGrid { grid-template-columns: minmax(0,1fr); grid-auto-rows: 59px }
-  #toolGrid .tool-slot:nth-child(n+7) { display:none }
-  .zoom { grid-template-columns: 1fr 1fr; gap: 1px }
-  #fit { grid-row: 2; grid-column: 1 / 3; min-width: 0 }
-  .view-tools { grid-template-columns: minmax(0,1fr) }
-  #rotate { font-size: 11px }
-  .view-tools button { min-height: 30px; font-size: 12px }
-  #less,#more { font-size: 19px }
+  main { --rail: 75px; --pad: 4px }
   #coordinates { display: none }
-}
-@container toolbox (height < 385px) or ((width < 100px) and (height < 485px)) {
-  #toolGrid .tool-slot { display: none }
 }
 @media(max-width:505px) {
   .project-actions { display:none }
@@ -216,15 +204,17 @@ aside {
   #status { overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
 }
 @media(max-height:580px){
-  .titlebar,.tool-slot { display:none }
-  .view-tools { margin-top: 0 }
-  #toolGrid { grid-auto-rows: 48px; gap:1px }
-  #toolGrid button { font-size: 11px; padding: 4px }
+  .titlebar { display:none }
 }
-/* When height is scarce, the same view commands remain in the View menu. */
-@container toolbox (height < 355px) and (width < 100px) {
-  #toolGrid { grid-auto-rows: 54px }
+@container toolbox (height < 390px) {
+  #toolGrid { --tool-height: calc(25cqh - 26px) }
+  #toolGrid button { padding-block: 4px }
 }
-@container toolbox (height < 200px) or ((width < 100px) and (height < 330px)) {
+@container toolbox (height < 316px) {
   .view-tools { display: none }
+  #toolGrid { --tool-height: clamp(28px,calc(25cqh - 3px),70px) }
+}
+@container toolbox (height < 218px) {
+  #toolGrid button { grid-template: 1fr / 22px 1fr; align-items: center; font-size: 12px; gap: 1px; padding-block: 2px }
+  #toolGrid .art { height: 22px; width: 20px }
 }
