@@ -8,6 +8,32 @@ const tools = [
 
 export type ToolId = typeof tools[number]['id']
 
+// Shared sliders display one tool at a time. Keep preferences outside artwork and undo.
+function bindToolSlider(input:HTMLInputElement){
+  const key=(tool:string)=>'animancy-'+tool+'-'+input.id+'-v1'
+  function read(tool:string){
+    try{
+      const value=Number(localStorage.getItem(key(tool)))
+      if(Number.isInteger(value)&&value>=+input.min&&value<=+input.max)return String(value)
+    }catch{/* Storage may be unavailable. */}
+    return input.defaultValue
+  }
+  const values={brush:read('brush'),erase:read('erase')}
+  let active:'brush'|'erase'='brush'
+  input.addEventListener('input',()=>{values[active]=input.value})
+  // Write once at the end of a drag to keep slider movement responsive.
+  input.addEventListener('change',()=>{
+    try{localStorage.setItem(key(active),values[active])}catch{/* Keep the in-memory values. */}
+  })
+  return (id:ToolId,whole:boolean)=>{
+    input.disabled=id!=='brush'&&(id!=='erase'||whole)
+    if(id==='brush'||id==='erase'){
+      active=id
+      input.value=values[id]
+    }
+  }
+}
+
 export function setupToolbox(choose:(id:ToolId)=>void) {
   const grid = document.getElementById('toolGrid')!
   const hint = document.getElementById('hint')!
@@ -37,6 +63,7 @@ export function setupToolbox(choose:(id:ToolId)=>void) {
   const objects=document.getElementById('objects')!
   const size=document.getElementById('size') as HTMLInputElement
   const opacity=document.getElementById('opacity') as HTMLInputElement
+  const sliders=[size,opacity].map(bindToolSlider)
   const key='animancy-eraser-v1'
   let whole=false
   try{whole=localStorage.getItem(key)==='object'}catch{/* Storage may be unavailable. */}
@@ -49,7 +76,7 @@ export function setupToolbox(choose:(id:ToolId)=>void) {
     modes.hidden=id!=='erase'
     pixels.setAttribute('aria-pressed',String(!whole))
     objects.setAttribute('aria-pressed',String(whole))
-    size.disabled=opacity.disabled=id==='erase'&&whole
+    for(const showSlider of sliders)showSlider(id,whole)
     selection.hidden = id!=='select'
     for(const entry of entries){
       const active = entry.tool.id===id

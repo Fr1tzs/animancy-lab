@@ -100,7 +100,7 @@ function setTool(name:ToolId){
   if(tool!==name)clearSelection()
   tool=name
   toolbox.show(name)
-  updateTip()
+  settings()
 }
 
 function settings(){
@@ -472,4 +472,4 @@ field('file').onchange=async()=>{
   }catch{status('Cannot open this file · check format and version')}
 }
 window.onbeforeunload=e=>{recovery.flush();if(saved!==book.current.project){e.preventDefault();e.returnValue=true}}
-setTool(tool);settings();view();refresh()
+setTool(tool);view();refresh()

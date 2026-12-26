@@ -77,8 +77,8 @@ See [main.ts](src/main.ts) and [workspace.css](ui/workspace.css). The **tool opt
 
 | Preferred name | What to look for | Code locator |
 | --- | --- | --- |
-| Size slider and size readout | Brush or pixel eraser diameter in pixels | `#size`, `#px` |
-| Opacity slider and opacity readout | Strength of the brush or pixel eraser in percent | `#opacity`, `#pct` |
+| Size slider and size readout | Diameter in pixels, remembered separately for Brush and Pixel eraser | `#size`, `#px` |
+| Opacity slider and opacity readout | Strength in percent, remembered separately for Brush and Pixel eraser | `#opacity`, `#pct` |
 | Selection toolbar | Contextual group shown with Select | `#selectionTools` |
 | Copy selection button | Copy the selected artwork on the active layer | `#copyArt` |
 | Paste button | Place copied artwork on the active layer | `#pasteArt` |

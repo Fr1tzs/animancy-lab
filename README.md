@@ -68,6 +68,8 @@ Run the optional `node scripts/tablet-check.cjs` with Chrome and Playwright avai
 
 In View → Pen and touch, draw from light to firm in the test pad. The last pressure range remains visible. Move **Pressure Sensitivity** toward Light to reach full width with less pressure, or toward Firm for more control over thin lines. The middle setting (50) is linear. Try 75 for a lighter touch. The meter previews the adjusted response while the raw pressure range stays visible. This preference stays in your browser. A fixed reading means the app detected no variation during that stroke. Record the displayed source and range when reporting a problem. Try Off, Light, Normal and Strong stabilization on a slow diagonal. Normal is the default. Changes affect future strokes.
 
+Set different Size and Opacity values for Brush (B) and Pixel eraser (E). Switch between them and reload the page. Each tool should restore its own values in this browser. The sliders are inactive while selecting or panning with the toolbox.
+
 Select Eraser (E), then choose Pixel or Object beside Size and Opacity in the main toolbar. The editor remembers your choice on this browser. Object eraser removes entire brush strokes on the selected layer, so Size and Opacity are disabled in that mode. At a crossing, tap to remove the top stroke. One drag is one undo. Use Pixel eraser on moved or pasted pixels.
 
 After `node offline.mjs`, run `node scripts/ink-check.cjs` and `node scripts/playback-check.cjs` with Playwright and Chrome available. The first compares pen readings, rendered widths, eraser modes and undo. The second simulates stylus force and counts playhead changes on a shared 120-frame project. Repeat pressure and palm tests on real hardware before claiming Pencil compatibility.
