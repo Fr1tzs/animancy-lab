@@ -1,3 +1,4 @@
+import type {Preferences} from './platform.ts'
 // Add a working tool here to claim a slot, hotkey and status hint together.
 const tools = [
   {id:'brush', label:'Brush', key:'b', hint:'Drag to draw with the current color.'},
@@ -9,13 +10,11 @@ const tools = [
 export type ToolId = typeof tools[number]['id']
 
 // Shared sliders display one tool at a time. Keep preferences outside artwork and undo.
-function bindToolSlider(input:HTMLInputElement){
+function bindToolSlider(preferences:Preferences,input:HTMLInputElement){
   const key=(tool:string)=>'animancy-'+tool+'-'+input.id+'-v1'
   function read(tool:string){
-    try{
-      const value=Number(localStorage.getItem(key(tool)))
-      if(Number.isInteger(value)&&value>=+input.min&&value<=+input.max)return String(value)
-    }catch{/* Storage may be unavailable. */}
+    const value=Number(preferences.get(key(tool)))
+    if(Number.isInteger(value)&&value>=+input.min&&value<=+input.max)return String(value)
     return input.defaultValue
   }
   const values={brush:read('brush'),erase:read('erase')}
@@ -23,7 +22,7 @@ function bindToolSlider(input:HTMLInputElement){
   input.addEventListener('input',()=>{values[active]=input.value})
   // Write once at the end of a drag to keep slider movement responsive.
   input.addEventListener('change',()=>{
-    try{localStorage.setItem(key(active),values[active])}catch{/* Keep the in-memory values. */}
+    preferences.set(key(active),values[active])
   })
   return (id:ToolId,whole:boolean)=>{
     input.disabled=id!=='brush'&&(id!=='erase'||whole)
@@ -34,7 +33,7 @@ function bindToolSlider(input:HTMLInputElement){
   }
 }
 
-export function setupToolbox(choose:(id:ToolId)=>void) {
+export function setupToolbox(preferences:Preferences,choose:(id:ToolId)=>void) {
   const grid = document.getElementById('toolGrid')!
   const hint = document.getElementById('hint')!
   const selection = document.getElementById('selectionTools')!
@@ -63,13 +62,12 @@ export function setupToolbox(choose:(id:ToolId)=>void) {
   const objects=document.getElementById('objects')!
   const size=document.getElementById('size') as HTMLInputElement
   const opacity=document.getElementById('opacity') as HTMLInputElement
-  const sliders=[size,opacity].map(bindToolSlider)
+  const sliders=[size,opacity].map(input=>bindToolSlider(preferences,input))
   const key='animancy-eraser-v1'
-  let whole=false
-  try{whole=localStorage.getItem(key)==='object'}catch{/* Storage may be unavailable. */}
+  let whole=preferences.get(key)==='object'
   for(const option of [pixels,objects])option.onclick=()=>{
     whole=option===objects
-    try{localStorage.setItem(key,whole?'object':'pixel')}catch{/* Retain this session's choice. */}
+    preferences.set(key,whole?'object':'pixel')
     choose('erase')
   }
   function show(id:ToolId) {

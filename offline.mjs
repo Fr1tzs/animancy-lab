@@ -3,7 +3,7 @@ import {readFileSync,writeFileSync} from 'node:fs'
 import {dirname,join} from 'node:path'
 import {stripTypeScriptTypes} from 'node:module'
 const read=path=>readFileSync(path,'utf8')
-const code=['project','input','strokes','objects','pen','storage','recovery','selection','onion','render','gif','mp4','export','colors','handles','timeline','toolbox','menus','main'].map(name=>
+const code=['project','input','strokes','objects','pen','storage','recovery','selection','onion','render','gif','mp4','export','colors','handles','timeline','toolbox','menus','browserDrafts','browser','main'].map(name=>
   stripTypeScriptTypes(read('src/'+name+'.ts')).replace(/^import .*$/gm,'').replace(/^export /gm,'')
 ).join('\n')
 // Keep the offline editor self-contained while leaving source icons easy to swap.

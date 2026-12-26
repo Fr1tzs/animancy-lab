@@ -62,6 +62,8 @@ Run `node offline.mjs` then `node scripts/benchmark.mjs` and open benchmark.html
 | 1440 × 900 | 101 → 8 ms | 12.79 → 0.83 ms | 120 → 13 |
 | 1133 × 744 touch emulation | 72 → 8 ms | 17.60 → 0.93 ms | 120 → 11 |
 
+After `node offline.mjs`, run `node scripts/platform-check.cjs` with Chrome and Playwright to check editable project downloads and reopening, previous-revision recovery, PNG, GIF and MP4. The check uses a temporary browser profile and requires an AVC encoder.
+
 Run the optional `node scripts/tablet-check.cjs` with Chrome and Playwright available to Node after building Animancy.html. It checks mini, 11-inch and 13-inch layouts in both orientations and shorter landscape windows. Test physical Safari separately on each size. Rotate while a drawing is open, test pressure with a compatible Pencil, rest a palm while drawing, scrub, play a detailed loop, background the app, recover and reopen a downloaded file. Record the device, OS, drawing complexity, display cadence and any missed strokes before claiming hardware performance.
 
 ## Checking pen and eraser changes

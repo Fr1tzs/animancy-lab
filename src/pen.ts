@@ -1,6 +1,7 @@
+import type {Preferences} from './platform.ts'
 import {penPressure,sensitivityProfile,sensitivityLevel} from './input.ts'
 import {trackForce,strokeEvents} from './strokes.ts'
-export function penPreferences(){
+export function penPreferences(preferences:Preferences){
   const dialog=document.getElementById('penSettings') as HTMLDialogElement
   const only=document.getElementById('penOnly') as HTMLInputElement
   const slider=document.getElementById('sensitivity') as HTMLInputElement
@@ -12,13 +13,13 @@ export function penPreferences(){
   const read=trackForce(sample)
   const key='animancy-pen-v1'
   try{
-    const saved=JSON.parse(localStorage.getItem(key)??'null')
+    const saved=JSON.parse(preferences.get(key)??'null')
     slider.valueAsNumber=sensitivityLevel(saved)
     if(['0','14','28','55'].includes(saved?.steady))steady.value=saved.steady
     only.checked=saved?.only===true
   }catch{/* Preferences are optional in private browsing. */}
   dialog.onchange=()=>{
-    try{localStorage.setItem(key,JSON.stringify({only:only.checked,sensitivity:slider.valueAsNumber,steady:steady.value}))}catch{}
+    preferences.set(key,JSON.stringify({only:only.checked,sensitivity:slider.valueAsNumber,steady:steady.value}))
   }
   let low=1,high=0,current=0,id=-1,source=''
   // Share one mapping with canvas input. Keep the measured range raw so

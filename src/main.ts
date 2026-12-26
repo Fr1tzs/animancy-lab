@@ -12,7 +12,7 @@ import type {OnionRange} from './onion.ts'
 import {positionPatch,shiftRect} from './selection.ts'
 import type {Rect,Patch} from './project.ts'
 import {copyRegion,prepareMove,previewMove} from './render.ts'
-import {exportLoop} from './export.ts'
+import {platform} from './browser.ts'
 import {History,changeCel,editFrame,editLayer,frameAt} from './project.ts'
 import type {State,Stroke,Project,Sample} from './project.ts'
 import {previewObjects,finishStroke,raster,prepare,segment,preview,ghost,tipDiameter} from './render.ts'
@@ -31,7 +31,7 @@ let zoom=1,angle=0,dx=0,dy=0,scale=1
 let line:Stroke|undefined,pointer=-1,drag=false
 const status=(text:string)=>el('status').textContent=text
 
-const toolbox = setupToolbox(setTool)
+const toolbox = setupToolbox(platform.preferences,setTool)
 const timeline = setupTimeline({
   onion,
   setRange(side,count) {
@@ -51,9 +51,9 @@ const timeline = setupTimeline({
 })
 const colors = setupColors(()=>setTool('brush'))
 setupMenus()
-const prefs=penPreferences()
+const prefs=penPreferences(platform.preferences)
 const initialProject=saved
-const recovery=setupRecovery((state,name)=>{
+const recovery=setupRecovery(platform.openDrafts,(state,name)=>{
   if(saved!==book.current.project&&!confirm('Replace unsaved work with this recovery copy?'))return
   ;(el('recovery') as HTMLDialogElement).close()
   replaceProject(state,name,true)
@@ -408,11 +408,6 @@ document.onkeydown=e=>{
 }
 document.onkeyup=e=>{if(e.code==='Space'){space=false;updateTip()}}
 window.onblur=()=>{space=false;hover=undefined;updateTip()}
-function download(blob:Blob,name:string){
-  const a=document.createElement('a')
-  a.href=URL.createObjectURL(blob);a.download=name;a.click()
-  setTimeout(()=>URL.revokeObjectURL(a.href),60000)
-}
 const saveMenu=el('saveMenu') as HTMLDialogElement
 let exporting:AbortController|undefined
 el('save').onclick=()=>{
@@ -433,9 +428,10 @@ async function saveAnimation(format:'gif'|'mp4'){
   options.forEach(b=>b.disabled=true)
   try{
     info.textContent='Preparing '+format.toUpperCase()+'…'
-    const blob=await exportLoop(p,format,n=>info.textContent='Rendering drawing '+n+' of '+p.frames.length+'…',task.signal)
+    const blob=await platform.animation(p,format,n=>info.textContent='Rendering drawing '+n+' of '+p.frames.length+'…',task.signal)
     if(!task.signal.aborted){
-      download(blob,'Flipbook.'+format);saveMenu.close()
+      if(!await platform.save(blob,'Flipbook.'+format)||task.signal.aborted)return
+      saveMenu.close()
       status(format.toUpperCase()+' exported · save project to keep edits')
     }
   }catch(err){
@@ -447,28 +443,32 @@ async function saveAnimation(format:'gif'|'mp4'){
 }
 el('videoFile').onclick=()=>saveAnimation('mp4')
 el('gifFile').onclick=()=>saveAnimation('gif')
-el('projectFile').onclick=()=>{
+el('projectFile').onclick=async()=>{
   saveMenu.close()
   try{
-    download(projectBlob(book.current.project),'Flipbook.animancy')
-    saved=book.current.project
+    // A native save dialog may finish after the user edits or opens another project.
+    const project=book.current.project
+    if(!await platform.save(projectBlob(project),'Flipbook.animancy')||project!==book.current.project)return
+    saved=project
     checkpoint();recovery.flush()
   }catch{return status('Download failed. Keep this tab open and retry.')}
   status('Download requested · check your files')
 }
-el('png').onclick=()=>{
+el('png').onclick=async()=>{
   const {project,frame}=book.current
-  raster(project,frame).toBlob(blob=>{if(blob)download(blob,'Drawing-'+(frame+1)+'.png')})
-}
-el('open').onclick=()=>{stop();field('file').click()}
-field('file').onchange=async()=>{
-  const input=field('file'),file=input.files?.[0]
-  if(!file)return
-  input.value=''
   try{
-    const p=await readProject(file)
+    await platform.save(await platform.png(project,frame),'Drawing-'+(frame+1)+'.png')
+  }catch{status('Could not export PNG. Please retry.')}
+}
+el('open').onclick=()=>{
+  stop()
+  platform.pickProject(openProject)
+}
+async function openProject(name:string,data:Blob){
+  try{
+    const p=await readProject(data)
     if(saved!==book.current.project&&!confirm('Replace unsaved work? Cancel to save a copy first.'))return
-    replaceProject({project:p,frame:0,layer:0},file.name)
+    replaceProject({project:p,frame:0,layer:0},name)
   }catch{status('Cannot open this file · check format and version')}
 }
 window.onbeforeunload=e=>{recovery.flush();if(saved!==book.current.project){e.preventDefault();e.returnValue=true}}

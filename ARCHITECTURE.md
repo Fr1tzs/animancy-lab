@@ -6,12 +6,23 @@ One TypeScript application owns one editable Project. The editor replaces affect
 
 - src/project.ts defines projects, immutable editing operations, the history cursor and the playback clock. A frame holds one cel per layer and a duration in ticks. A cel contains ordered ink and eraser strokes. Duplicate frames share unchanged data until edited.
 - src/storage.ts reads v1 and v2 projects and writes v3 archives with shared drawings and operations. Internal formatVersion 1 or 2 describes editing features. The disk format is independent. src/selection.ts chooses compact runs or dense RGBA bytes. No payload means clear.
-- src/recovery.ts keeps two snapshots per editing session in IndexedDB. It writes new operation payloads, the snapshot index and cleanup in one transaction. Keep browser persistence separate from file downloads.
+- src/recovery.ts schedules recovery snapshots and drives the recovery dialog. src/browserDrafts.ts stores two revisions per session in IndexedDB and updates shared assets in the same transaction.
 - src/input.ts arbitrates gesture, pen and mouse input. src/pen.ts owns preferences. Keep sampled pressure in the project so changing a curve affects only future strokes.
 - src/export.ts composites the visible frame onto white. src/gif.ts writes per-frame palettes and LZW blocks. src/mp4.ts encodes independent AVC samples and writes frame holds as MP4 sample durations. These paths use the artwork raster and never read the interactive cursor or selection overlay.
 - src/render.ts draws masks for pressure-sensitive strokes, applies erasing inside a layer, composites layers and caches up to five full frames. Cached canvases are recycled. Copy pixels synchronously before yielding. Active ink, replay and onion masks must remain independent. Timeline thumbnails are allocated near the visible strip. Pressure and tilt are saved. Tilt does not yet change the brush.
 - src/main.ts connects controls and pointer input to those operations. A complete stroke is one undo step. View transforms are inverted before storing samples. Playback uses elapsed time and a binary search over cumulative holds. Replace the frames array when timing changes. Screen controls never enter exported artwork.
 - index.html defines the workspace regions. Keep DOM code and browser imports out of project and storage.
+
+## Platform boundary
+
+The editor selects its Platform implementation in the import at the top of src/main.ts. src/platform.ts contains types only. src/browser.ts supplies preferences, recovery storage, file selection, downloads and image or animation encoding. The browser implementation delegates to the existing canvas and codec modules. The shared archive code uses Blob for bytes and never opens files.
+
+For a future Tauri build, select an implementation at that same import. Reuse the webview services that work and replace only the operations that need native access. Keep paths and permissions inside the adapter. Preserve the existing preference keys and database schema for web upgrades. A separate installation has its own storage, so transfer work using editable project files.
+
+- Return false for cancelled saves and reject failed writes. Browser downloads can only report that a download was requested.
+- Keep draft writes atomic and ordered. A recovery list requested immediately after a flush must include that write.
+- Keep export independent of the interactive canvas. Preserve cancellation, frame holds, transparent PNG and white animation backgrounds.
+- Add runtime modules to offline.mjs in dependency order. Run node scripts/platform-check.cjs after rebuilding the standalone editor.
 
 ## UI design principles
 
