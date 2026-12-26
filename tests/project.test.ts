@@ -185,3 +185,21 @@ test('stabilization reduces alternating noise without delaying a fast sweep',()=
   assert(noise<80)
   assert(steadyPoint(start,{...start,x:120,time:8},1,28).x>119)
 })
+
+import {objectSweep} from '../src/objects.ts'
+test('object erase respects later cuts, patches and translucent masks',()=>{
+  const dot={size:12,opacity:1,erase:false,color:'#000000',points:[{x:8,y:8,time:1,pressure:1,tiltX:0,tiltY:0}]}
+  const point={x:8,y:8}
+  const cut={kind:'patch' as const,x:8,y:8,w:2,h:1}
+  assert.equal(objectSweep([dot,cut]).visit(point),false)
+  assert.equal(objectSweep([dot,{...cut,runs:[1,0,1,255]}]).visit(point),true)
+  assert.equal(objectSweep([dot,{...cut,runs:[1,255,1,0]}]).visit(point),false)
+  assert.equal(objectSweep([dot,{...dot,erase:true}]).visit(point),false)
+  assert.equal(objectSweep([dot,{...dot,erase:true,opacity:.4}]).visit(point),true)
+  const cel=[dot,{...dot,color:'#0000ff'}]
+  const sweep=objectSweep(cel)
+  sweep.visit({x:0,y:8})
+  sweep.visit({x:30,y:8})
+  assert.deepEqual(sweep.result(),[dot])
+  assert.equal(cel.length,2)
+})

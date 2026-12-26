@@ -31,17 +31,60 @@ export function setupToolbox(choose:(id:ToolId)=>void) {
     space.setAttribute('aria-hidden','true')
     grid.append(space)
   }
+  const trigger=document.getElementById('erase')!
+  const menu=document.getElementById('erasers')!
+  const pixels=document.getElementById('pixels')!
+  const objects=document.getElementById('objects')!
+  let whole=false
+  trigger.setAttribute('aria-controls',menu.id)
+  function closeModes(){
+    menu.hidden=true
+    trigger.setAttribute('aria-expanded','false')
+  }
+  closeModes()
+  function openModes(){
+    choose('erase')
+    const r=trigger.getBoundingClientRect()
+    menu.hidden=false
+    menu.style.left=Math.min(r.right+4,innerWidth-menu.offsetWidth-4)+'px'
+    menu.style.top=Math.min(r.top,innerHeight-menu.offsetHeight-4)+'px'
+    trigger.setAttribute('aria-expanded','true')
+    ;(whole?objects:pixels).focus({preventScroll:true})
+  }
+  trigger.onclick=()=>menu.hidden?openModes():closeModes()
+  trigger.onkeydown=e=>{if(e.key==='ArrowDown'){e.preventDefault();openModes()}}
+  trigger.oncontextmenu=e=>{e.preventDefault();openModes()}
+  for(const option of [pixels,objects])option.onclick=()=>{
+    whole=option===objects
+    pixels.setAttribute('aria-pressed',String(!whole))
+    objects.setAttribute('aria-pressed',String(whole))
+    choose('erase')
+    trigger.focus({preventScroll:true})
+  }
+  // Outside taps dismiss the panel without swallowing the first drawing event.
+  document.addEventListener('pointerdown',e=>{
+    const target=e.target as Node
+    if(!menu.contains(target)&&!trigger.contains(target))closeModes()
+  },true)
+  document.addEventListener('keydown',e=>{
+    if(menu.hidden||e.key!=='Escape')return
+    closeModes()
+    trigger.focus({preventScroll:true})
+  })
+  window.addEventListener('resize',closeModes)
   function show(id:ToolId) {
+    closeModes()
+    document.getElementById('objectHint')!.hidden=id!=='erase'||!whole
     selection.hidden = id!=='select'
     for(const entry of entries){
       const active = entry.tool.id===id
       entry.button.setAttribute('aria-pressed',String(active))
-      if(active)hint.textContent = entry.tool.label+'  —  '+entry.tool.hint
+      if(active)hint.textContent = id==='erase'&&whole?'Object eraser - Drag over strokes to remove them.': entry.tool.label+'  —  '+entry.tool.hint
     }
   }
   function shortcut(key:string){
     const tool = tools.find(item=>item.key===key.toLowerCase())
     if(tool)choose(tool.id)
   }
-  return {show,shortcut}
+  return {show,shortcut,whole:()=>whole}
 }

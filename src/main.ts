@@ -1,3 +1,4 @@
+import {objectSweep} from './objects.ts'
 import {steadyPoint,trackForce,strokeEvents} from './strokes.ts'
 import {setupInput,penPressure} from './input.ts'
 import {penPreferences} from './pen.ts'
@@ -14,7 +15,7 @@ import {copyRegion,prepareMove,previewMove} from './render.ts'
 import {exportLoop} from './export.ts'
 import {History,changeCel,editFrame,editLayer,frameAt} from './project.ts'
 import type {State,Stroke,Project,Sample} from './project.ts'
-import {finishStroke,raster,prepare,segment,preview,ghost,tipDiameter} from './render.ts'
+import {previewObjects,finishStroke,raster,prepare,segment,preview,ghost,tipDiameter} from './render.ts'
 import {readProject,projectBlob} from './storage.ts'
 
 const el=(id:string)=>document.getElementById(id)!
@@ -80,8 +81,9 @@ desk.append(tip)
 let hover:PointerEvent|undefined
 function updateTip(){
   const panning=tool==='pan'||space||(pointer!==-1&&drag)
-  paper.style.cursor=panning?'grab':tool==='select'?(box?'move':'crosshair'):'none'
-  if(!hover||panning||tool==='select'){tip.hidden=true;return}
+  const whole=tool==='erase'&&toolbox.whole()
+  paper.style.cursor=panning?'grab':whole?'crosshair':tool==='select'?(box?'move':'crosshair'):'none'
+  if(!hover||panning||whole||tool==='select'){tip.hidden=true;return}
   const {clientX,clientY}=hover
   if(document.elementFromPoint(clientX,clientY)!==paper){tip.hidden=true;return}
   const pressure=line?.points.at(-1)?.pressure??1
@@ -272,6 +274,16 @@ function sample(e:PointerEvent){
   segment(line.points.at(-1)??b,b,line)
   line.points.push(b)
 }
+let sweep:ReturnType<typeof objectSweep>|undefined
+function removeObjects(e:PointerEvent){
+  if(!sweep)return
+  let changed=false
+  for(const point of strokeEvents(e))if(sweep.visit(coords(point)))changed=true
+  if(changed&&!previewRequest)previewRequest=requestAnimationFrame(()=>{
+    previewRequest=0
+    if(sweep)previewObjects(ctx,sweep.result())
+  })
+}
 let previewRequest=0
 function startInput(e:PointerEvent,pan:boolean){
   stop()
@@ -283,8 +295,13 @@ function startInput(e:PointerEvent,pan:boolean){
     if(tool==='select')startSelection(e)
     else{
       prepare(p,frame,layer,onion)
-      line={points:[],color:colors.value,size:+field('size').value,opacity:+field('opacity').value/100,erase:tool==='erase'}
-      sample(e);preview(ctx,line)
+      if(tool==='erase'&&toolbox.whole()){
+        sweep=objectSweep(p.frames[frame].cels[layer])
+        removeObjects(e)
+      }else{
+        line={points:[],color:colors.value,size:+field('size').value,opacity:+field('opacity').value/100,erase:tool==='erase'}
+        sample(e);preview(ctx,line)
+      }
     }
   }
   pointer=e.pointerId
@@ -299,6 +316,7 @@ function moveInput(e:PointerEvent,deltaX:number,deltaY:number){
   if(pointer!==e.pointerId)return
   hover=e
   if(drag){dx+=deltaX;dy+=deltaY;view()}
+  else if(sweep)removeObjects(e)
   else if(gesture)moveSelection(e)
   else if(line){
     for(const pen of strokeEvents(e))sample(pen)
@@ -314,7 +332,17 @@ function endInput(e:PointerEvent){
   previewRequest=0
   if(e.pointerId!==pointer)return
   pointer=-1
+  if(sweep){
+    const {project,frame,layer}=book.current
+    // A cancelled drag never reaches here. One completed sweep is one undo.
+    const result=sweep.result()
+    sweep=undefined
+    if(result!==project.frames[frame].cels[layer])commit(changeCel(book.current,()=>result))
+    return
+  }
   endSelection(e)
+  // Flush the distance still held by the smoothing filter. Pointer-up has
+  // zero pressure on many devices, so use the last contact pressure.
   if(line&&lastRaw){
     const last=line.points.at(-1)!
     if(last.x!==lastRaw.x||last.y!==lastRaw.y){
@@ -338,6 +366,7 @@ const interacting=setupInput(desk,{
     cancelAnimationFrame(previewRequest)
     previewRequest=0
     pointer=-1
+    sweep=undefined
     line=hover=lastRaw=undefined
     if(gesture)clearSelection()
     updateTip()

@@ -1,0 +1,81 @@
+import type {Cel,Stroke,Patch} from './project.ts'
+
+type XY={x:number,y:number}
+const bounds=new WeakMap<Stroke,number[]>()
+function touches(line:Stroke,x:number,y:number){
+  let box=bounds.get(line)
+  if(!box){
+    let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity
+    for(const p of line.points){
+      left=Math.min(left,p.x);right=Math.max(right,p.x)
+      top=Math.min(top,p.y);bottom=Math.max(bottom,p.y)
+    }
+    box=[left-line.size,top-line.size,right+line.size,bottom+line.size]
+    bounds.set(line,box)
+  }
+  if(x<box[0]||y<box[1]||x>box[2]||y>box[3])return false
+  let a=line.points[0]
+  for(const b of line.points){
+    const dx=b.x-a.x,dy=b.y-a.y
+    const t=Math.max(0,Math.min(1,((x-a.x)*dx+(y-a.y)*dy)/(dx*dx+dy*dy||1)))
+    const r=line.size*(.12+.88*(a.pressure+b.pressure)/2)/2
+    if((x-a.x-t*dx)**2+(y-a.y-t*dy)**2<=r*r)return true
+    a=b
+  }
+  return false
+}
+// A sweep can cross thousands of pixels. Index a compressed patch once
+// rather than decoding its entire prefix at each contact.
+const runEnds=new WeakMap<number[],Uint32Array>()
+function covers(p:Patch,x:number,y:number){
+  x=Math.floor(x)-p.x;y=Math.floor(y)-p.y
+  if(x<0||x>=p.w||y<0||y>=p.h)return false
+  const offset=y*p.w+x
+  if(p.rgba)return p.rgba[offset*4+3]!==0
+  if(!p.runs)return true // cleared by a selection move
+  let ends=runEnds.get(p.runs)
+  if(!ends){
+    ends=new Uint32Array(p.runs.length/2)
+    let end=0
+    for(let i=0;i<ends.length;i++)ends[i]=end+=p.runs[2*i]
+    runEnds.set(p.runs,ends)
+  }
+  let lo=0,hi=ends.length-1
+  while(lo<hi){
+    const mid=(lo+hi)>>>1
+    if(offset<ends[mid])hi=mid
+    else lo=mid+1
+  }
+  return (p.runs[lo*2+1]&255)!==0
+}
+// Hit the visible stroke at the original location. An erased gap must not
+// remove distant ink, and a second pass over the same spot must not dig deeper.
+function front(cel:Cel,x:number,y:number){
+  if(x<0||y<0||x>=1920||y>=1080)return -1
+  for(let i=cel.length-1;i>=0;i--){
+    const op=cel[i]
+    if('kind' in op){
+      if(covers(op,x,y))return -1
+    }else if(touches(op,x,y)){
+      if(!op.erase)return i
+      if(op.opacity===1)return -1
+    }
+  }
+  return -1
+}
+export function objectSweep(cel:Cel){
+  const removed=new Set<number>()
+  let last:XY|undefined
+  function visit(p:XY){
+    const a=last??p
+    last=p
+    const count=Math.max(1,Math.ceil(Math.hypot(p.x-a.x,p.y-a.y)))
+    const before=removed.size
+    for(let i=1;i<=count;i++){
+      const hit=front(cel,a.x+(p.x-a.x)*i/count,a.y+(p.y-a.y)*i/count)
+      if(hit>=0)removed.add(hit)
+    }
+    return before!==removed.size
+  }
+  return {visit,result:()=>removed.size?cel.filter((_,i)=>!removed.has(i)):cel}
+}

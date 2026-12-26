@@ -117,6 +117,13 @@ export function prepare(p:Project,index:number,layer:number,onion:OnionRange){
   })
   startMask()
 }
+// The temporary cel is never cached or saved. Only pointer-up commits it.
+export function previewObjects(ctx:CanvasRenderingContext2D,cel:Cel){
+  ctx.clearRect(0,0,1920,1080)
+  ctx.drawImage(below.canvas,0,0)
+  drawLayer(ctx,cel)
+  ctx.drawImage(above.canvas,0,0)
+}
 export function preview(ctx:CanvasRenderingContext2D,line:Stroke){
   layerBuffer.globalAlpha=1;layerBuffer.globalCompositeOperation='copy'
   layerBuffer.drawImage(active.canvas,0,0)
