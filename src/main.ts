@@ -1,3 +1,4 @@
+import {steadyPoint,trackForce,strokeEvents} from './strokes.ts'
 import {setupInput,penPressure} from './input.ts'
 import {penPreferences} from './pen.ts'
 import {setupRecovery} from './recovery.ts'
@@ -12,7 +13,7 @@ import type {Rect,Patch} from './project.ts'
 import {copyRegion,prepareMove,previewMove} from './render.ts'
 import {exportLoop} from './export.ts'
 import {History,changeCel,editFrame,editLayer,frameAt} from './project.ts'
-import type {State,Stroke,Project} from './project.ts'
+import type {State,Stroke,Project,Sample} from './project.ts'
 import {finishStroke,raster,prepare,segment,preview,ghost,tipDiameter} from './render.ts'
 import {readProject,projectBlob} from './storage.ts'
 
@@ -256,15 +257,18 @@ el('play').onclick=()=>{
   raf=requestAnimationFrame(tick)
 }
 
+const force=trackForce(desk)
+let lastRaw:Sample|undefined
 function coords(e:PointerEvent){
   const r=desk.getBoundingClientRect()
   const x=(e.clientX-r.left-r.width/2-dx)/scale,y=(e.clientY-r.top-r.height/2-dy)/scale
   return {x:960+x*Math.cos(angle)+y*Math.sin(angle),y:540+y*Math.cos(angle)-x*Math.sin(angle),
-    pressure:penPressure(e.pointerType,e.pressure,prefs.exponent()),tiltX:e.tiltX,tiltY:e.tiltY,time:e.timeStamp}
+    pressure:penPressure(e.pointerType,force(e).value,prefs.exponent()),tiltX:e.tiltX,tiltY:e.tiltY,time:e.timeStamp}
 }
 function sample(e:PointerEvent){
   if(!line)return
-  const b=coords(e)
+  lastRaw=coords(e)
+  const b=steadyPoint(line.points.at(-1),lastRaw,scale,prefs.strength())
   segment(line.points.at(-1)??b,b,line)
   line.points.push(b)
 }
@@ -297,8 +301,7 @@ function moveInput(e:PointerEvent,deltaX:number,deltaY:number){
   if(drag){dx+=deltaX;dy+=deltaY;view()}
   else if(gesture)moveSelection(e)
   else if(line){
-    const samples=e.getCoalescedEvents?.()
-    for(const pen of samples?.length?samples:[e])sample(pen)
+    for(const pen of strokeEvents(e))sample(pen)
     if(!previewRequest)previewRequest=requestAnimationFrame(()=>{
       previewRequest=0
       if(line)preview(ctx,line)
@@ -312,6 +315,14 @@ function endInput(e:PointerEvent){
   if(e.pointerId!==pointer)return
   pointer=-1
   endSelection(e)
+  if(line&&lastRaw){
+    const last=line.points.at(-1)!
+    if(last.x!==lastRaw.x||last.y!==lastRaw.y){
+      segment(last,lastRaw,line)
+      line.points.push(lastRaw)
+    }
+  }
+  lastRaw=undefined
   const stroke=line;line=undefined
   hover=e.type==='pointerup'&&e.pointerType!=='touch'?e:undefined
   updateTip()
@@ -327,7 +338,7 @@ const interacting=setupInput(desk,{
     cancelAnimationFrame(previewRequest)
     previewRequest=0
     pointer=-1
-    line=hover=undefined
+    line=hover=lastRaw=undefined
     if(gesture)clearSelection()
     updateTip()
     paint()

@@ -87,7 +87,16 @@
           <option value="1.6">Firm touch</option>
         </select>
       </label>
-      <div id="penSample">Test pen pressure here
+      <label>Stroke stabilization
+        <select id="steady">
+          <option value="0">Off</option>
+          <option value="14">Light</option>
+          <option value="28" selected>Normal</option>
+          <option value="55">Strong</option>
+        </select>
+      </label>
+      <div id="penSample">Draw here from light to firm
+        <output id="pressureReport">Waiting for a stroke</output>
         <meter id="testPressure" aria-label="Pen pressure" min="0" max="1" value="0"></meter>
       </div>
       <div>Use two fingers to pan, pinch or rotate. Tap with two fingers to undo and three to redo. Hold a finger on artwork to sample color when finger drawing is enabled.</div>

@@ -81,6 +81,7 @@ dialog h2 { background: var(--navy); color: white; font-size: 16px; padding: 5px
 #penSettings label { display:flex; gap:8px; align-items:center }
 #penSettings input { width:22px; height:22px }
 #penSample { background:white; box-shadow:var(--sunken); text-align:center; padding:14px; touch-action:none }
+#pressureReport { display:block; font-weight:bold }
 #testPressure { width:100%; display:block; height:24px }
 @media(any-pointer:coarse){
   body { -webkit-touch-callout:none }

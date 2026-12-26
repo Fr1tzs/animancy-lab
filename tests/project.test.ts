@@ -161,3 +161,27 @@ test('pinch anchors the artwork under moving fingers and clamps zoom',()=>{
   assert.equal(pinch({...view,zoom:8},from,to).zoom,10)
   assert.equal(pinch({...view,zoom:.25},to,from).zoom,.25)
 })
+
+import {pressureSource,steadyPoint,strokeEvents} from '../src/strokes.ts'
+test('stylus force covers missing pressure without replacing live pen or mouse data',()=>{
+  const e={pointerType:'pen',pressure:.5,timeStamp:30,clientX:10,clientY:10} as PointerEvent
+  const touch={force:.84,clientX:10,clientY:9,time:24}
+  assert.equal(pressureSource(e,touch).value,.84)
+  assert.equal(pressureSource(e,{...touch,time:-300}).value,.5)
+  assert.equal(pressureSource({...e,pressure:.2} as PointerEvent,touch).value,.2)
+  assert.equal(pressureSource({...e,pointerType:'mouse'} as PointerEvent,touch).value,.5)
+  const parent={...e,pressure:.23,getCoalescedEvents:()=>[e]} as PointerEvent
+  assert.equal(strokeEvents(parent)[0].pressure,.23)
+})
+test('stabilization reduces alternating noise without delaying a fast sweep',()=>{
+  const start={x:0,y:0,time:0,pressure:.3,tiltX:0,tiltY:0}
+  let last=start,noise=0
+  for(let i=1;i<=100;i++){
+    const raw={...start,x:i,y:i%2?2:-2,time:i*8}
+    assert.equal(steadyPoint(last,raw,1,0),raw)
+    last=steadyPoint(last,raw,1,28)
+    noise+=Math.abs(last.y)
+  }
+  assert(noise<80)
+  assert(steadyPoint(start,{...start,x:120,time:8},1,28).x>119)
+})
