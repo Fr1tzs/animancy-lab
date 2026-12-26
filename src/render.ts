@@ -1,5 +1,5 @@
 import type {Project,Stroke,Sample,Frame,Cel,Rect,Patch} from './project.ts'
-import {pixelPayload,unpackPixels} from './selection.ts'
+import {pixelPayload,unpackPixels,maskSelection,selectionCuts,type Lasso} from './selection.ts'
 import {onionFrames,type OnionRange} from './onion.ts'
 
 function buffer(){
@@ -65,10 +65,11 @@ export function fillSource(p:Project,index:number,layer:number,visible:boolean){
   drawLayer(ink,p.frames[index].cels[layer])
   return ink.getImageData(0,0,p.width,p.height).data
 }
-export function copyRegion(cel:Cel,r:Rect):Patch|undefined{
+export function copyRegion(cel:Cel,r:Rect,lasso?:Lasso):Patch|undefined{
   const out=buffer()
   drawLayer(out,cel)
   const data=out.getImageData(r.x,r.y,r.w,r.h).data
+  if(lasso)maskSelection(data,lasso)
   if(!data.some((a,i)=>i%4===3&&a))return
   return {kind:'patch',x:r.x,y:r.y,w:r.w,h:r.h,...pixelPayload(data)}
 }
@@ -151,14 +152,14 @@ export function preview(ctx:CanvasRenderingContext2D,line:Stroke){
   for(const part of [below,layerBuffer,above])ctx.drawImage(part.canvas,0,0)
 }
 // Reuse the three layer buffers during a drag, even on a complex drawing.
-export function prepareMove(p:Project,index:number,layer:number,onion:OnionRange,patch:Patch,reposition:boolean){
+export function prepareMove(p:Project,index:number,layer:number,onion:OnionRange,patch:Patch,reposition:boolean,lasso?:Lasso){
   prepare(p,index,layer,onion)
   preparedCel=undefined
   if(reposition){
     active.globalAlpha=1;active.globalCompositeOperation='source-over'
     active.clearRect(0,0,p.width,p.height)
     drawLayer(active,p.frames[index].cels[layer].slice(0,-1))
-  }else active.clearRect(patch.x,patch.y,patch.w,patch.h)
+  }else for(const r of selectionCuts(patch,lasso))active.clearRect(r.x,r.y,r.w,r.h)
   const pixels=ink.createImageData(patch.w,patch.h)
   if(patch.rgba)pixels.data.set(patch.rgba)
   else unpackPixels(patch.runs!,pixels.data)

@@ -38,6 +38,8 @@
           <button id="objects" aria-label="Object eraser" aria-pressed="false">Object<span> eraser</span></button>
         </div>
         <div id="selectionTools" hidden>
+          <button id="rectangle" aria-pressed="true">Rectangle</button>
+          <button id="lasso" aria-pressed="false">Lasso</button>
           <button id="copyArt" title="Copy selection (Ctrl+C)" disabled>Copy</button>
           <button id="pasteArt" title="Paste selection (Ctrl+V)" disabled>Paste</button>
           <button id="clearBox" title="Deselect (Esc)">Deselect</button>
@@ -73,7 +75,9 @@
     </aside>
     <div class="workspace">
       <div id="desk">
-        <div id="region" hidden></div>
+        <div id="region" hidden>
+          <svg aria-hidden="true"><path/><path/></svg>
+        </div>
         <canvas id="paper" width="1920" height="1080" aria-label="Drawing surface"></canvas>
       </div>
     </div>

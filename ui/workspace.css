@@ -264,3 +264,19 @@ aside {
 @media(min-width:741px) and (max-width:840px){
   #bucketOptions button { font-size:13px; padding-inline:2px; white-space:normal }
 }
+
+#selectionTools button { min-height:42px; padding-inline:6px; font-size:14px }
+#selectionTools button[aria-pressed=true] { background:var(--navy); color:white; box-shadow:var(--sunken) }
+#selectionTools button[aria-pressed=true]:focus-visible { outline-color:white }
+@media(min-width:1011px) {
+  .tool-options:has(#selectionTools:not([hidden])) { flex-basis:435px }
+}
+@media(any-pointer:coarse) and (min-width:1011px) {
+  #selectionTools { min-height:66px }
+}
+@media(min-width:741px) and (max-width:1010px), (max-width:420px) {
+  #selectionTools { display:grid; grid-template-columns:repeat(6,1fr); gap:3px }
+  #selectionTools button { grid-column:span 2; max-width:none; min-height:36px; padding-inline:3px }
+  #selectionTools #clearBox { min-width:68px }
+  #selectionTools [aria-pressed] { grid-column:span 3 }
+}

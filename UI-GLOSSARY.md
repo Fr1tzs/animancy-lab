@@ -85,6 +85,7 @@ See [main.ts](src/main.ts) and [workspace.css](ui/workspace.css). The **tool opt
 | All visible toggle | Use visible layers as boundaries while painting on the active layer | `#visible` |
 | Under ink toggle | Place fill behind existing marks on the active layer | `#under` |
 | Selection toolbar | Contextual group shown with Select | `#selectionTools` |
+| Selection mode buttons | Rectangle and Lasso appear beside Copy, Paste and Deselect, or above them on compact screens. The highlighted mode is remembered in this browser. | `#rectangle`, `#lasso` |
 | Copy selection button | Copy the selected artwork on the active layer | `#copyArt` |
 | Paste button | Place copied artwork on the active layer | `#pasteArt` |
 | Deselect button | Clear the selection while keeping the artwork | `#clearBox` |
@@ -104,7 +105,7 @@ See [toolbox.ts](src/toolbox.ts). The **left toolbox** (`aside`) contains the si
 | Paint Bucket tool | Bucket (G) fills a connected area in the active color | `#bucket` |
 | Brush tool | Draw a stroke in the active color | `#brush` |
 | Eraser tool | Activate the last eraser mode and show its buttons in the main toolbar | `#erase` |
-| Select tool | Create or move a rectangular selection | `#select` |
+| Select tool | Create or move a rectangular or freehand selection | `#select` |
 | Pan tool | Drag the view without moving the artwork | `#pan` |
 | Empty tool slot | Inactive placeholder below working tools | `.tool-slot` |
 | Zoom out button / Zoom in button | Minus and plus in the view controls | `#less`, `#more` |
@@ -121,7 +122,7 @@ See [canvas.css](ui/canvas.css) and [main.ts](src/main.ts).
 | Canvas | White drawing surface. Its edges define the exported frame. | `#paper` |
 | Brush cursor / eraser cursor | Size ring or fine-tip crosshairs for Brush and Pixel eraser | `#tip`, `#tip.fine` |
 | Tool cursor | Crosshair for selecting or object erasing, move cursor over a selection, grab cursor for panning | `#paper` cursor |
-| Selection marquee | Outline around the selected rectangle | `#region` |
+| Selection marquee | Outline around the selected area. Lasso closes the freehand path on release. | `#region` |
 | Move preview | Temporary artwork position while dragging the selection | `previewMove` in [render.ts](src/render.ts) |
 | Status bar | Bottom strip. Some readouts or the entire strip hide on small screens. | `.statusbar` |
 | Tool hint | Current tool instructions or contextual feedback | `#hint` |

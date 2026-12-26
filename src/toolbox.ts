@@ -62,12 +62,22 @@ function setupBucket(preferences:Preferences){
   return options
 }
 
-export function setupToolbox(preferences:Preferences,choose:(id:ToolId)=>void) {
+export function setupToolbox(preferences:Preferences,choose:(id:ToolId)=>void,clearSelection:()=>void) {
   const bucket=setupBucket(preferences)
   const bucketOptions=document.getElementById('bucketOptions')!
   const grid = document.getElementById('toolGrid')!
   const hint = document.getElementById('hint')!
   const selection = document.getElementById('selectionTools')!
+  const shapeKey='animancy-selection-v1'
+  let freehand=preferences.get(shapeKey)==='lasso'
+  const rectangle=document.getElementById('rectangle')!
+  const lasso=document.getElementById('lasso')!
+  for(const option of [rectangle,lasso])option.onclick=()=>{
+    if(freehand===(option===lasso))return
+    freehand=option===lasso
+    preferences.set(shapeKey,option.id)
+    clearSelection()
+  }
   const entries = tools.map(tool=>{
     const button = document.createElement('button')
     button.id = tool.id
@@ -107,16 +117,19 @@ export function setupToolbox(preferences:Preferences,choose:(id:ToolId)=>void) {
     pixels.setAttribute('aria-pressed',String(!whole))
     objects.setAttribute('aria-pressed',String(whole))
     for(const showSlider of sliders)showSlider(id,whole)
+    rectangle.setAttribute('aria-pressed',String(!freehand))
+    lasso.setAttribute('aria-pressed',String(freehand))
     selection.hidden = id!=='select'
     for(const entry of entries){
       const active = entry.tool.id===id
       entry.button.setAttribute('aria-pressed',String(active))
       if(active)hint.textContent = id==='erase'&&whole?'Object eraser - Drag over strokes to remove them.': entry.tool.label+'  —  '+entry.tool.hint
     }
+    if(id==='select'&&freehand)hint.textContent='Lasso - Trace around artwork and release to close.'
   }
   function shortcut(key:string){
     const tool = tools.find(item=>item.key===key.toLowerCase())
     if(tool)choose(tool.id)
   }
-  return {bucket,show,shortcut,whole:()=>whole}
+  return {bucket,show,shortcut,freehand:()=>freehand,whole:()=>whole}
 }

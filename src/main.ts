@@ -10,7 +10,7 @@ import {setupToolbox} from './toolbox.ts'
 import type {ToolId} from './toolbox.ts'
 import {setupTimeline} from './timeline.ts'
 import type {OnionRange} from './onion.ts'
-import {positionPatch,shiftRect} from './selection.ts'
+import {positionPatch,shiftRect,containsPoint,makeLasso,type Lasso,type Point} from './selection.ts'
 import type {Rect,Patch} from './project.ts'
 import {fillSource,copyRegion,prepareMove,previewMove} from './render.ts'
 import {platform} from './browser.ts'
@@ -32,7 +32,7 @@ let zoom=1,angle=0,dx=0,dy=0,scale=1
 let line:Stroke|undefined,pointer=-1,drag=false
 const status=(text:string)=>el('status').textContent=text
 
-const toolbox = setupToolbox(platform.preferences,setTool)
+const toolbox = setupToolbox(platform.preferences,setTool,clearSelection)
 const timeline = setupTimeline({
   onion,
   setRange(side,count) {
@@ -83,7 +83,7 @@ let hover:PointerEvent|undefined
 function updateTip(){
   const panning=tool==='pan'||space||(pointer!==-1&&drag)
   const crosshair=tool==='bucket'||(tool==='erase'&&toolbox.whole())
-  paper.style.cursor=panning?'grab':crosshair?'crosshair':tool==='select'?(box?'move':'crosshair'):'none'
+  paper.style.cursor=panning?'grab':crosshair?'crosshair':tool==='select'?(box&&hover&&insideSelection(coords(hover))?'move':'crosshair'):'none'
   if(!hover||panning||crosshair||tool==='select'){tip.hidden=true;return}
   const {clientX,clientY}=hover
   if(document.elementFromPoint(clientX,clientY)!==paper){tip.hidden=true;return}
@@ -112,9 +112,19 @@ function settings(){
 for(const id of ['size','opacity'])el(id).oninput=settings
 
 let box:Rect|undefined,clip:Patch|undefined,placed:Patch|undefined
-let gesture:{x:number,y:number,original?:Rect,patch?:Patch}|undefined
+let shape:Lasso|undefined,clipShape:Lasso|undefined
+let gesture:{x:number,y:number,original?:Rect,patch?:Patch,points?:Point[]}|undefined
+function insideSelection(p:Point){
+  return box&&containsPoint(box,p.x,p.y,shape)
+}
+const contour=document.querySelector('#region svg')!
+function setContour(path:string,w:number,h:number){
+  contour.setAttribute('viewBox','0 0 '+w+' '+h)
+  for(const line of contour.children)line.setAttribute('d',path)
+}
 const region=el('region')
 function outline(){
+  region.classList.toggle('freehand',!!shape||!!gesture?.points)
   region.hidden=!box
   button('copyArt').disabled=!box
   button('pasteArt').disabled=!clip
@@ -127,22 +137,25 @@ function outline(){
   region.style.transform='translate(-50%,-50%) rotate('+angle+'rad)'
 }
 function clearSelection(){
+  shape=undefined
   box=placed=gesture=undefined
   toolbox.show(tool)
   outline();updateTip()
 }
 function captureRegion(){
   const {project:p,frame,layer}=book.current
-  return placed??(box?copyRegion(p.frames[frame].cels[layer],box):undefined)
+  return placed??(box?copyRegion(p.frames[frame].cels[layer],box,shape):undefined)
 }
 function copyArt(){
   const patch=captureRegion()
   if(!patch){el('hint').textContent='Select artwork on this layer first';return}
-  clip=patch;outline()
+  clip=patch;clipShape=shape;outline()
   el('hint').textContent='Copied · paste here or on another frame'
 }
-function showPlaced(s:State,r:Rect){
+function showPlaced(s:State,r:Rect,selection?:Lasso){
   commit(s)
+  shape=selection
+  if(shape)setContour(shape.path,r.w,r.h)
   box=r
   placed=s.project.frames[s.frame].cels[s.layer].at(-1) as Patch
   el('hint').textContent='Drag to position · Esc to deselect'
@@ -155,7 +168,7 @@ function pasteArt(){
   if(!s.project.layers[s.layer].visible)return status('Show the layer before pasting')
   const delta=box?32:0
   const r=shiftRect(clip,delta,delta)
-  showPlaced(positionPatch(s,clip,r,'paste'),r)
+  showPlaced(positionPatch(s,clip,r,'paste'),r,clipShape)
 }
 el('copyArt').onclick=copyArt
 el('pasteArt').onclick=pasteArt
@@ -163,15 +176,19 @@ el('clearBox').onclick=clearSelection
 
 function startSelection(e:PointerEvent){
   const {x,y}=coords(e)
-  if(box&&x>=box.x&&x<box.x+box.w&&y>=box.y&&y<box.y+box.h){
+  if(box&&insideSelection({x,y})){
     const patch=captureRegion()
     if(patch){
       const {project,frame,layer}=book.current
-      prepareMove(project,frame,layer,onion,patch,!!placed)
+      prepareMove(project,frame,layer,onion,patch,!!placed,shape)
       gesture={x,y,original:box,patch};return
     }
   }
   clearSelection();gesture={x,y}
+  if(toolbox.freehand()){
+    const {width,height}=book.current.project
+    gesture.points=[{x:Math.max(0,Math.min(width,x)),y:Math.max(0,Math.min(height,y))}]
+  }
 }
 function moveSelection(e:PointerEvent){
   if(!gesture)return
@@ -179,6 +196,20 @@ function moveSelection(e:PointerEvent){
   if(a.original&&a.patch){
     box=shiftRect(a.original,b.x-a.x,b.y-a.y)
     previewMove(ctx,box)
+  }else if(a.points){
+    // Sample in canvas coordinates. Keep the live path in one coordinate
+    // system until release, then translate it to local selection coordinates.
+    const {width,height}=book.current.project
+    for(const event of strokeEvents(e)){
+      const p=coords(event),last=a.points.at(-1)!
+      const x=Math.max(0,Math.min(width,p.x)),y=Math.max(0,Math.min(height,p.y))
+      if(Math.hypot(x-last.x,y-last.y)*scale>=1||event.type==='pointerup')a.points.push({x,y})
+    }
+    box={x:0,y:0,w:width,h:height}
+    if(e.type!=='pointerup'&&!previewRequest)previewRequest=requestAnimationFrame(()=>{
+      previewRequest=0
+      if(gesture===a&&a.points)setContour('M'+a.points.map(p=>p.x+','+p.y).join(' ')+'Z',width,height)
+    })
   }else{
     const x=Math.max(0,Math.floor(Math.min(a.x,b.x))),y=Math.max(0,Math.floor(Math.min(a.y,b.y)))
     const w=Math.min(1920,Math.ceil(Math.max(a.x,b.x)))-x,h=Math.min(1080,Math.ceil(Math.max(a.y,b.y)))-y
@@ -188,11 +219,17 @@ function moveSelection(e:PointerEvent){
 }
 function endSelection(e:PointerEvent){
   if(!gesture)return
-  const {original,patch}=gesture
+  const {original,patch,points}=gesture
   if(e.type!=='pointerup'){clearSelection();paint();return}
   moveSelection(e);gesture=undefined
+  if(points){
+    shape=makeLasso(points)
+    box=shape?.bounds
+    if(shape)setContour(shape.path,shape.bounds.w,shape.bounds.h)
+    outline()
+  }
   if(original&&patch&&box&&(original.x!==box.x||original.y!==box.y)){
-    showPlaced(positionPatch(book.current,patch,box,placed?'reposition':'move'),box)
+    showPlaced(positionPatch(book.current,patch,box,placed?'reposition':'move',shape),box,shape)
   }else{
     paint()
     el('hint').textContent=box?'Drag to move · Copy to reuse':'Drag around artwork on this layer'

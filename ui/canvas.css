@@ -50,3 +50,10 @@
   background: #082dd510;
   transform-origin: center;
 }
+
+#region svg { display:none }
+#region.freehand { border:none; outline:none; background:none }
+#region.freehand svg { display:block; width:100%; height:100%; overflow:visible }
+#region svg path { vector-effect:non-scaling-stroke; fill-rule:evenodd; stroke-linejoin:round }
+#region svg { fill:#082dd510; stroke:white; stroke-width:3 }
+#region svg path:last-child { fill:none; stroke:var(--navy); stroke-width:1.5; stroke-dasharray:5 4 }

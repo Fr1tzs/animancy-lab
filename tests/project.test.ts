@@ -278,3 +278,31 @@ test('under-ink fill survives save and undo and leaves strokes reachable',async(
   book.redo()
   assert.equal(book.current.project,project)
 })
+
+import {makeLasso,maskSelection,containsPoint,selectionCuts} from '../src/selection.ts'
+test('lasso uses the same concave outline for copy, hit testing and moving',async()=>{
+  const shape=makeLasso([{x:10,y:12},{x:14,y:12},{x:14,y:16},{x:13,y:16},
+    {x:13,y:13},{x:11,y:13},{x:11,y:16},{x:10,y:16}])!
+  const r=shape.bounds
+  assert.deepEqual(r,{x:10,y:12,w:4,h:4})
+  const data=new Uint8ClampedArray(64).fill(120)
+  maskSelection(data,shape)
+  const cuts=selectionCuts(r,shape)
+  for(let y=0;y<4;y++)for(let x=0;x<4;x++){
+    const inside=y===0||x===0||x===3
+    assert.equal(data[(y*4+x)*4+3],inside?120:0)
+    assert.equal(containsPoint(r,x+10,y+12,shape),inside)
+    assert.equal(cuts.some(c=>containsPoint(c,x+10,y+12)),inside)
+  }
+  const patch={...r,kind:'patch' as const,runs:packPixels(data)}
+  const moved=positionPatch(fresh(),patch,shiftRect(r,4,5),'move',shape)
+  assert.deepEqual(await readProject(projectBlob(moved.project)),moved.project)
+  assert.deepEqual(moved.project.frames[0].cels[0].slice(0,-1),cuts)
+})
+test('lasso ignores a tap or straight line and closes an open loop',()=>{
+  assert.equal(makeLasso([{x:0,y:0}]),undefined)
+  assert.equal(makeLasso([{x:0,y:0},{x:3,y:3},{x:5,y:5}]),undefined)
+  const triangle=makeLasso([{x:0,y:0},{x:8,y:0},{x:0,y:8}])!
+  assert.ok(containsPoint(triangle.bounds,1,1,triangle))
+  assert.ok(!containsPoint(triangle.bounds,6,6,triangle))
+})
