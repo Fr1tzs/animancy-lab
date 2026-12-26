@@ -47,8 +47,7 @@ export function setupColors(onPick:()=>void) {
   const palette = document.querySelector<HTMLElement>('#palette')!
   palette.innerHTML = `
     <button type="button" class="ink-current"></button>
-    <div class="ink-grid" role="group" aria-label="Ink colors"></div>
-    <button type="button" class="ink-edit">Edit colors…</button>`
+    <div class="ink-grid" role="group" aria-label="Ink colors"></div>`
   const current = palette.querySelector<HTMLButtonElement>('.ink-current')!
   const grid = palette.querySelector<HTMLElement>('.ink-grid')!
   let history:string[] = []
@@ -148,9 +147,8 @@ export function setupColors(onPick:()=>void) {
     previewInk()
     dialog.showModal()
   }
-  for (const b of [current,palette.querySelector<HTMLButtonElement>('.ink-edit')!,document.getElementById('paletteIcon')!]) {
-    b.onclick = openColors
-  }
+  current.onclick = openColors
+  document.getElementById('paletteIcon')!.onclick = openColors
   function pickPoint(event:PointerEvent) {
     const r = plane.getBoundingClientRect()
     hsv.saturation = Math.max(0,Math.min(1,(event.clientX-r.left)/r.width))

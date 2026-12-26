@@ -23,7 +23,7 @@
   box-shadow: var(--divider);
   gap: clamp(8px,1.1vw,18px);
 }
-#colors { flex: 0 1 598px }
+#colors { flex: 0 1 498px }
 #paletteIcon .art { width: 98%; height: 98%; display: block; margin: auto }
 .tool-options, .project-actions { box-shadow: var(--side); padding-left: clamp(9px,1.2vw,20px) }
 .tool-options {

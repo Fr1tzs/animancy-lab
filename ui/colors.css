@@ -52,16 +52,6 @@
   outline: 1px solid var(--dark);
   outline-offset: 0;
 }
-#palette .ink-edit {
-  height: 38px;
-  max-width: 100px;
-  padding: 0 8px;
-  font-size: 14px;
-  white-space: nowrap;
-}
-@container inkBar (width < 510px) {
-  #palette .ink-edit { display: none }
-}
 @container inkBar (width < 430px) {
   #paletteIcon { flex-basis: 48px; height: 44px }
   #palette .ink-current { flex-basis: 36px; height: 40px }
@@ -170,7 +160,6 @@
 @media(any-pointer:coarse) and (orientation:portrait) and (min-width:740px){
   #colors { flex-basis:46% }
   #paletteIcon { flex-basis:48px; height:48px }
-  #palette .ink-edit { display:none }
   #palette .ink-current { flex-basis:36px; height:40px }
   #palette .ink-grid { grid-template-columns:repeat(8,1fr); gap:2px }
   #palette .ink-swatch { aspect-ratio:auto; height:36px }

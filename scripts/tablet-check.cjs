@@ -24,6 +24,14 @@ async function verify(page,width,height){
   assert.deepEqual(clipped,[])
   assert(w>400&&h>225)
   const tap=id=>page.tap('#'+id)
+  if(width===744){
+    assert.equal(await page.locator('#colors button').count(),26) // 24 presets and two picker buttons
+    for(const selector of ['#paletteIcon','.ink-current']){
+      await page.tap(selector)
+      assert(await page.isVisible('#colorDialog'))
+      await page.tap('#colorDialog button[type=button]')
+    }
+  }
   await tap('select')
   assert(await page.isVisible('#clearBox'))
   await tap('brush')

@@ -2,7 +2,7 @@
 
 Use the **preferred name** in design notes, bug reports and development requests. Add the region if the name could be ambiguous. The last column is for finding the matching code. Labels omit trailing punctuation and may shorten on smaller screens.
 
-> “In the **color toolbar**, enlarge the **active color swatch**. Keep the **palette icon button** and the **Edit colors text button** the same size.”
+> “In the **color toolbar**, enlarge the **active color swatch**. Keep the **palette icon button** and the **preset swatches** the same size.”
 
 [Menus](#title-bar-and-menus) · [Colors](#color-toolbar) · [Color picker](#color-picker-dialog) · [Tool options](#tool-options-and-project-actions) · [Toolbox](#left-toolbox) · [Canvas](#canvas-and-status-bar) · [Timeline](#animation-timeline) · [Onion skin](#onion-skin) · [Pen](#pen-and-touch-dialog) · [Files](#saving-and-recovery)
 
@@ -55,11 +55,10 @@ See [colors.ts](src/colors.ts) and [colors.css](ui/colors.css).
 | Color palette | Grid of 24 preset colors | `.ink-grid` |
 | Preset swatch | One color button in the grid. Choosing it activates Brush. | `.ink-grid .ink-swatch` |
 | Selected preset swatch | Marked preset matching the active color. A custom color may have no match. | `.ink-grid [aria-pressed=true]` |
-| Edit colors text button | Labeled button beside the grid. Hidden when space is tight. | `.ink-edit` |
 
 ## Color picker dialog
 
-**Edit colors** is the title (`#inkTitle`) of the color picker dialog (`#colorDialog`). The palette icon button, active color swatch, Edit colors text button and Colors menu command all open this same dialog.
+**Edit colors** is the title (`#inkTitle`) of the color picker dialog (`#colorDialog`). The palette icon button, active color swatch and Colors → Edit colors command all open this same dialog.
 
 | Preferred name | What to look for | Code locator |
 | --- | --- | --- |
