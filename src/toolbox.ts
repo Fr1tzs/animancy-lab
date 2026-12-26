@@ -31,50 +31,25 @@ export function setupToolbox(choose:(id:ToolId)=>void) {
     space.setAttribute('aria-hidden','true')
     grid.append(space)
   }
-  const trigger=document.getElementById('erase')!
-  const menu=document.getElementById('erasers')!
+  // The mode is a browser preference, independent of project history and tool switches.
+  const modes=document.getElementById('erasers')!
   const pixels=document.getElementById('pixels')!
   const objects=document.getElementById('objects')!
+  const size=document.getElementById('size') as HTMLInputElement
+  const opacity=document.getElementById('opacity') as HTMLInputElement
+  const key='animancy-eraser-v1'
   let whole=false
-  trigger.setAttribute('aria-controls',menu.id)
-  function closeModes(){
-    menu.hidden=true
-    trigger.setAttribute('aria-expanded','false')
-  }
-  closeModes()
-  function openModes(){
-    choose('erase')
-    const r=trigger.getBoundingClientRect()
-    menu.hidden=false
-    menu.style.left=Math.min(r.right+4,innerWidth-menu.offsetWidth-4)+'px'
-    menu.style.top=Math.min(r.top,innerHeight-menu.offsetHeight-4)+'px'
-    trigger.setAttribute('aria-expanded','true')
-    ;(whole?objects:pixels).focus({preventScroll:true})
-  }
-  trigger.onclick=()=>menu.hidden?openModes():closeModes()
-  trigger.onkeydown=e=>{if(e.key==='ArrowDown'){e.preventDefault();openModes()}}
-  trigger.oncontextmenu=e=>{e.preventDefault();openModes()}
+  try{whole=localStorage.getItem(key)==='object'}catch{/* Storage may be unavailable. */}
   for(const option of [pixels,objects])option.onclick=()=>{
     whole=option===objects
+    try{localStorage.setItem(key,whole?'object':'pixel')}catch{/* Retain this session's choice. */}
+    choose('erase')
+  }
+  function show(id:ToolId) {
+    modes.hidden=id!=='erase'
     pixels.setAttribute('aria-pressed',String(!whole))
     objects.setAttribute('aria-pressed',String(whole))
-    choose('erase')
-    trigger.focus({preventScroll:true})
-  }
-  // Outside taps dismiss the panel without swallowing the first drawing event.
-  document.addEventListener('pointerdown',e=>{
-    const target=e.target as Node
-    if(!menu.contains(target)&&!trigger.contains(target))closeModes()
-  },true)
-  document.addEventListener('keydown',e=>{
-    if(menu.hidden||e.key!=='Escape')return
-    closeModes()
-    trigger.focus({preventScroll:true})
-  })
-  window.addEventListener('resize',closeModes)
-  function show(id:ToolId) {
-    closeModes()
-    document.getElementById('objectHint')!.hidden=id!=='erase'||!whole
+    size.disabled=opacity.disabled=id==='erase'&&whole
     selection.hidden = id!=='select'
     for(const entry of entries){
       const active = entry.tool.id===id

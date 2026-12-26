@@ -25,7 +25,10 @@
         <div id="palette"></div>
       </div>
       <div class="tool-options">
-        <div id="objectHint" hidden>Object eraser · Touch a stroke to remove it</div>
+        <div id="erasers" role="group" aria-label="Eraser mode" hidden>
+          <button id="pixels" aria-label="Pixel eraser" aria-pressed="true">Pixel<span> eraser</span></button>
+          <button id="objects" aria-label="Object eraser" aria-pressed="false">Object<span> eraser</span></button>
+        </div>
         <div id="selectionTools" hidden>
           <button id="copyArt" title="Copy selection (Ctrl+C)" disabled>Copy</button>
           <button id="pasteArt" title="Paste selection (Ctrl+V)" disabled>Paste</button>
@@ -77,11 +80,7 @@
   </div>
 
   <input hidden type="file" id="file" accept=".json,.animancy">
-  <div id="erasers" role="group" aria-label="Eraser mode" hidden>
-      <button id="pixels" aria-pressed="true">Pixel eraser</button>
-      <button id="objects" aria-pressed="false">Object eraser</button>
-    </div>
-    <dialog id="penSettings" aria-labelledby="penTitle">
+  <dialog id="penSettings" aria-labelledby="penTitle">
     <h2 id="penTitle">Pen and touch</h2>
     <form method="dialog">
       <label><input type="checkbox" id="penOnly"> Draw with pen only. One finger pans.</label>

@@ -83,7 +83,9 @@ See [main.ts](src/main.ts) and [workspace.css](ui/workspace.css). The **tool opt
 | Copy selection button | Copy the selected artwork on the active layer | `#copyArt` |
 | Paste button | Place copied artwork on the active layer | `#pasteArt` |
 | Deselect button | Clear the selection while keeping the artwork | `#clearBox` |
-| Object eraser hint | Instructions replacing the size and opacity sliders | `#objectHint` |
+| Eraser mode buttons | Pixel and Object beside Size and Opacity when Eraser is selected. The highlighted mode is remembered in this browser. | `#erasers` |
+| Pixel eraser mode | Erase parts of artwork, including pasted pixels | `#pixels` |
+| Object eraser mode | Remove whole brush strokes on the active layer. One sweep is one undo. Size and Opacity are disabled. | `#objects` |
 | Project actions | Button group at the right of the main toolbar | `.project-actions` |
 | Undo button / Redo button | Reverse or reapply an edit | `#undo`, `#redo` |
 | Save project button | Save project or Save, depending on available space | `#save` |
@@ -95,10 +97,7 @@ See [toolbox.ts](src/toolbox.ts). The **left toolbox** (`aside`) contains the si
 | Preferred name | What to look for | Code locator |
 | --- | --- | --- |
 | Brush tool | Draw a stroke in the active color | `#brush` |
-| Eraser tool | Select Eraser and open its mode choices | `#erase` |
-| Eraser context menu | Choices beside Eraser, also available by right-click | `#erasers` |
-| Pixel eraser mode | Erase parts of artwork, including pasted pixels | `#pixels` |
-| Object eraser mode | Remove whole brush strokes on the active layer. One sweep is one undo. | `#objects` |
+| Eraser tool | Activate the last eraser mode and show its buttons in the main toolbar | `#erase` |
 | Select tool | Create or move a rectangular selection | `#select` |
 | Pan tool | Drag the view without moving the artwork | `#pan` |
 | Empty tool slot | Inactive placeholder below working tools | `.tool-slot` |
