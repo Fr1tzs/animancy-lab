@@ -43,7 +43,13 @@ function validateProject(p:Project,binary=false){
           continue
         }
         check(typeof s.color==='string'&&/^#[0-9a-f]{6}$/i.test(s.color)&&typeof s.erase==='boolean')
-        check(Number.isFinite(s.size)&&s.size>0&&s.size<=120&&Number.isFinite(s.opacity)&&s.opacity>0&&s.opacity<=1)
+        check(Number.isFinite(s.size)&&s.size>0&&s.size<=3840&&Number.isFinite(s.opacity)&&s.opacity>0&&s.opacity<=1)
+        // Legacy strokes omit clip and replay across the entire canvas.
+        if(s.clip!==undefined){
+          check(Array.isArray(s.clip)&&range(s.clip.length,1,p.width*p.height))
+          for(const r of s.clip)check(range(r.w,1,p.width)&&range(r.h,1,p.height)&&
+            range(r.x,0,p.width-r.w)&&range(r.y,0,p.height-r.h))
+        }
         check(Array.isArray(s.points)&&s.points.length>0)
         for(const a of s.points)check([a.x,a.y,a.pressure,a.time,a.tiltX,a.tiltY].every(Number.isFinite)&&a.pressure>=0&&a.pressure<=1)
       }

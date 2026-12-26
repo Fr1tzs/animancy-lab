@@ -26,10 +26,21 @@ export function segment(a:Sample,b:Sample,line:Stroke,mask=ink){
   mask.beginPath();mask.arc(b.x,b.y,width(b)/2,0,2*Math.PI);mask.fill()
 }
 export function startMask(){ink.clearRect(0,0,1920,1080)}
+const clipPaths=new WeakMap<Rect[],Path2D>()
 function stamp(line:Stroke,target=layerBuffer,mask=ink){
+  if(line.clip){
+    let path=clipPaths.get(line.clip)
+    if(!path){
+      path=new Path2D()
+      for(const r of line.clip)path.rect(r.x,r.y,r.w,r.h)
+      clipPaths.set(line.clip,path)
+    }
+    target.save();target.clip(path)
+  }
   target.globalAlpha=line.opacity
   target.globalCompositeOperation=line.erase?'destination-out':'source-over'
   target.drawImage(mask.canvas,0,0)
+  if(line.clip)target.restore()
 }
 function drawLayer(out:CanvasRenderingContext2D,cel:Cel){
     if(!cel.length)return
@@ -152,24 +163,27 @@ export function preview(ctx:CanvasRenderingContext2D,line:Stroke){
   for(const part of [below,layerBuffer,above])ctx.drawImage(part.canvas,0,0)
 }
 // Reuse the three layer buffers during a drag, even on a complex drawing.
-export function prepareMove(p:Project,index:number,layer:number,onion:OnionRange,patch:Patch,reposition:boolean,lasso?:Lasso){
+export function prepareMove(p:Project,index:number,layer:number,onion:OnionRange,patch:Patch,base:Cel|undefined,lasso?:Lasso){
   prepare(p,index,layer,onion)
   preparedCel=undefined
-  if(reposition){
+  if(base){
     active.globalAlpha=1;active.globalCompositeOperation='source-over'
     active.clearRect(0,0,p.width,p.height)
-    drawLayer(active,p.frames[index].cels[layer].slice(0,-1))
+    drawLayer(active,base)
   }else for(const r of selectionCuts(patch,lasso))active.clearRect(r.x,r.y,r.w,r.h)
   const pixels=ink.createImageData(patch.w,patch.h)
   if(patch.rgba)pixels.data.set(patch.rgba)
   else unpackPixels(patch.runs!,pixels.data)
   ink.putImageData(pixels,0,0)
 }
-export function previewMove(ctx:CanvasRenderingContext2D,r:Rect){
+export function previewMove(ctx:CanvasRenderingContext2D,r:Rect,m?:DOMMatrix){
   ctx.clearRect(0,0,1920,1080)
   ctx.drawImage(below.canvas,0,0)
   ctx.drawImage(active.canvas,0,0)
+  ctx.save()
+  if(m)ctx.transform(m.a,m.b,m.c,m.d,m.e,m.f)
   ctx.drawImage(ink.canvas,0,0,r.w,r.h,r.x,r.y,r.w,r.h)
+  ctx.restore()
   ctx.drawImage(above.canvas,0,0)
 }
 // Keep just one composite. A long range must not rerasterize on every pen-down.

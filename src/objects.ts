@@ -14,6 +14,7 @@ function touches(line:Stroke,x:number,y:number){
     bounds.set(line,box)
   }
   if(x<box[0]||y<box[1]||x>box[2]||y>box[3])return false
+  if(line.clip&&!line.clip.some(r=>x>=r.x&&x<r.x+r.w&&y>=r.y&&y<r.y+r.h))return false
   let a=line.points[0]
   for(const b of line.points){
     const dx=b.x-a.x,dy=b.y-a.y
@@ -63,7 +64,7 @@ function front(cel:Cel,x:number,y:number){
   }
   return -1
 }
-export function objectSweep(cel:Cel){
+export function objectSweep(cel:Cel,mask?:Uint8Array,remainder?:(line:Stroke)=>Stroke|undefined){
   const removed=new Set<number>()
   let last:XY|undefined
   function visit(p:XY){
@@ -72,10 +73,16 @@ export function objectSweep(cel:Cel){
     const count=Math.max(1,Math.ceil(Math.hypot(p.x-a.x,p.y-a.y)))
     const before=removed.size
     for(let i=1;i<=count;i++){
-      const hit=front(cel,a.x+(p.x-a.x)*i/count,a.y+(p.y-a.y)*i/count)
+      const x=a.x+(p.x-a.x)*i/count,y=a.y+(p.y-a.y)*i/count
+      if(mask&&!mask[Math.floor(y)*1920+Math.floor(x)])continue
+      const hit=front(cel,x,y)
       if(hit>=0)removed.add(hit)
     }
     return before!==removed.size
   }
-  return {visit,result:()=>removed.size?cel.filter((_,i)=>!removed.has(i)):cel}
+  return {visit,result:()=>removed.size?cel.flatMap((op,i):Cel=>{
+    if(!removed.has(i))return [op]
+    const keep=remainder?.(op as Stroke)
+    return keep?[keep]:[]
+  }):cel}
 }

@@ -9,7 +9,7 @@ const menus: Menu[] = [
   ]],
   ['Edit', [
     ['undo','Undo','Ctrl+Z'], ['redo','Redo','Ctrl+Shift+Z'], null,
-    ['copyArt','Copy selection','Ctrl+C'], ['pasteArt','Paste','Ctrl+V'], ['clearBox','Deselect','Esc']
+    ['copyArt','Copy selection','Ctrl+C'],['deleteArea','Delete selection','Del'], ['pasteArt','Paste','Ctrl+V'], ['clearBox','Deselect','Esc']
   ]],
   ['View', [
     ['penOptions','Pen and touch…'], null, ['more','Zoom in'], ['less','Zoom out'], ['fit','Reset view'], null,

@@ -17,6 +17,7 @@
       <span id="status" role="status"></span>
     </div>
     <nav id="menus" aria-label="Application"></nav>
+    <button id="clearBox" title="Deselect (Esc)" hidden>Deselect</button>
     <div class="toolbar">
       <div id="colors" role="group" aria-label="Color palette">
         <button id="paletteIcon" title="Edit colors" aria-label="Edit colors">
@@ -40,9 +41,17 @@
         <div id="selectionTools" hidden>
           <button id="rectangle" aria-pressed="true">Rectangle</button>
           <button id="lasso" aria-pressed="false">Lasso</button>
+          <button id="addArea" aria-pressed="false">Add</button>
+          <button id="subtractArea" aria-pressed="false">Subtract</button>
+          <button id="invertArea">Invert</button>
+          <button id="transformArea">Transform</button>
           <button id="copyArt" title="Copy selection (Ctrl+C)" disabled>Copy</button>
           <button id="pasteArt" title="Paste selection (Ctrl+V)" disabled>Paste</button>
-          <button id="clearBox" title="Deselect (Esc)">Deselect</button>
+          <button id="deleteArea">Delete</button>
+          <button id="flipX">Flip H</button>
+          <button id="flipY">Flip V</button>
+          <button id="applyArea">Done</button>
+          <button id="cancelArea">Cancel</button>
         </div>
         <label for="size">Size <output id="px" for="size"></output>
           <input id="size" type="range" min="1" max="120" value="12">
@@ -77,6 +86,9 @@
       <div id="desk">
         <div id="region" hidden>
           <svg aria-hidden="true"><path/><path/></svg>
+          <span data-handle="nw"></span><span data-handle="ne"></span>
+          <span data-handle="sw"></span><span data-handle="se"></span>
+          <span data-handle="turn" title="Rotate selection"></span>
         </div>
         <canvas id="paper" width="1920" height="1080" aria-label="Drawing surface"></canvas>
       </div>

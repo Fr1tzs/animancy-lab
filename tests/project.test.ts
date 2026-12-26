@@ -306,3 +306,31 @@ test('lasso ignores a tap or straight line and closes an open loop',()=>{
   assert.ok(containsPoint(triangle.bounds,1,1,triangle))
   assert.ok(!containsPoint(triangle.bounds,6,6,triangle))
 })
+
+import {combineArea,maskBytes} from '../src/mask.ts'
+
+test('subtract makes a hole and add restores it, including after inversion',()=>{
+  const outer={box:{x:5,y:6,w:20,h:20}},inner={box:{x:8,y:9,w:3,h:4}}
+  const ring=combineArea(outer,inner,true)!
+  assert.equal(maskBytes(ring)[10*1920+9],0)
+  assert.equal(maskBytes(combineArea(ring)!)[10*1920+9],1)
+  assert.deepEqual(combineArea(ring,inner),outer)
+  assert.equal(combineArea(outer,outer,true),undefined)
+})
+test('closed gaps and under-ink margins cannot escape a selection',()=>{
+  const source=new Uint8ClampedArray(20*20*4)
+  const mask=new Uint8Array(400)
+  for(let y=5;y<15;y++)mask.fill(1,y*20+5,y*20+15)
+  const fill=(x:number)=>bucketPatch(source,20,20,x,10,'#ff0000',{...fillDefaults,under:true,gaps:true},mask)
+  assert.equal(fill(4),undefined)
+  const {x,y,w,h}=fill(10)!
+  assert.deepEqual([x,y,w,h],[5,5,10,10])
+})
+test('clipped pressure strokes survive an editable save and reject invalid clips',async()=>{
+  const line={points:[{x:70,y:20,time:1,pressure:.35,tiltX:20,tiltY:4}],size:14,opacity:.5,
+    color:'#ff00ee',erase:false,clip:[{x:68,y:10,w:6,h:12}]}
+  const {project}=changeCel(fresh(),()=>[line])
+  assert.deepEqual(await readProject(projectBlob(project)),project)
+  line.clip[0].x=-1
+  await assert.rejects(readProject(projectBlob(project)))
+})

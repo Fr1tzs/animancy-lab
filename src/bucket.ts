@@ -45,10 +45,11 @@ function flood(mask:Uint8Array,w:number,seed:number){
 }
 
 export function bucketPatch(source:Uint8ClampedArray,w:number,h:number,x:number,y:number,
-  color:string,options:BucketOptions):Patch|undefined{
+  color:string,options:BucketOptions,selection?:Uint8Array):Patch|undefined{
   x=Math.floor(x);y=Math.floor(y)
   if(x<0||x>=w||y<0||y>=h)return
   let seed=y*w+x
+  if(selection&&!selection[seed])return
   const offset=seed*4,a=source[offset+3]
   const r=source[offset]*a,g=source[offset+1]*a,b=source[offset+2]*a
   const limit=Math.round(options.tolerance*255/100)
@@ -57,6 +58,7 @@ export function bucketPatch(source:Uint8ClampedArray,w:number,h:number,x:number,
   // pixels match regardless of RGB and gradients cannot drift indefinitely.
   for(let i=0;i<mask.length;i++){
     const j=4*i,alpha=source[j+3]
+    if(selection&&!selection[i])continue
     if(Math.abs(alpha-a)<=limit&&Math.abs(source[j]*alpha-r)<=limit*255&&
        Math.abs(source[j+1]*alpha-g)<=limit*255&&Math.abs(source[j+2]*alpha-b)<=limit*255)mask[i]=1
   }
@@ -75,12 +77,16 @@ export function bucketPatch(source:Uint8ClampedArray,w:number,h:number,x:number,
     }
   }
   flood(mask,w,seed)
-  if(options.gaps)expand(mask,w,h,2)
+  if(options.gaps){
+    expand(mask,w,h,2)
+    // Restoring the gap margin must never grow past the selection.
+    if(selection)for(let i=0;i<mask.length;i++)if(!selection[i])mask[i]=0
+  }
   // Tuck color one pixel under antialiased edges without spreading through them.
   if(options.under&&a===0){
     for(let i=0;i<mask.length;i++){
       const alpha=source[4*i+3]
-      if(mask[i]!==2&&alpha>0&&alpha<255&&(mask[i-w]===2||mask[i+w]===2||
+      if((!selection||selection[i])&&mask[i]!==2&&alpha>0&&alpha<255&&(mask[i-w]===2||mask[i+w]===2||
         (i%w!==0&&mask[i-1]===2)||(i%w!==w-1&&mask[i+1]===2)))mask[i]=3
     }
   }

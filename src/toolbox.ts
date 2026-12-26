@@ -62,7 +62,7 @@ function setupBucket(preferences:Preferences){
   return options
 }
 
-export function setupToolbox(preferences:Preferences,choose:(id:ToolId)=>void,clearSelection:()=>void) {
+export function setupToolbox(preferences:Preferences,choose:(id:ToolId)=>void,selectionModeChanged:()=>void) {
   const bucket=setupBucket(preferences)
   const bucketOptions=document.getElementById('bucketOptions')!
   const grid = document.getElementById('toolGrid')!
@@ -76,7 +76,7 @@ export function setupToolbox(preferences:Preferences,choose:(id:ToolId)=>void,cl
     if(freehand===(option===lasso))return
     freehand=option===lasso
     preferences.set(shapeKey,option.id)
-    clearSelection()
+    selectionModeChanged()
   }
   const entries = tools.map(tool=>{
     const button = document.createElement('button')

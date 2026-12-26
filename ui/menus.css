@@ -40,3 +40,21 @@
   #menus { justify-content: space-between }
   #menus button { font-size: 13px; padding: 6px 5px }
 }
+
+#menus #clearBox { margin-left:auto; font-weight:bold; color:var(--navy); box-shadow:var(--raised) }
+@media(max-width:460px){
+  #menus:has(#clearBox:not([hidden])) > button { padding-inline:4px; font-size:13px }
+}
+
+#selectionActions { display:flex; margin-left:auto; gap:4px }
+#menus #selectionActions button { font-weight:bold; color:var(--navy); box-shadow:var(--raised); padding-inline:9px }
+#menus #selectionActions button:active { box-shadow:var(--sunken) }
+@media(max-width:900px){
+  #menus:has(#selectionActions button:not([hidden])) > button { padding-inline:6px; font-size:14px }
+  #menus #selectionActions button { padding-inline:6px; font-size:14px }
+}
+@media(max-width:720px){
+  #menus { flex-wrap:wrap }
+  #selectionActions { justify-content:center; gap:2px }
+  #menus #selectionActions button { font-size:13px; padding-inline:4px }
+}

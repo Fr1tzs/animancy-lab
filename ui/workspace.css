@@ -280,3 +280,13 @@ aside {
   #selectionTools #clearBox { min-width:68px }
   #selectionTools [aria-pressed] { grid-column:span 3 }
 }
+
+#selectionTools.editing button { flex:auto; min-width:0 }
+@media(min-width:741px) and (max-width:1010px), (max-width:420px){
+  #selectionTools.editing button { grid-column:span 2; font-size:13px }
+  #selectionTools #rectangle,#selectionTools #lasso { grid-column:span 3 }
+  #selectionTools:not(.editing) { display:flex }
+  #selectionTools:not(.editing) button { min-width:0 }
+}
+
+#selectionTools.transforming button { grid-column:span 3 }

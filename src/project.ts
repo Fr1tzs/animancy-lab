@@ -1,5 +1,5 @@
 export type Sample = {x:number,y:number,pressure:number,tiltX:number,tiltY:number,time:number}
-export type Stroke = {points:Sample[],color:string,size:number,opacity:number,erase:boolean}
+export type Stroke = {clip?:Rect[],points:Sample[],color:string,size:number,opacity:number,erase:boolean}
 export type Rect = {x:number,y:number,w:number,h:number}
 // A missing pixel stream clears a rectangle. Otherwise pairs encode count and RGBA.
 export type Patch = Rect & {kind:'patch',behind?:boolean,runs?:number[],rgba?:Uint8ClampedArray}
@@ -88,6 +88,10 @@ function retainedBytes(from:Project,to:Project){
   for(const f of new Set(removed))for(const cel of f.cels){
     bytes+=64+cel.length*8
     for(const op of cel){
+      if(!('kind' in op)&&op.clip&&!shared.has(op.clip)){
+        shared.add(op.clip)
+        bytes+=op.clip.length*64
+      }
       const data=payload(op)
       if(!data||shared.has(data))continue
       shared.add(data)

@@ -34,7 +34,7 @@ Start in [index.html](index.html) and [menus.ts](src/menus.ts). The menu bar ope
 | Project status message | Unsaved changes, save feedback or errors | `#status` |
 | Menu bar | File, Edit, View, Animation and Colors | `#menus` |
 | File menu | Open project, Save project, Recover project, Export current frame as PNG | `#commands-File` |
-| Edit menu | Undo, Redo, Copy selection, Paste, Deselect | `#commands-Edit` |
+| Edit menu | Undo, Redo, Copy selection, Delete selection, Paste, Deselect | `#commands-Edit` |
 | View menu | Pen and touch, Zoom in, Zoom out, Reset view, Rotate view 15° | `#commands-View` |
 | Rotate view command | Turn the view by 15° without changing the drawing | `#rotate` |
 | Animation menu | Play / Stop, Toggle onion skin, Add frame, Duplicate frame, Delete frame, Add layer, Delete selected layer | `#commands-Animation` |
@@ -85,7 +85,11 @@ See [main.ts](src/main.ts) and [workspace.css](ui/workspace.css). The **tool opt
 | All visible toggle | Use visible layers as boundaries while painting on the active layer | `#visible` |
 | Under ink toggle | Place fill behind existing marks on the active layer | `#under` |
 | Selection toolbar | Contextual group shown with Select | `#selectionTools` |
-| Selection mode buttons | Rectangle and Lasso appear beside Copy, Paste and Deselect, or above them on compact screens. The highlighted mode is remembered in this browser. | `#rectangle`, `#lasso` |
+| Selection mode buttons | Rectangle and Lasso share the top toolbar with the mask controls, which wrap on compact screens. The highlighted mode is remembered in this browser. | `#rectangle`, `#lasso` |
+| Selection mask controls | Add and Subtract toggle how the next outline combines with the current one. Invert swaps inside and outside. | `#addArea`, `#subtractArea`, `#invertArea` |
+| Selection actions | Transform, Copy, Paste, Delete and Deselect appear when relevant beside the menus, wrapping on phones. Deselect stays available when painting. | `#selectionActions` |
+| Transform controls | Flip H, Flip V, Done and Cancel replace the shape controls during a preview. | `#flipX`, `#flipY`, `#applyArea`, `#cancelArea` |
+| Transform handles | Square corners resize proportionally. The round handle rotates the artwork. | `#region [data-handle]` |
 | Copy selection button | Copy the selected artwork on the active layer | `#copyArt` |
 | Paste button | Place copied artwork on the active layer | `#pasteArt` |
 | Deselect button | Clear the selection while keeping the artwork | `#clearBox` |
@@ -122,7 +126,7 @@ See [canvas.css](ui/canvas.css) and [main.ts](src/main.ts).
 | Canvas | White drawing surface. Its edges define the exported frame. | `#paper` |
 | Brush cursor / eraser cursor | Size ring or fine-tip crosshairs for Brush and Pixel eraser | `#tip`, `#tip.fine` |
 | Tool cursor | Crosshair for selecting or object erasing, move cursor over a selection, grab cursor for panning | `#paper` cursor |
-| Selection marquee | Outline around the selected area. Lasso closes the freehand path on release. | `#region` |
+| Selection marquee | Dashed outline (marching ants) around the active mask. Motion stops with reduced motion enabled. Lasso closes the freehand path on release. | `#region` |
 | Move preview | Temporary artwork position while dragging the selection | `previewMove` in [render.ts](src/render.ts) |
 | Status bar | Bottom strip. Some readouts or the entire strip hide on small screens. | `.statusbar` |
 | Tool hint | Current tool instructions or contextual feedback | `#hint` |
@@ -130,7 +134,7 @@ See [canvas.css](ui/canvas.css) and [main.ts](src/main.ts).
 | Canvas dimensions | 1920 × 1080 px | `.statusbar` size text |
 | Zoom readout | Current zoom percentage | `#zoomStatus` |
 
-Use **stroke** for one continuous mark and **selection** for a rectangular area. A long press with finger drawing enabled can sample color with Brush. Call this the **color sampling gesture**.
+Use **stroke** for one continuous mark and **selection** for the area enclosed by a rectangle, lasso or combined outline. A long press with finger drawing enabled can sample color with Brush. Call this the **color sampling gesture**.
 
 ## Animation timeline
 

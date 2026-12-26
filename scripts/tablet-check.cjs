@@ -52,7 +52,7 @@ async function verify(page,width,height){
   await tap('pixels')
   assert(await page.isEnabled('#size')&&await page.isEnabled('#opacity'))
   await tap('select')
-  assert(await page.isVisible('#clearBox'))
+  assert(await page.isVisible('#rectangle')&&await page.isVisible('#lasso'))
   await tap('lasso')
   await tap('brush')
   await tap('select')
