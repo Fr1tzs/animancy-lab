@@ -1,0 +1,230 @@
+/* Timeline dimensions are shared by both columns. Keep the two headings
+   aligned and let the filmstrip handle its own horizontal overflow. */
+#timeline {
+  --layer-width: 184px;
+  --control: 38px;
+  --frame-width: 116px;
+  --track-height: 114px;
+  --perforation: 9px;
+  --toolbar-gap: 10px;
+  --film: #343434;
+  display: grid;
+  grid-template-columns: var(--layer-width) minmax(0, 1fr);
+  grid-template-rows: auto var(--track-height);
+  column-gap: 5px;
+  min-width: 0;
+  padding: 4px 6px 6px;
+  box-shadow: inset 0 1px var(--light);
+  background: var(--face);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+#timeline :is(.layer-heading,.strip,.transport,.timing,.frame-order,.frame-edits,label,strong,button) {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+#timeline :is(.layer-heading,.strip) { min-width: 0; padding: 2px 1px 6px; }
+#timeline .strip { gap: var(--toolbar-gap); overflow-x: auto; scrollbar-width: thin; }
+#timeline .strip strong { margin: 0 2px; }
+#timeline .layer-heading strong { margin-right: auto; }
+#timeline button {
+  justify-content: center;
+  height: var(--control);
+  min-width: var(--control);
+  padding: 0 10px;
+  border-radius: 0;
+  font-size: inherit;
+}
+#timeline :is(.layer-heading,.frame-order) button {
+  width: var(--control);
+  padding: 0;
+  font-size: 22px;
+  line-height: 1;
+}
+#timeline .art { width: calc(var(--control) - 10px); height: calc(var(--control) - 10px); }
+#timeline .transport button { padding: 0 9px; }
+#timeline .transport button[aria-pressed=true] {
+  box-shadow: var(--sunken);
+  background-color: var(--pressed);
+}
+#timeline #play[aria-pressed=true] .art-play {
+  background: currentColor;
+  width: 16px;
+  height: 16px;
+  margin: 0 calc((var(--control) - 26px) / 2);
+}
+#timeline #play[aria-pressed=true] .art-play::before,
+#timeline #play[aria-pressed=true] .art-play::after { display: none; }
+#timeline .timing { gap: var(--toolbar-gap); }
+#timeline input[type=number] {
+  width: 56px;
+  min-height: calc(var(--control) - 5px);
+  box-shadow: var(--sunken);
+  padding: 3px 3px 3px 7px;
+  border: 0;
+  background: white;
+  color: black;
+  font: inherit;
+  border-radius: 0;
+}
+#timeline #position {
+  padding: 6px 10px;
+  box-shadow: var(--sunken);
+  margin-right: auto;
+  white-space: nowrap;
+  text-align: center;
+  min-width: max-content;
+}
+
+#timeline #layers, #timeline #frames {
+  box-shadow: var(--sunken);
+  min-height: 0;
+  padding: 3px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--shadow) var(--face);
+}
+#timeline #layers {
+  background: #efefef;
+  overflow-y: auto;
+}
+#timeline #layers > div {
+  display: flex;
+  gap: 2px;
+  margin-bottom: 2px;
+}
+#timeline #layers button:first-child {
+  flex: 1;
+  justify-content: flex-start;
+  overflow: hidden;
+  background: white;
+  box-shadow: inset 0 -1px var(--shadow);
+}
+#timeline #layers button:first-child[aria-pressed=true] {
+  background: var(--navy);
+  color: white;
+}
+#timeline #layers button:last-child {
+  padding: 0;
+  color: black;
+  background: var(--face);
+  box-shadow: var(--raised);
+}
+#timeline #layers button:last-child:active { box-shadow: var(--sunken); }
+#timeline #layers .art { width: 24px; height: 18px; }
+
+/* The trailing blank cells are decoration. Only real frames become buttons. */
+#timeline #frames {
+  display: flex;
+  align-items: stretch;
+  position: relative;
+  overflow: auto hidden;
+  background: var(--face);
+  scroll-padding-inline: 3px;
+}
+#timeline #frames button, #timeline #frames::after {
+  --holes: repeating-linear-gradient(to right, var(--film) 0 5px, #f4f4f4 5px 11px, var(--film) 11px 16px);
+  --band: linear-gradient(var(--film), var(--film));
+  --dividers: repeating-linear-gradient(to right, transparent 0 calc(var(--frame-width) - 2px), #757575 0 var(--frame-width));
+  background:
+    var(--holes) top 2px left / 100% calc(var(--perforation) - 4px) no-repeat,
+    var(--holes) bottom 2px left / 100% calc(var(--perforation) - 4px) no-repeat,
+    var(--band) top / 100% var(--perforation) no-repeat,
+    var(--band) bottom / 100% var(--perforation) no-repeat,
+    var(--dividers),
+    #d3d3d3;
+}
+#timeline #frames::after {
+  content: "";
+  flex: 1;
+  pointer-events: none;
+}
+#timeline #frames button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) 20px;
+  justify-content: stretch;
+  gap: 0;
+  flex: 0 0 var(--frame-width);
+  min-width: 0;
+  height: auto;
+  border: none;
+  padding: var(--perforation) 2px;
+  box-shadow: none;
+  font-size: 12px;
+  color: black;
+  font-weight: 600;
+}
+#timeline #frames canvas {
+  display: block;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: white;
+}
+#timeline .frame-info {
+  padding: 1px 4px;
+  white-space: pre;
+  line-height: 18px;
+  background: var(--face);
+}
+#timeline #frames button[aria-pressed=true] .frame-info {
+  color: white;
+  background: var(--navy);
+}
+#timeline #frames button[aria-pressed=true] canvas {
+  outline: 3px solid var(--navy);
+  outline-offset: -3px;
+}
+
+@media (max-height: 750px), (max-width: 1020px) {
+  #timeline { --control: 34px; --track-height: 102px; --frame-width: 102px; --perforation: 8px; }
+}
+@media (max-height: 580px) {
+  #timeline { --control: 30px; --track-height: 86px; --frame-width: 86px; --perforation: 7px; }
+}
+@media (max-width: 1170px) {
+  #timeline { --toolbar-gap: 7px; --layer-width: 168px; font-size: 13px; }
+  #timeline .transport button { padding: 0 5px; }
+  #timeline .frame-edits button { padding: 0 7px; }
+  #timeline .transport :is(.play-label,.onion-label) { display: none; }
+}
+@media (max-width: 960px) {
+  #timeline { --layer-width: 144px; --toolbar-gap: 6px; }
+  #timeline .strip strong, #timeline .layer-heading .art { display: none; }
+  #timeline .frame-edits, #timeline .transport, #timeline .frame-order { gap: 2px; }
+  #timeline .transport button { padding: 0 4px; }
+  #timeline .timing label { gap: 3px; }
+  #timeline #position { padding-inline: 6px; }
+}
+@media (max-width: 795px) {
+  #timeline { --layer-width: 134px; --toolbar-gap: 4px; }
+  #timeline .strip { gap: 3px var(--toolbar-gap); flex-wrap: wrap; }
+  #timeline .frame-edits { flex: auto; }
+  #timeline .frame-edits button { flex: auto; }
+  #timeline .layer-heading { flex-wrap: wrap; align-content: center; justify-content: space-evenly; }
+  #timeline .layer-heading strong { margin: 0; }
+}
+@media (max-width: 580px) {
+  #timeline {
+    grid-template-columns: 122px minmax(0, 1fr);
+    grid-template-rows: auto var(--track-height);
+    --control: 30px;
+    --track-height: 90px;
+    --frame-width: 88px;
+    --perforation: 7px;
+    padding: 3px;
+  }
+  #timeline .strip { grid-row: 1; grid-column: 1/-1; }
+  #timeline .layer-heading, #timeline #layers { grid-row: 2; grid-column: 1; }
+  #timeline .layer-heading { align-self: start; padding: 0; gap: 2px; }
+  #timeline #layers { margin-top: calc(var(--control) + 3px); }
+  #timeline #frames { grid-row: 2; grid-column: 2; }
+}
+@media (max-height: 450px) {
+  #timeline { --track-height: 68px; --frame-width: 68px; --perforation: 6px; }
+}

@@ -1,0 +1,22 @@
+/* Each icon is an independent crop from the design sheet. */
+.art {
+  display: inline-block;
+  vertical-align: middle;
+  background: center / contain no-repeat;
+  pointer-events: none;
+  flex-shrink: 0;
+}
+.art-palette { background-image: url("./icons/palette.png") }
+.art-brush { background-image: url("./icons/brush.png") }
+.art-erase { background-image: url("./icons/erase.png") }
+.art-select { background-image: url("./icons/select.png") }
+.art-pan { background-image: url("./icons/pan.png") }
+.art-save { background-image: url("./icons/save.png") }
+.art-zoom { background-image: url("./icons/zoom.png") }
+.art-undo { background-image: url("./icons/undo.png") }
+.art-redo { background-image: url("./icons/redo.png") }
+.art-layers { background-image: url("./icons/layers.png") }
+.art-play { background-image: url("./icons/play.png") }
+.art-onion { background-image: url("./icons/onion.png") }
+.art-eye { background-image: url("./icons/eye.png") }
+.art-hidden { background-image: url("./icons/hidden.png") }

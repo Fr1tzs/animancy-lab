@@ -1,0 +1,42 @@
+#menus {
+  display: flex;
+  position: relative;
+  z-index: 5;
+  padding: 1px 5px 3px;
+  box-shadow: var(--divider);
+}
+#menus button {
+  box-shadow: none;
+  background: transparent;
+  font-size: 15px;
+  padding: 4px 11px;
+}
+#menus > button::first-letter { text-decoration: underline }
+#menus > button:is(:hover,[aria-expanded=true]) { box-shadow: var(--raised) }
+#menus > button[aria-expanded=true] { box-shadow: var(--sunken) }
+#menus > div {
+  background: var(--face);
+  box-shadow: var(--raised), 3px 3px 0 #0004;
+  position: absolute;
+  top: calc(100% - 3px);
+  min-width: 208px;
+  padding: 4px;
+}
+#menus > div button {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  width: 100%;
+  padding: 8px 14px;
+}
+#menus > div button:enabled:is(:hover,:focus-visible) {
+  background: var(--navy);
+  color: var(--light);
+  outline: none;
+}
+#menus hr { margin: 4px 3px; border: none; height: 2px; box-shadow: var(--divider) }
+#menus kbd { color: inherit; font: inherit; font-size: 13px }
+@media(max-width:550px) {
+  #menus { justify-content: space-between }
+  #menus button { font-size: 13px; padding: 6px 5px }
+}

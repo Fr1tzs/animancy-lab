@@ -1,0 +1,230 @@
+/* The desktop shell. Canvas clipping and cursor geometry stay in canvas.css. */
+.titlebar {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 32px;
+  padding: 0 10px 0 6px;
+  background: linear-gradient(100deg, var(--navy) 28%, #164991);
+  color: white;
+  font-size: 16px;
+}
+.titlebar .art { width: 30px; height: 24px }
+#documentName { overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+#documentName::before { content: "–"; margin-right: 9px }
+#status { margin-left: auto; font-size: 13px; text-align: right }
+.toolbar, .tool-options, .project-actions, #selectionTools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.toolbar {
+  padding: 6px var(--pad) 8px;
+  box-shadow: var(--divider);
+  gap: clamp(8px,1.1vw,18px);
+}
+#colors { flex: 0 1 598px }
+#paletteIcon .art { width: 98%; height: 98%; display: block; margin: auto }
+.tool-options, .project-actions { box-shadow: var(--side); padding-left: clamp(9px,1.2vw,20px) }
+.tool-options {
+  min-width: 0;
+  flex: 1 0 308px;
+  justify-content: space-evenly;
+  gap: clamp(10px,2.1vw,38px);
+}
+.tool-options label {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  row-gap: 5px;
+  max-width: 275px;
+  min-width: 0;
+  font-weight: bold;
+}
+.tool-options output {
+  padding: 4px 6px;
+  min-width: 62px;
+  text-align: center;
+  box-shadow: var(--sunken);
+  background: white;
+  font-weight: normal;
+  font-variant-numeric: tabular-nums;
+}
+.tool-options input[type=range] {
+  appearance: none;
+  min-width: 0;
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 26px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  touch-action: none;
+}
+.tool-options input::-webkit-slider-runnable-track { height: 6px; box-shadow: var(--sunken); background: #878787 }
+.tool-options input::-moz-range-track { height: 6px; box-shadow: var(--sunken); background: #878787 }
+.tool-options input::-webkit-slider-thumb {
+  appearance: none;
+  width: 20px;
+  height: 25px;
+  margin-top: -10px;
+  border: 0;
+  background: var(--face);
+  box-shadow: var(--raised);
+}
+.tool-options input::-moz-range-thumb {
+  width: 20px;
+  height: 25px;
+  border: 0;
+  border-radius: 0;
+  background: var(--face);
+  box-shadow: var(--raised);
+}
+#selectionTools { gap: 4px; min-height: 56px; width: 100%; justify-content: center }
+#selectionTools:not([hidden])~label { display: none }
+#selectionTools button { min-height: 39px; flex: 1; max-width: 124px }
+.project-actions { gap: 4px }
+.project-actions button {
+  height: 60px;
+  min-width: 65px;
+  font-size: 13px;
+  padding: 5px 9px;
+}
+.project-actions .art { display: block; width: 36px; height: 31px; margin: 0 auto 2px }
+#save { margin-left: 6px; font-weight: bold }
+main {
+  --rail: 150px;
+  display: grid;
+  grid-template-columns: var(--rail) minmax(0,1fr);
+  gap: var(--pad);
+  min-height: 0;
+  padding: var(--pad);
+}
+aside {
+  display: flex;
+  container: toolbox / size;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--pad);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+#toolGrid {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  grid-auto-rows: clamp(62px,8.8dvh,85px);
+  gap: 3px;
+}
+#toolGrid button {
+  display: grid;
+  overflow: hidden;
+  gap: 3px;
+  grid-template-rows: minmax(0,1fr) auto;
+  padding: 7px 4px 6px;
+  font-size: 13px;
+}
+#toolGrid .art { width: 100%; height: 100%; justify-self: center }
+#toolGrid :is(.art-brush,.art-erase) { width: 56% }
+#toolGrid .art-brush { transform: rotate(33deg) scale(1.15) }
+#toolGrid .art-erase { transform: rotate(29deg) scale(.92) }
+#toolGrid button[aria-pressed=true] {
+  background: var(--dither),#bfc4d8;
+  box-shadow: var(--sunken);
+  color: var(--navy);
+  font-weight: bold;
+}
+.tool-slot {
+  pointer-events: none;
+  background-color: #bdbdbd;
+  box-shadow: inset 1px 1px var(--shadow), inset -1px -1px #eee;
+}
+.view-tools, .zoom { display: grid; gap: 3px }
+.view-tools { padding-top: var(--pad); border-top: 1px solid var(--shadow); box-shadow: inset 0 1px var(--light) }
+.view-tools button { min-height: 36px; padding: 5px 2px }
+.zoom { grid-template-columns: 35px minmax(0,1fr) 35px }
+.zoom button { font-size: 22px }
+#fit { font-size: 13px; display: flex; align-items: center; justify-content: center; gap: 3px }
+#fit .art { width: 21px; height: 17px }
+.statusbar { display: flex; gap: 4px; padding: 0 5px 5px; min-height: 29px; font-size: 13px }
+.statusbar span {
+  padding: 4px 12px;
+  white-space: nowrap;
+  text-align: center;
+  box-shadow: inset 1px 1px var(--shadow), inset -1px -1px var(--light);
+  min-width: 100px;
+  font-variant-numeric: tabular-nums;
+}
+#hint { text-align: left; min-width: 0; flex: 1; text-overflow: ellipsis; overflow: hidden }
+#coordinates { width: 144px }
+@media(max-height:840px), (max-width:1120px){
+  main { --rail: 132px }
+  #toolGrid { grid-auto-rows: clamp(56px,8.9dvh,74px) }
+  .tool-slot:nth-child(n+9) { display:none }
+  .zoom { grid-template-columns: 31px minmax(0,1fr) 31px }
+  #fit .art { width: 16px }
+  .wide { display:none }
+}
+@media(max-height:710px){
+  #toolGrid .tool-slot:nth-child(n+7) { display: none }
+  .titlebar { height: 26px }
+  .toolbar { padding-block: 3px 5px }
+  .statusbar { display:none }
+}
+@media(max-width:1010px) {
+  .toolbar { gap: 7px }
+  .tool-options { flex: 1; display: grid; grid-template-rows: 1fr 1fr; gap: 4px }
+  .tool-options label { display: grid; grid-template-columns: 55px minmax(45px,1fr) 53px; gap: 5px; font-size: 13px; max-width: none }
+  .tool-options input[type=range] { grid-row: 1; grid-column: 2 }
+  .tool-options output { grid-column: 3; min-width: 0; padding-inline: 2px }
+  #selectionTools { grid-row: 1/3; gap: 2px }
+  #selectionTools button { padding-inline: 6px; font-size: 13px }
+  .project-actions { gap: 2px }
+  .project-actions button { min-width: 50px; height: 52px; padding-inline: 5px; font-size: 12px }
+  .project-actions .art { height: 23px; width: 26px }
+  #save { margin-left: 1px }
+  #colors { flex: 0 0 43% }
+}
+@media(max-width:740px) {
+  .titlebar { font-size: 14px }
+  .titlebar #status { font-size: 11px }
+  .toolbar { flex-wrap: wrap; gap: 5px; padding: 4px 5px 6px }
+  #colors { flex: 1 1 calc(100% - 170px); max-width: none }
+  .tool-options { order:3; flex:1 0 100%; display:flex; box-shadow:none; padding:0; gap:14px }
+  #selectionTools { min-height: 27px }
+  #selectionTools button { min-height: 27px }
+  main { --rail: 65px; --pad: 4px }
+  #toolGrid { grid-template-columns: minmax(0,1fr); grid-auto-rows: 59px }
+  #toolGrid .tool-slot:nth-child(n+7) { display:none }
+  .zoom { grid-template-columns: 1fr 1fr; gap: 1px }
+  #fit { grid-row: 2; grid-column: 1 / 3; min-width: 0 }
+  .view-tools { grid-template-columns: minmax(0,1fr) }
+  #rotate { font-size: 11px }
+  .view-tools button { min-height: 30px; font-size: 12px }
+  #less,#more { font-size: 19px }
+  #coordinates { display: none }
+}
+@container toolbox (height < 385px) or ((width < 100px) and (height < 485px)) {
+  #toolGrid .tool-slot { display: none }
+}
+@media(max-width:505px) {
+  .project-actions { display:none }
+  #colors { flex-basis: 100% }
+  .tool-options { gap:6px }
+  .tool-options label { grid-template-columns: auto 1fr 45px; font-size: 11px; gap: 4px }
+  .statusbar span:not(#hint), #documentName { display:none }
+  #status { overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+}
+@media(max-height:580px){
+  .titlebar,.tool-slot { display:none }
+  .view-tools { margin-top: 0 }
+  #toolGrid { grid-auto-rows: 48px; gap:1px }
+  #toolGrid button { font-size: 11px; padding: 4px }
+}
+/* When height is scarce, the same view commands remain in the View menu. */
+@container toolbox (height < 355px) and (width < 100px) {
+  #toolGrid { grid-auto-rows: 54px }
+}
+@container toolbox (height < 200px) or ((width < 100px) and (height < 330px)) {
+  .view-tools { display: none }
+}

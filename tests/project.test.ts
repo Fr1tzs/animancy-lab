@@ -3,6 +3,20 @@ import {strict as assert} from 'node:assert'
 import {fresh,History,editFrame,editLayer,frameAt,changeCel} from '../src/project.ts'
 import {parseProject} from '../src/storage.ts'
 import {packPixels,unpackPixels,shiftRect,positionPatch} from '../src/selection.ts'
+import {inkToHSV,inkToHex} from '../src/colors.ts'
+
+test('editing a color preserves exact hex values and the hue of neutral colors',()=>{
+  for(const hex of ['#000000','#ffffff','#888888','#121212','#234abc','#fc01d2','#01fa49']){
+    const color=inkToHSV(hex,217)
+    assert.equal(inkToHex(color),hex)
+    if(color.saturation===0)assert.equal(color.hue,217)
+  }
+})
+test('the hue strip matches the primary colors and wraps at 360',()=>{
+  const colors=[0,120,240,360].map(hue=>inkToHex({hue,saturation:1,brightness:1}))
+  assert.deepEqual(colors,['#ff0000','#00ff00','#0000ff','#ff0000'])
+})
+
 const stroke={points:[{x:5,y:6,time:8,pressure:.4,tiltX:0,tiltY:0}],size:5,color:'#333333',opacity:.5,erase:false}
 const ink=()=>changeCel(fresh(),()=>[stroke])
 test('undo and redo include pressure',()=>{

@@ -9,7 +9,21 @@ One TypeScript application owns one editable Project. The editor replaces affect
 - src/export.ts composites the visible frame onto white. src/gif.ts writes per-frame palettes and LZW blocks. src/mp4.ts encodes independent AVC samples and writes frame holds as MP4 sample durations. These paths use the artwork raster and never read the interactive cursor or selection overlay.
 - src/render.ts draws masks for pressure-sensitive strokes, applies erasing inside a layer, composites layers and caches up to five full frames. Caches are disposable. Pressure and tilt are saved. Tilt does not yet change the brush.
 - src/main.ts connects controls and pointer input to those operations. A complete stroke is one undo step. View transforms are inverted before storing samples. Playback follows elapsed time. Screen controls never enter exported artwork.
-- index.html and style.css define the workspace. Keep browser imports and DOM code out of project and storage.
+- index.html defines the workspace regions. Keep DOM code and browser imports out of project and storage.
+
+## Where to change the interface
+
+| Change | Start here |
+| --- | --- |
+| Colors, fonts, raised and pressed borders | `style.css` defines shared CSS variables and base controls. |
+| Workspace layout, button sizes and narrow screens | `ui/workspace.css` arranges the regions. `ui/canvas.css` keeps the drawing surface, cursor and selection aligned. |
+| Tool order, labels, shortcuts and blank spaces | `src/toolbox.ts` builds the grid from one list. Add a tool only after its behavior works. The unused slots are inert elements. |
+| Icon art | Replace a transparent PNG in `ui/icons/`. Register new filenames in `ui/art.css` with an `.art-<id>` class. |
+| Menu entries | `src/menus.ts` connects entries to the existing control IDs and reads their disabled state. Give each action one handler. |
+| Swatches and custom ink | `src/colors.ts` owns the current ink, dialog preview and session history. `ui/colors.css` sizes the palette to its container. Only confirmed ink reaches a new stroke. |
+| Layers and timeline | `src/timeline.ts` keeps thumbnails and controls in sync. `ui/timeline.css` defines frame size, filmstrip and wrapping. Playback only moves the playhead. |
+
+Keep drawing coordinates independent of the chrome. Place borders outside `#desk` so input, cursor and canvas use the same origin. If you add a module, include it in `offline.mjs` and check both builds. A visual change should leave existing projects and exported pixels intact.
 
 ## Future boundary
 

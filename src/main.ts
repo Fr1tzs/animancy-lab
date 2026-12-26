@@ -1,3 +1,8 @@
+import {setupMenus} from './menus.ts'
+import {setupColors} from './colors.ts'
+import {setupToolbox} from './toolbox.ts'
+import type {ToolId} from './toolbox.ts'
+import {setupTimeline} from './timeline.ts'
 import {positionPatch,shiftRect} from './selection.ts'
 import type {Rect,Patch} from './project.ts'
 import {copyRegion,prepareMove,previewMove} from './render.ts'
@@ -10,14 +15,30 @@ import {parseProject} from './storage.ts'
 const el=(id:string)=>document.getElementById(id)!
 const field=(id:string)=>el(id) as HTMLInputElement
 const button=(id:string)=>el(id) as HTMLButtonElement
-const pressed=(b:Element,active:boolean)=>b.setAttribute('aria-pressed',String(active))
 const paper=el('paper') as HTMLCanvasElement,ctx=paper.getContext('2d')!
 const desk=el('desk'),book=new History()
 let saved:Project=book.current.project
-let tool='brush',onion=true,playing=false,space=false
+let tool:ToolId='brush'
+let onion=true,playing=false,space=false
 let zoom=1,angle=0,dx=0,dy=0,scale=1
 let line:Stroke|undefined,pointer=-1,drag=false
 const status=(text:string)=>el('status').textContent=text
+
+const toolbox = setupToolbox(setTool)
+const timeline = setupTimeline({
+  selectFrame: select,
+  selectLayer(index) {
+    stop()
+    book.current = {...book.current, layer:index}
+    refresh()
+  },
+  editLayer(op,index) {
+    commit(editLayer({...book.current,layer:index},op))
+  }
+})
+const colors = setupColors(()=>setTool('brush'))
+setupMenus()
+
 // Keep the cursor outside the artwork and its export buffers.
 const tip=document.createElement('div')
 tip.id='tip'
@@ -39,29 +60,21 @@ function updateTip(){
   tip.classList.toggle('fine',diameter<6)
   tip.hidden=false
 }
-desk.onpointerleave=()=>{hover=undefined;updateTip()}
-function setTool(name:string){
+desk.onpointerleave=()=>{hover=undefined;updateTip();el('coordinates').textContent=''}
+function setTool(name:ToolId){
   if(tool!==name)clearSelection()
   tool=name
-  el('selectionTools').hidden=tool!=='select'
-  for(const id of ['brush','erase','pan','select'])pressed(button(id),tool===id)
+  toolbox.show(name)
   updateTip()
 }
-for(const id of ['brush','erase','pan','select'])el(id).onclick=()=>setTool(id)
-for(const color of ['#302347','#ffffff','#7950df','#428bff','#ff526b','#fa8838','#1eb694','#ffce37']){
-  const swatch=document.createElement('button')
-  swatch.style.background=color
-  swatch.title=color
-  swatch.onclick=()=>{field('color').value=color;setTool('brush');settings()}
-  el('palette').append(swatch)
-}
+
 function settings(){
   updateTip()
   el('px').textContent=field('size').value+' px'
   el('pct').textContent=field('opacity').value+'%'
-  for(const b of el('palette').children)b.classList.toggle('picked',b.getAttribute('title')===field('color').value)
 }
-for(const id of ['size','opacity','color'])el(id).oninput=settings
+for(const id of ['size','opacity'])el(id).oninput=settings
+
 let box:Rect|undefined,clip:Patch|undefined,placed:Patch|undefined
 let gesture:{x:number,y:number,original?:Rect,patch?:Patch}|undefined
 const region=el('region')
@@ -79,7 +92,7 @@ function outline(){
 }
 function clearSelection(){
   box=placed=gesture=undefined
-  el('hint').textContent='Drag around artwork on this layer'
+  toolbox.show(tool)
   outline();updateTip()
 }
 function captureRegion(){
@@ -150,10 +163,10 @@ function endSelection(e:PointerEvent){
   }
 }
 function view(){
-  scale=Math.max(.01,Math.min((desk.clientWidth-44)/1920,(desk.clientHeight-44)/1080))*zoom
+  scale=Math.max(.01,Math.min((desk.clientWidth-26)/1920,(desk.clientHeight-26)/1080))*zoom
   paper.style.transform='translate(-50%,-50%) translate('+dx+'px,'+dy+'px) rotate('+angle+'rad) scale('+scale+')'
   outline()
-  el('fit').textContent=zoom===1?'Fit':Math.round(100*zoom)+'%'
+  el('zoomStatus').textContent='Zoom '+Math.round(100*zoom)+'%'
   updateTip()
 }
 new ResizeObserver(view).observe(desk)
@@ -168,54 +181,15 @@ function paint(){
   ctx.clearRect(0,0,p.width,p.height)
   if(onion&&!playing)ghost(ctx,p,i)
   ctx.drawImage(raster(p,i),0,0)
-  el('position').textContent='Frame '+(i+1)+' / '+p.frames.length
-  field('hold').value=String(p.frames[i].hold)
-  const row=el('frames')
-  for(const [j,b] of Array.from(row.children).entries())pressed(b,j===i)
-  row.children[i]?.scrollIntoView({block:'nearest',inline:'nearest'})
+  timeline.position(book.current,playing)
 }
-const thumbs=new WeakMap<object,HTMLCanvasElement>()
-let lastLayers:Project['layers']|undefined
+
 function refresh(){
   clearSelection()
-  const {project:p,layer,frame}=book.current
-  el('layers').replaceChildren()
-  function layerBtn(text:string,action:()=>void,title:string){
-    const b=document.createElement('button')
-    b.textContent=text;b.title=title;b.onclick=action;el('layers').append(b)
-    return b
-  }
-  layerBtn('+ Layer',()=>commit(editLayer(book.current,'add')),'Add layer').disabled=p.layers.length>=24
-  layerBtn('−',()=>commit(editLayer(book.current,'delete')),'Delete selected layer').disabled=p.layers.length===1
-  el('layers').append(document.createElement('br'))
-  p.layers.forEach((l,j)=>{
-    const b=layerBtn(l.name,()=>{stop();book.current={...book.current,layer:j};refresh()},'Select layer')
-    pressed(b,j===layer)
-    layerBtn(l.visible?'◉':'○',()=>commit(editLayer({...book.current,layer:j},'toggle')),'Toggle visibility')
-    el('layers').append(document.createElement('br'))
-  })
-  el('frames').replaceChildren()
-  p.frames.forEach((f,j)=>{
-    const b=document.createElement('button')
-    const thumb=document.createElement('canvas')
-    thumb.width=160;thumb.height=90
-    const cached=lastLayers===p.layers?thumbs.get(f):undefined
-    thumb.getContext('2d')!.drawImage(cached??raster(p,j),0,0,160,90)
-    thumbs.set(f,thumb)
-    b.append(thumb,String(j+1).padStart(2,'0')+'   ·   ×'+f.hold)
-    b.onclick=()=>select(j)
-    el('frames').append(b)
-  })
-  lastLayers=p.layers
-  pressed(el('onion'),onion)
-  field('fps').value=String(p.fps)
+  timeline.refresh(book.current,onion)
   button('undo').disabled=!book.past.length
   button('redo').disabled=!book.future.length
-  button('left').disabled=frame===0
-  button('right').disabled=frame===p.frames.length-1
-  button('remove').disabled=p.frames.length===1
-  button('blank').disabled=button('copy').disabled=p.frames.length>=1000
-  status(saved===p?'Flipbook · 1920 × 1080':'Unsaved changes')
+  status(saved===book.current.project?'':'Unsaved changes')
   paint()
 }
 function commit(s:State){stop();book.commit(s);refresh()}
@@ -234,11 +208,11 @@ field('hold').onchange=()=>commit(editFrame(book.current,'hold',number('hold')))
 let raf=0
 function stop(){
   if(!playing)return
-  playing=false;cancelAnimationFrame(raf);el('play').textContent='▶ Play';refresh()
+  playing=false;cancelAnimationFrame(raf);refresh()
 }
 el('play').onclick=()=>{
   if(playing)return stop()
-  clearSelection();playing=true;el('play').textContent='Ⅱ Stop'
+  clearSelection();playing=true
   const start=performance.now(),p=book.current.project
   const offset=p.frames.slice(0,book.current.frame).reduce((t,f)=>t+f.hold,0)*1000/p.fps
   paint()
@@ -272,15 +246,18 @@ desk.onpointerdown=e=>{
     if(!p.layers[layer].visible)return status('Show the selected layer to draw')
     if(tool==='select')startSelection(e)
     else{
-    prepare(p,frame,layer,onion)
-    line={points:[],color:field('color').value,size:+field('size').value,opacity:+field('opacity').value/100,erase:tool==='erase'}
-    sample(e);preview(ctx,line)
+      prepare(p,frame,layer,onion)
+      line={points:[],color:colors.value,size:+field('size').value,opacity:+field('opacity').value/100,erase:tool==='erase'}
+      sample(e);preview(ctx,line)
     }
   }
   pointer=e.pointerId;desk.setPointerCapture(pointer)
   hover=e;updateTip()
 }
 desk.onpointermove=e=>{
+  const {x,y}=coords(e)
+  el('coordinates').textContent=x>=0&&x<1920&&y>=0&&y<1080
+    ? Math.floor(x)+', '+Math.floor(y)+' px' : ''
   if(pointer===-1){hover=e;updateTip();return}
   if(pointer!==e.pointerId)return
   hover=e
@@ -308,17 +285,18 @@ document.onkeydown=e=>{
   if(e.ctrlKey||e.metaKey){
     if(e.key.toLowerCase()==='c'&&box){e.preventDefault();copyArt();return}
     if(e.key.toLowerCase()==='v'&&clip){e.preventDefault();pasteArt();return}
-    const id=({s:'save',z:e.shiftKey?'redo':'undo',y:'redo'} as Record<string,string>)[e.key.toLowerCase()]
+    const id=({o:'open',s:'save',z:e.shiftKey?'redo':'undo',y:'redo'} as Record<string,string>)[e.key.toLowerCase()]
     if(id){e.preventDefault();button(id).click()}
     return
   }
-  if(e.code==='Space'){e.preventDefault();space=true;updateTip()}
+  if(e.target instanceof HTMLInputElement&&e.target.type==='range'&&e.key.startsWith('Arrow'))return
+  // Pan over the drawing even if a mouse click left a toolbar button focused.
+  if(e.code==='Space'&&(hover||!(e.target instanceof HTMLButtonElement))){
+    e.preventDefault();space=true;updateTip()
+  }
   if(e.key==='ArrowLeft'||e.key==='ArrowRight')select(book.current.frame+(e.key==='ArrowLeft'?-1:1))
   if(e.key==='Escape')clearSelection()
-  if(e.key.toLowerCase()==='m')setTool('select')
-  if(e.key==='b')setTool('brush')
-  if(e.key==='e')setTool('erase')
-  if(e.key==='h')setTool('pan')
+  if(!e.altKey)toolbox.shortcut(e.key)
 }
 document.onkeyup=e=>{if(e.code==='Space'){space=false;updateTip()}}
 window.onblur=()=>{space=false;hover=undefined;updateTip()}
@@ -380,6 +358,7 @@ field('file').onchange=async()=>{
     const p=parseProject(await file.text())
     if(saved!==book.current.project&&!confirm('Replace unsaved work? Cancel to save a copy first.'))return
     stop();book.current={project:p,frame:0,layer:0}
+    el('documentName').textContent=file.name
     book.past=[];book.future=[];saved=p;button('fit').click();refresh()
   }catch{status('Cannot open this file · check format and version')}
 }
