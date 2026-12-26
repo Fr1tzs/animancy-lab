@@ -1,0 +1,215 @@
+# Animancy Lab UI glossary
+
+Use the **preferred name** in design notes, bug reports and development requests. Add the region if the name could be ambiguous. The last column is for finding the matching code. Labels omit trailing punctuation and may shorten on smaller screens.
+
+> “In the **color toolbar**, enlarge the **active color swatch**. Keep the **palette icon button** and the **Edit colors text button** the same size.”
+
+[Menus](#title-bar-and-menus) · [Colors](#color-toolbar) · [Color picker](#color-picker-dialog) · [Tool options](#tool-options-and-project-actions) · [Toolbox](#left-toolbox) · [Canvas](#canvas-and-status-bar) · [Timeline](#animation-timeline) · [Onion skin](#onion-skin) · [Pen](#pen-and-touch-dialog) · [Files](#saving-and-recovery)
+
+## Naming basics
+
+| Term | How we use it |
+| --- | --- |
+| Component | Any identifiable piece of the interface, from one swatch to the timeline. |
+| Control | An interactive component. A readout displays information. |
+| Icon / button | The icon is the illustration. The button includes its label, border and whole clickable or tappable area, called the hit target. |
+| Toolbar / panel | A toolbar groups related controls. A panel is a region devoted to a task, such as managing layers. |
+| Menu / command | A menu lists actions. A command is one action. Use **File → Save project** for a menu path and **Save project button** for the toolbar control. |
+| Context menu / dialog | A context menu offers choices beside the active tool. A dialog opens a separate task window over the editor. |
+| Toggle / checkbox / dropdown | A toggle changes an on/off state. A checkbox shows a check mark. A dropdown chooses one item from a list. |
+| Slider / track / thumb | A slider adjusts a value. The track is its path and the thumb is the part you drag. A meter displays a measurement. |
+| Tooltip / hint | A tooltip appears on hover. A hint explains an action within the interface. |
+| Divider / placeholder | A divider separates groups. A placeholder reserves space for a future control. |
+| Selected / focused / disabled | Selected means active or chosen. Focused means ready for keyboard input. Disabled means currently unavailable. |
+
+## Title bar and menus
+
+Start in [index.html](index.html) and [menus.ts](src/menus.ts). The menu bar opens a list below each menu button. A shortcut label shows the keyboard equivalent and a separator divides groups.
+
+| Preferred name | What to look for | Code locator |
+| --- | --- | --- |
+| Title bar | Blue strip across the top | `.titlebar` |
+| App icon and app title | Decorative palette and “Animancy Lab” | `.titlebar .art-palette`, `.titlebar strong` |
+| Project name | Untitled or the loaded file name | `#documentName` |
+| Project status message | Unsaved changes, save feedback or errors | `#status` |
+| Menu bar | File, Edit, View, Animation and Colors | `#menus` |
+| File menu | Open project, Save project, Recover project, Export current frame as PNG | `#commands-File` |
+| Edit menu | Undo, Redo, Copy selection, Paste, Deselect | `#commands-Edit` |
+| View menu | Pen and touch, Zoom in, Zoom out, Reset view, Rotate view 15° | `#commands-View` |
+| Rotate view command | Turn the view by 15° without changing the drawing | `#rotate` |
+| Animation menu | Play / Stop, Toggle onion skin, Add frame, Duplicate frame, Delete frame, Add layer, Delete selected layer | `#commands-Animation` |
+| Colors menu | Edit colors | `#commands-Colors` |
+| Menu command, shortcut label and separator | Action row, key combination and dividing line | `#menus div button`, `kbd`, `hr` |
+
+The **main toolbar** (`.toolbar`) sits below the menu bar. It contains the color toolbar, tool options and project actions.
+
+## Color toolbar
+
+See [colors.ts](src/colors.ts) and [colors.css](ui/colors.css).
+
+| Preferred name | What to look for | Code locator |
+| --- | --- | --- |
+| Color toolbar | Entire group at the left of the main toolbar | `#colors` |
+| Palette icon button | Clickable painter’s palette that opens Edit colors | `#paletteIcon` |
+| Active color swatch | Large square showing the current brush color. Opens Edit colors. | `#palette .ink-current` |
+| Color palette | Grid of 24 preset colors | `.ink-grid` |
+| Preset swatch | One color button in the grid. Choosing it activates Brush. | `.ink-grid .ink-swatch` |
+| Selected preset swatch | Marked preset matching the active color. A custom color may have no match. | `.ink-grid [aria-pressed=true]` |
+| Edit colors text button | Labeled button beside the grid. Hidden when space is tight. | `.ink-edit` |
+
+## Color picker dialog
+
+**Edit colors** is the title (`#inkTitle`) of the color picker dialog (`#colorDialog`). The palette icon button, active color swatch, Edit colors text button and Colors menu command all open this same dialog.
+
+| Preferred name | What to look for | Code locator |
+| --- | --- | --- |
+| Color field and selection marker | Square for saturation and brightness and the marker showing the chosen point | `.ink-plane`, `.ink-plane i` |
+| Hue slider | Rainbow strip and draggable thumb | `.ink-hue input` |
+| Hue, saturation and brightness fields | Three number inputs, in degrees and percentages | `.ink-values input` |
+| Hex field | Six-digit color code | `.ink-hex` |
+| Current color preview | Color in use before editing | `.ink-old` |
+| New color preview | Proposed color awaiting confirmation | `.ink-new` |
+| Recent colors row and recent swatches | Up to ten colors from this session, visible once available | `.ink-recent`, `.ink-recent .ink-swatch` |
+| OK button / Cancel button | Apply the proposed color or discard the dialog edits | `.ink-actions button` |
+
+## Tool options and project actions
+
+See [main.ts](src/main.ts) and [workspace.css](ui/workspace.css). The **tool options** area (`.tool-options`) changes with the selected tool.
+
+| Preferred name | What to look for | Code locator |
+| --- | --- | --- |
+| Size slider and size readout | Brush or pixel eraser diameter in pixels | `#size`, `#px` |
+| Opacity slider and opacity readout | Strength of the brush or pixel eraser in percent | `#opacity`, `#pct` |
+| Selection toolbar | Contextual group shown with Select | `#selectionTools` |
+| Copy selection button | Copy the selected artwork on the active layer | `#copyArt` |
+| Paste button | Place copied artwork on the active layer | `#pasteArt` |
+| Deselect button | Clear the selection while keeping the artwork | `#clearBox` |
+| Object eraser hint | Instructions replacing the size and opacity sliders | `#objectHint` |
+| Project actions | Button group at the right of the main toolbar | `.project-actions` |
+| Undo button / Redo button | Reverse or reapply an edit | `#undo`, `#redo` |
+| Save project button | Save project or Save, depending on available space | `#save` |
+
+## Left toolbox
+
+See [toolbox.ts](src/toolbox.ts). The **left toolbox** (`aside`) contains the single-column **tool grid** (`#toolGrid`) and the **view controls** (`.view-tools`).
+
+| Preferred name | What to look for | Code locator |
+| --- | --- | --- |
+| Brush tool | Draw a stroke in the active color | `#brush` |
+| Eraser tool | Select Eraser and open its mode choices | `#erase` |
+| Eraser context menu | Choices beside Eraser, also available by right-click | `#erasers` |
+| Pixel eraser mode | Erase parts of artwork, including pasted pixels | `#pixels` |
+| Object eraser mode | Remove whole brush strokes on the active layer. One sweep is one undo. | `#objects` |
+| Select tool | Create or move a rectangular selection | `#select` |
+| Pan tool | Drag the view without moving the artwork | `#pan` |
+| Empty tool slot | Inactive placeholder below working tools | `.tool-slot` |
+| Zoom out button / Zoom in button | Minus and plus in the view controls | `#less`, `#more` |
+| Fit button | Reset zoom, pan and rotation. Same action as View → Reset view. | `#fit` |
+
+## Canvas and status bar
+
+See [canvas.css](ui/canvas.css) and [main.ts](src/main.ts).
+
+| Preferred name | What to look for | Code locator |
+| --- | --- | --- |
+| Workspace frame | Recessed border around the drawing area | `.workspace` |
+| Viewport | Visible window onto the artwork, including the gray surround | `#desk` |
+| Canvas | White drawing surface. Its edges define the exported frame. | `#paper` |
+| Brush cursor / eraser cursor | Size ring or fine-tip crosshairs for Brush and Pixel eraser | `#tip`, `#tip.fine` |
+| Tool cursor | Crosshair for selecting or object erasing, move cursor over a selection, grab cursor for panning | `#paper` cursor |
+| Selection marquee | Outline around the selected rectangle | `#region` |
+| Move preview | Temporary artwork position while dragging the selection | `previewMove` in [render.ts](src/render.ts) |
+| Status bar | Bottom strip. Some readouts or the entire strip hide on small screens. | `.statusbar` |
+| Tool hint | Current tool instructions or contextual feedback | `#hint` |
+| Pointer coordinates | Current canvas position in pixels | `#coordinates` |
+| Canvas dimensions | 1920 × 1080 px | `.statusbar` size text |
+| Zoom readout | Current zoom percentage | `#zoomStatus` |
+
+Use **stroke** for one continuous mark and **selection** for a rectangular area. A long press with finger drawing enabled can sample color with Brush. Call this the **color sampling gesture**.
+
+## Animation timeline
+
+See [timeline.ts](src/timeline.ts) and [timeline.css](ui/timeline.css). The **animation timeline** (`#timeline`) includes the layers panel, timeline toolbar and filmstrip.
+
+A **frame** is one timeline entry. A **layer** is a drawing level shared across frames. A **cel** is the artwork on one layer in one frame. A **tick** is one playback time step. At 12 FPS, a hold of 3 displays a frame for a quarter second.
+
+| Preferred name | What to look for | Code locator |
+| --- | --- | --- |
+| Layers panel | Layers heading, controls and scrollable layer list | `.layer-heading`, `#layers` |
+| Add layer button / Delete layer button | Plus and minus beside Layers. Deleting affects every frame. | `#addLayer`, `#removeLayer` |
+| Layer row and layer name button | One row per layer. Select its name to make it active. | `#layers > div`, first button |
+| Layer visibility toggle | Eye icon on a layer row | `#layers` last button per row |
+| Timeline toolbar | Control strip above the drawings | `.strip` |
+| Playback controls | Play and Onion skin group | `.transport` |
+| Play / Stop button | One control that changes label during playback | `#play` |
+| Timing controls | FPS and Hold fields together | `.timing` |
+| FPS field | Playback rate, 1–60 ticks per second | `#fps` |
+| Hold field | Duration of the selected frame, 1–120 ticks | `#hold` |
+| Frame counter | Current frame number and total frame count | `#position` |
+| Frame order controls | Move frame left and Move frame right buttons reorder the current frame | `.frame-order`, `#left`, `#right` |
+| Frame editing controls | Duplicate, Delete and + Frame buttons together | `.frame-edits` |
+| Duplicate frame button | Copy the whole frame, including all layers | `#copy` |
+| Delete frame button | Remove the current timeline entry | `#remove` |
+| Add frame button | + Frame inserts a blank drawing | `#blank` |
+| Filmstrip | Horizontally scrollable row of frame buttons | `.filmstrip`, `#frames` |
+| Frame button | Click or tap to select a frame. Hold and slide to scrub. | `#frames button` |
+| Frame thumbnail | Small artwork preview inside a frame button | `#frames canvas` |
+| Frame caption | Frame number and hold multiplier | `.frame-info` |
+| Current frame highlight | Selected frame button. This highlight acts as the playhead during playback. | `#frames [aria-pressed=true]` |
+
+## Onion skin
+
+See [handles.ts](src/handles.ts) and [onion.ts](src/onion.ts). The range counts neighboring drawings, regardless of hold duration.
+
+| Preferred name | What to look for | Code locator |
+| --- | --- | --- |
+| Onion skin toggle | Show or hide drawing guides | `#onion` |
+| Onion skin rail | Area above the filmstrip that holds the range controls | `.onion-rail` |
+| Previous drawings handle | Purple draggable control and count for earlier drawings | `.onion-handle.before` |
+| Next drawings handle | Coral draggable control and count for later drawings | `.onion-handle.after` |
+| Onion skin range markers | Colored markings on included frame buttons | `[data-ghost]` |
+| Onion skin guides | Faint earlier and later drawings on the canvas, hidden in playback and exports | `ghost` in [render.ts](src/render.ts) |
+
+## Pen and touch dialog
+
+Open **View → Pen and touch** (`#penOptions`). See [pen.ts](src/pen.ts) and [input.ts](src/input.ts).
+
+| Preferred name | What to look for | Code locator |
+| --- | --- | --- |
+| Pen and touch dialog | Settings window and title | `#penSettings`, `#penTitle` |
+| Pen-only checkbox | Draw with pen only. One finger pans. | `#penOnly` |
+| Pressure Sensitivity slider | Firm to Light. Adjusts how easily a pen reaches full width. | `#sensitivity` |
+| Sensitivity readout | Slider setting from 0 to 100 | `#sensitivityValue` |
+| Stroke stabilization dropdown | Off, Light, Normal or Strong | `#steady` |
+| Pressure test pad | White area for a test stroke | `#penSample` |
+| Pressure report | Input source, measured range and adjusted peak response | `#pressureReport` |
+| Pressure meter | Bar showing the adjusted response | `#testPressure` |
+| Gesture help | Text explaining pan, pinch, rotate, two-finger undo, three-finger redo and color sampling | `#penSettings form` |
+| Done button | Close the dialog after adjusting preferences | `#penSettings button` |
+
+## Saving and recovery
+
+See [main.ts](src/main.ts) and [recovery.ts](src/recovery.ts). Use **save** for an editable file, **export** for a flattened image or animation and **recovery** for browser-local copies.
+
+| Preferred name | What to look for | Code locator |
+| --- | --- | --- |
+| Open project command and file picker | File → Open project opens the device’s file chooser | `#open`, `#file` |
+| Save project dialog | Format choices and title | `#saveMenu`, `#saveTitle` |
+| Project summary | Dimensions, FPS and duration | `#summary` |
+| Editable project button | Download a .animancy file with the timeline and layers | `#projectFile` |
+| MP4 video button / Looping GIF button | Export the animation in the selected format | `#videoFile`, `#gifFile` |
+| Export status message | Format guidance, rendering progress or error | `#exportInfo` |
+| Cancel button | Close the save dialog or stop an active export | `#cancelSave` |
+| Export current frame as PNG command | File menu action for a single image | `#png` |
+| Recover project command | File → Recover project | `#recover` |
+| Recovery dialog | Recover project window and title | `#recovery`, `#recoveryTitle` |
+| Recovery list and empty state | Available local revisions or a message when none exist | `#draftList` |
+| Recovery revision button | Latest or Previous, with name, timestamp and drawing count | `#draftList` revision buttons |
+| Remove recovery copies button | Remove these recovery copies, with confirmation | `#draftList` removal button |
+| Continue without restoring button | Close the recovery dialog | `#recovery form button` |
+| Recovery warning banner | Storage failure warning prompting an editable download | `#storageWarning` |
+| Confirmation prompt / error alert | Browser messages for replacing work, deleting recovery copies, leaving with unsaved changes or failing to restore | `confirm`, `beforeunload`, `alert` |
+
+## Keeping names consistent
+
+Use the same name across desktop and tablet layouts, even when a label is shortened or hidden. If a control changes, update its row and any affected menu paths. Add a row for each new component, including those visible only in specific modes. Keep proposed tools in design notes until they ship.

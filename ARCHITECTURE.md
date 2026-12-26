@@ -28,6 +28,8 @@ Onion skin uses this approach. The existing toggle reveals handles on the timeli
 
 ## Where to change the interface
 
+The [UI terminology glossary](UI-GLOSSARY.md) maps the names used in design discussions to visible labels, selectors and source files. Keep it current when changing the interface.
+
 | Change | Start here |
 | --- | --- |
 | Colors, fonts, raised and pressed borders | `style.css` defines shared CSS variables and base controls. |
