@@ -85,17 +85,12 @@
     <h2 id="penTitle">Pen and touch</h2>
     <form method="dialog">
       <label><input type="checkbox" id="penOnly"> Draw with pen only. One finger pans.</label>
-      <label>Pressure response
-        <select id="pressureCurve">
-          <option value="0.6">Light touch</option>
-          <option value="1" selected>Normal</option>
-          <option value="1.6">Firm touch</option>
-        </select>
-      </label>
-      <div class="pressure-limit">
-        <label for="fullWidth">Full width at <output id="limitValue" for="fullWidth">100%</output></label>
-        <input id="fullWidth" type="range" min="20" max="100" step="1" value="100" aria-describedby="limitHelp">
-        <div id="limitHelp">Lower this value for a lighter touch.</div>
+      <div class="sensitivity">
+        <div><label for="sensitivity">Pressure Sensitivity</label>
+          <output id="sensitivityValue" for="sensitivity">50</output>
+        </div>
+        <input id="sensitivity" type="range" min="0" max="100" step="1" value="50">
+        <div aria-hidden="true"><span>Firm</span><span>Light</span></div>
       </div>
       <label>Stroke stabilization
         <select id="steady">

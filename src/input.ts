@@ -13,6 +13,35 @@ type InputActions={
   penOnly:()=>boolean
 }
 
+// Midpoint preserves linear pen behavior. Above it, a lighter touch both
+// thickens fine marks and reaches the selected brush size earlier.
+export function sensitivityProfile(level:number){
+  const offset=(level-50)/50
+  return {exponent:1-offset*(offset<0 ? .6 : .4),fullWidth:1-.8*Math.max(0,offset)}
+}
+
+// Old preferences had two independent controls. Match their response across
+// the stroke range once at startup, without changing saved artwork.
+export function sensitivityLevel(saved?:{sensitivity?:number,curve?:string,limit?:number}){
+  const value=saved?.sensitivity
+  if(value!==undefined&&Number.isInteger(value)&&value>=0&&value<=100)return value
+  const exponent=saved?.curve==='0.6' ? .6 : saved?.curve==='1.6'?1.6:1
+  const limit=saved?.limit
+  const full=limit&&Number.isInteger(limit)&&limit>=20&&limit<=100?limit/100:1
+  if(full===1&&exponent===1)return 50
+  let best=50,error=Infinity
+  for(let i=0;i<=100;i++){
+    const profile=sensitivityProfile(i)
+    let score=0
+    for(let j=1;j<=20;j++){
+      const old=penPressure('pen',j/20,exponent,full)
+      score+=(old-penPressure('pen',j/20,profile.exponent,profile.fullWidth))**2
+    }
+    if(score<error){error=score;best=i}
+  }
+  return best
+}
+
 export function penPressure(type:string,pressure:number,exponent:number,fullWidth=1){
   if(type!=='pen')return 1
   // Normalize before shaping so every curve reaches full width at the chosen force.

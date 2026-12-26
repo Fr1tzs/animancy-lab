@@ -80,9 +80,10 @@ dialog h2 { background: var(--navy); color: white; font-size: 16px; padding: 5px
 #penSettings :is(label,button,select) { min-height:40px; font:inherit }
 #penSettings label { display:flex; gap:8px; align-items:center }
 #penSettings input[type=checkbox] { width:22px; height:22px }
-#penSettings .pressure-limit label { min-height:22px; justify-content:space-between; font-weight:bold }
-#penSettings #fullWidth { display:block; width:100%; margin:0; height:44px; touch-action:none }
-#limitValue { font-variant-numeric:tabular-nums; color:var(--navy) }
+#penSettings .sensitivity div { display:flex; justify-content:space-between }
+#penSettings .sensitivity label { min-height:22px; font-weight:bold }
+#penSettings #sensitivity { display:block; width:100%; margin:0; height:44px; touch-action:none }
+#sensitivityValue { font-variant-numeric:tabular-nums; color:var(--navy) }
 @media(max-height:700px){
   #penSettings form { gap:7px; padding:9px }
 }

@@ -4,7 +4,7 @@ See [GitHub Pages setup](PAGES.md) for automatic tests and deployment. Open the 
 
 ## Tablet controls and recovery
 
-- Draw with a pen or one finger. Under View → Pen and touch, use the pressure meter to choose a curve. Pen-only mode turns a single finger into a pan tool. Mouse input stays available. Palm filtering is approximate, so enable pen-only mode if you see stray marks.
+- Draw with a pen or one finger. Under View → Pen and touch, adjust Pressure Sensitivity using the test pad. Pen-only mode turns a single finger into a pan tool. Mouse input stays available. Palm filtering is approximate, so enable pen-only mode if you see stray marks.
 - Move two fingers together to pan, pinch to zoom or twist to rotate. Tap with two fingers to undo or three to redo. Fit resets the view. System gestures may intercept taps, so the toolbar buttons remain available.
 - With finger drawing enabled and Brush selected, hold on ink for about half a second to sample its color. Swipe the timeline to scroll or hold a thumbnail briefly and slide across drawings to scrub.
 - File → Recover project shows up to two revisions per editing session in this browser. A prompt offers recovery when the newest draft has unsaved changes. Remove old copies there after saving a separate file.
@@ -64,7 +64,7 @@ Run the optional `node scripts/tablet-check.cjs` with Chrome and Playwright avai
 
 ## Checking pen and eraser changes
 
-In View → Pen and touch, draw from light to firm in the test pad. The last pressure range remains visible. Set **Full width at** to the highest pressure you comfortably reach. For example, 65% gives full brush and pixel eraser width at 65% pressure. Drag the slider to preview the peak response. Set it to 100% to restore the original behavior. This preference stays in your browser. A fixed reading means the app detected no variation during that stroke. Record the displayed source and range when reporting a problem. Try Off, Light, Normal and Strong stabilization on a slow diagonal. Normal is the default. Changes affect future strokes.
+In View → Pen and touch, draw from light to firm in the test pad. The last pressure range remains visible. Move **Pressure Sensitivity** toward Light to reach full width with less pressure, or toward Firm for more control over thin lines. The middle setting (50) is linear. Try 75 for a lighter touch. The meter previews the adjusted response while the raw pressure range stays visible. This preference stays in your browser. A fixed reading means the app detected no variation during that stroke. Record the displayed source and range when reporting a problem. Try Off, Light, Normal and Strong stabilization on a slow diagonal. Normal is the default. Changes affect future strokes.
 
 Tap or right-click Eraser for Pixel eraser or Object eraser. The latter removes entire brush strokes on the selected layer. At a crossing, tap to remove the top stroke. One drag is one undo. Use Pixel eraser on moved or pasted pixels.
 

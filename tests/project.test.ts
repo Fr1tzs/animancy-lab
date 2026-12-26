@@ -214,3 +214,27 @@ test('full width threshold scales pen input before the curve and caps the respon
     assert.equal(penPressure('touch',.1,exponent,.65),1)
   }
 })
+
+import {sensitivityLevel,sensitivityProfile} from '../src/input.ts'
+test('sensitivity progresses from firm to light without reversing or losing the linear midpoint',()=>{
+  assert.deepEqual(sensitivityProfile(50),{exponent:1,fullWidth:1})
+  for(const force of [0,.1,.25,.5,.65,.9,1]){
+    let previous=0
+    for(let i=0;i<=100;i++){
+      const {exponent,fullWidth}=sensitivityProfile(i)
+      const response=penPressure('pen',force,exponent,fullWidth)
+      assert(response>=previous&&response<=1)
+      if(i===75&&force>=.6)assert.equal(response,1)
+      previous=response
+    }
+  }
+})
+test('sensitivity restores saved endpoints and approximates the previous two controls',()=>{
+  assert.equal(sensitivityLevel(),50)
+  assert.equal(sensitivityLevel({sensitivity:0}),0)
+  assert.equal(sensitivityLevel({sensitivity:100}),100)
+  assert.equal(sensitivityLevel({sensitivity:101}),50)
+  assert.equal(sensitivityLevel({curve:'1.6',limit:100}),0)
+  assert(sensitivityLevel({curve:'1',limit:65})>50)
+  assert.equal(sensitivityLevel({curve:'0.6',limit:20}),100)
+})
