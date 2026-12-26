@@ -15,7 +15,7 @@ See [GitHub Pages setup](PAGES.md) for automatic tests and deployment. Open the 
 
 ## Develop
 
-Use Node 24. With npm and registry access, run npm install once, review and commit the generated lockfile, then use npm ci on subsequent clean checkouts. Run npm run dev to start Vite. Run npm run check for strict TypeScript checks, Vitest and a Vite production build in dist. No external packages are loaded by the running editor.
+Use Node 24 and run `npm ci` to install the exact versions in package-lock.json. Run `npm run dev` to start Vite. Run `npm run check` for strict TypeScript checks, Vitest and a Vite production build in dist. No external packages are loaded by the running editor.
 
 For an offline build, run node offline.mjs from the repository root. It produces Animancy.html next to this file. The small packer is limited to the four listed modules with single-line imports and named declarations. Update its list when adding modules. Run node test-local.mjs to run the same test cases using Node's runner. This fallback does not type-check or validate Vite.
 

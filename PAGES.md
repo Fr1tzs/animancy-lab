@@ -16,7 +16,7 @@ You only need a GitHub account and a browser to get started. GitHub runs the bui
 
 Change one feature on a new branch. Open a pull request into main. Review the results before merging. Pull requests run checks only. A push or merge to main triggers checks and deployment. To repeat a deployment, go to Actions → Animancy Lab Pages → Run workflow and choose main. Keep artwork, keys and personal files out of the repository.
 
-For consistent dependency versions, run npm install with Node 24 in a local clone when available. Review and commit package-lock.json. Until then, the workflow uses npm install. With a committed lockfile it switches to npm ci and will stop on dependency mismatches.
+The workflow uses `npm ci` with Node 24. A missing or mismatched lockfile stops deployment. For intentional dependency changes, run `npm install` with Node 24, review the package.json and package-lock.json changes together, then run `npm ci` and `npm run check` before committing.
 
 ## If something goes wrong
 

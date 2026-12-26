@@ -28,13 +28,7 @@ jobs:
           node-version: 24
           package-manager-cache: false
       - name: Install development tools
-        run: |
-          if [ -f package-lock.json ]; then
-            npm ci
-          else
-            echo "::warning::No lockfile yet. Commit package-lock.json to make installs reproducible."
-            npm install --no-audit --no-fund
-          fi
+        run: npm ci
       - name: Check types, run unit tests and build the site
         run: npm run check
       - name: Check the published asset paths
