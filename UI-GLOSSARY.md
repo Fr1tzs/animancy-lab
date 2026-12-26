@@ -102,6 +102,8 @@ See [main.ts](src/main.ts) and [workspace.css](ui/workspace.css). The **tool opt
 
 ## Left toolbox
 
+The **toolbox grip** (`.tool-dock .panel-grip`) is the ridged tab on the right edge. Drag left to collapse or right to restore. Both grips remain visible on narrow screens and support tapping, clicking, Enter and Space.
+
 See [toolbox.ts](src/toolbox.ts). The **left toolbox** (`aside`) contains the single-column **tool grid** (`#toolGrid`) and the **view controls** (`.view-tools`).
 
 | Preferred name | What to look for | Code locator |
@@ -137,6 +139,8 @@ See [canvas.css](ui/canvas.css) and [main.ts](src/main.ts).
 Use **stroke** for one continuous mark and **selection** for the area enclosed by a rectangle, lasso or combined outline. A long press with finger drawing enabled can sample color with Brush. Call this the **color sampling gesture**.
 
 ## Animation timeline
+
+The **timeline grip** (`.time-dock .panel-grip`) is centered above the timeline. Drag down to collapse the timeline and layers together or up to restore them. The arrow on each grip points toward the next action.
 
 See [timeline.ts](src/timeline.ts) and [timeline.css](ui/timeline.css). The **animation timeline** (`#timeline`) includes the layers panel, timeline toolbar and filmstrip.
 

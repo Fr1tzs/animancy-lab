@@ -1,6 +1,7 @@
 /* Skin tokens are shared across controls, dialogs and layout modules. */
 @import "./ui/art.css";
 @import "./ui/workspace.css";
+@import "./ui/panels.css";
 @import "./ui/canvas.css";
 @import "./ui/colors.css";
 @import "./ui/timeline.css";

@@ -15,6 +15,8 @@ Use the [UI terminology glossary](UI-GLOSSARY.md) to name controls in mock-ups, 
 
 ## Controls
 
+- Drag the ridged grip beside the toolbox left or the grip above the timeline down to collapse that panel. Drag back or tap the grip to restore it. A tap also collapses an open panel. Keyboard users can Tab to either grip and press Enter or Space. Each panel remembers its state in this browser.
+
 - Pick any of the 24 swatches to start brushing or keep filling when Bucket is active. Click the palette or current color for Edit colors. Use the rainbow strip for hue, then drag across the square to change saturation and brightness. You can also type values or a six-digit hex code. Compare Current and New, then choose OK to apply. Cancel leaves the brush unchanged. The last ten distinct colors are available during this session.
 - The white page is the exported frame. The gray surround is for viewing and panning. Blank toolbox slots reserve space for future tools.
 
@@ -70,7 +72,7 @@ Run `node offline.mjs` then `node scripts/benchmark.mjs` and open benchmark.html
 | 1440 × 900 | 101 → 8 ms | 12.79 → 0.83 ms | 120 → 13 |
 | 1133 × 744 touch emulation | 72 → 8 ms | 17.60 → 0.93 ms | 120 → 11 |
 
-After `node offline.mjs`, run `node scripts/bucket-check.cjs` for fills and layer isolation. Run `node scripts/lasso-check.cjs` to check both selection modes, persistence, moves and cross-frame paste. Run `node scripts/selection-check.cjs` for repeated moves, editable strokes, partial cuts, selection masks and transforms. Run `node scripts/platform-check.cjs` with Chrome and Playwright to check editable project downloads and reopening, previous-revision recovery, PNG, GIF and MP4. The check uses a temporary browser profile and requires an AVC encoder.
+After `node offline.mjs`, run `node scripts/bucket-check.cjs` for fills and layer isolation. Run `node scripts/lasso-check.cjs` to check both selection modes, persistence, moves and cross-frame paste. Run `node scripts/panels-check.cjs` for panel dragging, cancellation, touch, keyboard, rotation and persistence. Run `node scripts/selection-check.cjs` for repeated moves, editable strokes, partial cuts, selection masks and transforms. Run `node scripts/platform-check.cjs` with Chrome and Playwright to check editable project downloads and reopening, previous-revision recovery, PNG, GIF and MP4. The check uses a temporary browser profile and requires an AVC encoder.
 
 Run the optional `node scripts/tablet-check.cjs` with Chrome and Playwright available to Node after building Animancy.html. It checks mini, 11-inch and 13-inch layouts in both orientations and shorter landscape windows. Test physical Safari separately on each size. Rotate while a drawing is open, test pressure with a compatible Pencil, rest a palm while drawing, scrub, play a detailed loop, background the app, recover and reopen a downloaded file. Record the device, OS, drawing complexity, display cadence and any missed strokes before claiming hardware performance.
 

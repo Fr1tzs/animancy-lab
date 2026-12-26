@@ -1,3 +1,4 @@
+import {setupPanels} from './panels.ts'
 import {initialPose,dragPose,poseMatrix,warp,type Pose} from './transform.ts'
 import {lift,translateLift,clipped,type Lift} from './lift.ts'
 import {combineArea,maskBytes,strips,type Area} from './mask.ts'
@@ -599,6 +600,7 @@ const interacting=setupInput(desk,{
     status('Picked '+colors.value)
   }
 })
+setupPanels(platform.preferences,interacting)
 document.addEventListener('click',e=>{if(interacting())e.stopPropagation()},true)
 document.onkeydown=e=>{
   if(interacting()||document.querySelector('dialog[open]')||(e.target instanceof HTMLInputElement&&e.target.type==='number'))return

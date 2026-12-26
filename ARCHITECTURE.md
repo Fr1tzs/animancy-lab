@@ -18,6 +18,8 @@ One TypeScript application owns one editable Project. The editor replaces affect
 
 ## Platform boundary
 
+Panel layout is a browser preference, independent of project files and undo. `src/panels.ts` captures the grip pointer and previews only the visible width or height. `ui/panels.css` keeps controls at their natural size inside a clipped window. ResizeObserver updates the canvas view without touching the artwork.
+
 The editor selects its Platform implementation in the import at the top of src/main.ts. src/platform.ts contains types only. src/browser.ts supplies preferences, recovery storage, file selection, downloads and image or animation encoding. The browser implementation delegates to the existing canvas and codec modules. The shared archive code uses Blob for bytes and never opens files.
 
 For a future Tauri build, select an implementation at that same import. Reuse the webview services that work and replace only the operations that need native access. Keep paths and permissions inside the adapter. Preserve the existing preference keys and database schema for web upgrades. A separate installation has its own storage, so transfer work using editable project files.

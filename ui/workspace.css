@@ -96,7 +96,7 @@
 main {
   --rail: 78px;
   display: grid;
-  grid-template-columns: var(--rail) minmax(0,1fr);
+  grid-template-columns: auto minmax(0,1fr);
   gap: var(--pad);
   min-height: 0;
   padding: var(--pad);

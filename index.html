@@ -70,18 +70,23 @@
 
   <main>
     <div id="storageWarning" role="alert" hidden></div>
-    <aside aria-label="Toolbox">
-      <div id="toolGrid" role="group" aria-label="Tools"></div>
-      <div class="view-tools" role="group" aria-label="View">
-        <div class="zoom">
-          <button id="less" title="Zoom out" aria-label="Zoom out">−</button>
-          <button id="more" title="Zoom in" aria-label="Zoom in">+</button>
-          <button id="fit" title="Reset zoom, pan and rotation" aria-label="Reset view">
-            <span class="art art-zoom"></span>Fit
-          </button>
-        </div>
+    <div class="tool-dock">
+      <div class="panel-window">
+        <aside id="toolbox" aria-label="Toolbox">
+          <div id="toolGrid" role="group" aria-label="Tools"></div>
+          <div class="view-tools" role="group" aria-label="View">
+            <div class="zoom">
+              <button id="less" title="Zoom out" aria-label="Zoom out">−</button>
+              <button id="more" title="Zoom in" aria-label="Zoom in">+</button>
+              <button id="fit" title="Reset zoom, pan and rotation" aria-label="Reset view">
+                <span class="art art-zoom"></span>Fit
+              </button>
+            </div>
+          </div>
+        </aside>
       </div>
-    </aside>
+      <button class="panel-grip" aria-controls="toolbox" aria-expanded="true" aria-label="Collapse toolbox"></button>
+    </div>
     <div class="workspace">
       <div id="desk">
         <div id="region" hidden>
@@ -95,7 +100,12 @@
     </div>
   </main>
 
-  <footer id="timeline" aria-label="Animation timeline"></footer>
+  <div class="time-dock">
+    <button class="panel-grip" aria-controls="timeline" aria-expanded="true" aria-label="Collapse timeline"></button>
+    <div class="panel-window">
+      <footer id="timeline" aria-label="Animation timeline"></footer>
+    </div>
+  </div>
   <div class="statusbar">
     <span id="hint"></span>
     <span id="coordinates" aria-label="Pointer coordinates"></span>

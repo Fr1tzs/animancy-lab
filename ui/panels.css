@@ -1,0 +1,47 @@
+/* Clip the panel during a drag without reflowing tool labels or the filmstrip. */
+.tool-dock, .time-dock { display:flex; min-height:0; min-width:0; align-items:center }
+.time-dock { flex-direction:column }
+.panel-window { overflow:clip; align-self:stretch }
+.tool-dock .panel-window { width:var(--rail) }
+#toolbox { width:var(--rail); height:100% }
+.tool-dock.folded .panel-window { width:0 }
+.time-dock.folded .panel-window { height:0 }
+.folded:not(.squashing) .panel-window { visibility:hidden }
+.squashing .panel-window { pointer-events:none }
+
+/* The raised tab has a larger hit area in the surrounding gutter. */
+.panel-grip {
+  flex:none;
+  position:relative;
+  z-index:2;
+  display:grid;
+  place-items:center;
+  padding:0;
+  touch-action:none;
+  color:var(--navy);
+  background:var(--face);
+}
+.tool-dock .panel-grip {
+  width:20px; height:min(104px,80%); margin-left:3px; cursor:ew-resize;
+  background-image:repeating-linear-gradient(to bottom,var(--shadow) 0 1px,white 1px 2px,transparent 2px 4px);
+  background-size:10px 72%; background-repeat:no-repeat; background-position:center;
+}
+.time-dock .panel-grip {
+  height:20px; width:min(116px,80%); cursor:ns-resize;
+  background-image:repeating-linear-gradient(to right,var(--shadow) 0 1px,white 1px 2px,transparent 2px 4px);
+  background-size:72% 10px; background-repeat:no-repeat; background-position:center;
+}
+.panel-grip::before { content:""; position:absolute }
+.tool-dock .panel-grip::before { inset:0 -13px 0 -3px }
+.time-dock .panel-grip::before { inset:-12px 0 -4px }
+.panel-grip::after {
+  content:""; width:0; height:0;
+  border:6px solid transparent;
+  border-right:8px solid currentColor;
+  border-left:0;
+  box-shadow:0 0 0 5px var(--face);
+  background:var(--face);
+}
+.time-dock .panel-grip::after { transform:rotate(-90deg) }
+.panel-grip[aria-expanded=false]::after { rotate:180deg }
+.squashing .panel-grip { box-shadow:var(--sunken) }
