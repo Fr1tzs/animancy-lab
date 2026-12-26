@@ -1,5 +1,6 @@
 import type {Project,Stroke,Sample,Frame,Cel,Rect,Patch} from './project.ts'
 import {packPixels,unpackPixels} from './selection.ts'
+import {onionFrames,type OnionRange} from './onion.ts'
 
 function buffer(){
   const c=document.createElement('canvas')
@@ -71,9 +72,9 @@ export function raster(p:Project,index:number){
 }
 // Prepare lower, active and upper layers once per pen-down.
 const below=buffer(),active=buffer(),above=buffer()
-export function prepare(p:Project,index:number,layer:number,onion:boolean){
+export function prepare(p:Project,index:number,layer:number,onion:OnionRange){
   for(const ctx of [below,active,above])ctx.clearRect(0,0,p.width,p.height)
-  if(onion)ghost(below,p,index)
+  if(onion.enabled)ghost(below,p,index,onion)
   p.frames[index].cels.forEach((cel,i)=>{
     if(p.layers[i].visible)drawLayer(i<layer?below:i===layer?active:above,cel)
   })
@@ -87,7 +88,7 @@ export function preview(ctx:CanvasRenderingContext2D,line:Stroke){
   for(const part of [below,layerBuffer,above])ctx.drawImage(part.canvas,0,0)
 }
 // Reuse the three layer buffers during a drag, even on a complex drawing.
-export function prepareMove(p:Project,index:number,layer:number,onion:boolean,patch:Patch,reposition:boolean){
+export function prepareMove(p:Project,index:number,layer:number,onion:OnionRange,patch:Patch,reposition:boolean){
   prepare(p,index,layer,onion)
   if(reposition){
     active.clearRect(0,0,p.width,p.height)
@@ -104,18 +105,29 @@ export function previewMove(ctx:CanvasRenderingContext2D,r:Rect){
   ctx.drawImage(ink.canvas,0,0,r.w,r.h,r.x,r.y,r.w,r.h)
   ctx.drawImage(above.canvas,0,0)
 }
-export function ghost(ctx:CanvasRenderingContext2D,p:Project,index:number){
-  ctx.save()
-  for(const delta of [-1,1]){
-    if(!p.frames[index+delta])continue
-    const adjacent=raster(p,index+delta)
+// Keep just one composite. A long range must not rerasterize on every pen-down.
+const ghosts=buffer()
+let lastGhosts:{layers:Project['layers'],frames:Frame[],offsets:number[]}|undefined
+export function ghost(ctx:CanvasRenderingContext2D,p:Project,index:number,range:OnionRange){
+  const samples=onionFrames(range,index,p.frames.length)
+  if(!samples.length)return
+  const previous=lastGhosts
+  if(previous && previous.layers===p.layers && previous.frames.length===samples.length &&
+    samples.every((s,i)=>previous.frames[i]===p.frames[s.index] && previous.offsets[i]===s.index-index)){
+    ctx.drawImage(ghosts.canvas,0,0)
+    return
+  }
+  ghosts.clearRect(0,0,p.width,p.height)
+  for(const sample of samples){
+    const adjacent=raster(p,sample.index)
     layerBuffer.globalAlpha=1;layerBuffer.globalCompositeOperation='copy'
     layerBuffer.drawImage(adjacent,0,0)
     layerBuffer.globalCompositeOperation='source-in'
-    layerBuffer.fillStyle=delta<0?'#7552eb':'#fd6547'
+    layerBuffer.fillStyle=sample.side==='before'?'#7552eb':'#fd6547'
     layerBuffer.fillRect(0,0,p.width,p.height)
-    ctx.globalAlpha=.28
-    ctx.drawImage(layerBuffer.canvas,0,0)
+    ghosts.globalAlpha=sample.opacity
+    ghosts.drawImage(layerBuffer.canvas,0,0)
   }
-  ctx.restore()
+  lastGhosts={layers:p.layers,frames:samples.map(s=>p.frames[s.index]),offsets:samples.map(s=>s.index-index)}
+  ctx.drawImage(ghosts.canvas,0,0)
 }

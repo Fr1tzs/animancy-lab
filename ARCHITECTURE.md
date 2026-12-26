@@ -11,6 +11,19 @@ One TypeScript application owns one editable Project. The editor replaces affect
 - src/main.ts connects controls and pointer input to those operations. A complete stroke is one undo step. View transforms are inverted before storing samples. Playback follows elapsed time. Screen controls never enter exported artwork.
 - index.html defines the workspace regions. Keep DOM code and browser imports out of project and storage.
 
+## UI design principles
+
+Keep Animancy Lab usable on the first visit. Before adding a control, check whether the artist can act directly on the canvas or timeline, whether an existing control can do the job, and whether it needs to stay visible when its feature is inactive.
+
+- Make actions discoverable through clear labels, recognizable artwork and visible feedback. Provide useful defaults so a first drawing needs no configuration.
+- Prefer dragging the thing being edited. Place contextual controls near it. Avoid nested menus, radial menus and extra dialogs whenever a direct interaction works.
+- Keep similar controls consistent in placement, appearance and behavior. Reserve blank slots for future tools. Only working features get interactive controls.
+- Preserve legibility and space. Aim for 64–80 px primary buttons, 40–48 px secondary buttons, at least 36 px hit targets, 16 px text and a 14 px text floor on desktop. Reflow or simplify crowded layouts before shrinking controls.
+- Support mouse, pen, touch and keyboard. Pair color with direction, text or shape. Avoid requiring hover or precise pointing.
+- Review changes at desktop and narrow widths. Check that a beginner can find the action, perform it and reverse it without instructions. Verify the drawing area stays steady and the guides never enter saved artwork.
+
+Onion skin uses this approach. The existing toggle reveals handles on the timeline. The arrows indicate direction, the numbers show the available range, and color links thumbnails to the faint drawings on the canvas. No permanent toolbar counters are needed.
+
 ## Where to change the interface
 
 | Change | Start here |
@@ -22,6 +35,7 @@ One TypeScript application owns one editable Project. The editor replaces affect
 | Menu entries | `src/menus.ts` connects entries to the existing control IDs and reads their disabled state. Give each action one handler. |
 | Swatches and custom ink | `src/colors.ts` owns the current ink, dialog preview and session history. `ui/colors.css` sizes the palette to its container. Only confirmed ink reaches a new stroke. |
 | Layers and timeline | `src/timeline.ts` keeps thumbnails and controls in sync. `ui/timeline.css` defines frame size, filmstrip and wrapping. Playback only moves the playhead. |
+| Onion skin | `src/onion.ts` defines range and falloff. `src/handles.ts` handles input and markers. Rendering and the timeline use the same list of neighbors. Range belongs to the editing session. |
 
 Keep drawing coordinates independent of the chrome. Place borders outside `#desk` so input, cursor and canvas use the same origin. If you add a module, include it in `offline.mjs` and check both builds. A visual change should leave existing projects and exported pixels intact.
 

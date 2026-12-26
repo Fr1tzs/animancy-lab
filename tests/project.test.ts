@@ -4,6 +4,24 @@ import {fresh,History,editFrame,editLayer,frameAt,changeCel} from '../src/projec
 import {parseProject} from '../src/storage.ts'
 import {packPixels,unpackPixels,shiftRect,positionPatch} from '../src/selection.ts'
 import {inkToHSV,inkToHex} from '../src/colors.ts'
+import {onionFrames} from '../src/onion.ts'
+
+test('onion skin fades by thumbnail distance, independently on both sides',()=>{
+  const range={enabled:true,before:3,after:1}
+  const samples=onionFrames(range,4,8)
+  assert.deepEqual(samples.map(s=>s.index),[1,2,3,5])
+  assert.deepEqual(samples.map(s=>s.side),['before','before','before','after'])
+  assert.ok(samples[0].opacity<samples[1].opacity && samples[1].opacity<samples[2].opacity)
+  assert.equal(samples[2].opacity,samples[3].opacity)
+})
+test('onion skin clips at the ends without losing settings and allows either side off',()=>{
+  const range={enabled:true,before:2,after:0}
+  assert.deepEqual(onionFrames(range,0,5),[])
+  assert.deepEqual(onionFrames(range,4,5).map(s=>s.index),[2,3])
+  assert.deepEqual(onionFrames({...range,before:0,after:4},3,5).map(s=>s.index),[4])
+  assert.deepEqual(onionFrames({...range,enabled:false},4,5),[])
+  assert.equal(onionFrames({enabled:true,before:20,after:20},30,60).length,20)
+})
 
 test('editing a color preserves exact hex values and the hue of neutral colors',()=>{
   for(const hex of ['#000000','#ffffff','#888888','#121212','#234abc','#fc01d2','#01fa49']){

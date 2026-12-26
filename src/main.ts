@@ -3,6 +3,7 @@ import {setupColors} from './colors.ts'
 import {setupToolbox} from './toolbox.ts'
 import type {ToolId} from './toolbox.ts'
 import {setupTimeline} from './timeline.ts'
+import type {OnionRange} from './onion.ts'
 import {positionPatch,shiftRect} from './selection.ts'
 import type {Rect,Patch} from './project.ts'
 import {copyRegion,prepareMove,previewMove} from './render.ts'
@@ -19,13 +20,20 @@ const paper=el('paper') as HTMLCanvasElement,ctx=paper.getContext('2d')!
 const desk=el('desk'),book=new History()
 let saved:Project=book.current.project
 let tool:ToolId='brush'
-let onion=true,playing=false,space=false
+const onion:OnionRange={enabled:true,before:1,after:1}
+let playing=false,space=false
 let zoom=1,angle=0,dx=0,dy=0,scale=1
 let line:Stroke|undefined,pointer=-1,drag=false
 const status=(text:string)=>el('status').textContent=text
 
 const toolbox = setupToolbox(setTool)
 const timeline = setupTimeline({
+  onion,
+  setRange(side,count) {
+    if(pointer!==-1||playing)return
+    onion[side]=count
+    paint()
+  },
   selectFrame: select,
   selectLayer(index) {
     stop()
@@ -179,14 +187,14 @@ desk.onwheel=e=>{e.preventDefault();if(pointer<0)magnify(e.deltaY<0?1.12:1/1.12)
 function paint(){
   const {project:p,frame:i}=book.current
   ctx.clearRect(0,0,p.width,p.height)
-  if(onion&&!playing)ghost(ctx,p,i)
+  if(onion.enabled&&!playing)ghost(ctx,p,i,onion)
   ctx.drawImage(raster(p,i),0,0)
   timeline.position(book.current,playing)
 }
 
 function refresh(){
   clearSelection()
-  timeline.refresh(book.current,onion)
+  timeline.refresh(book.current)
   button('undo').disabled=!book.past.length
   button('redo').disabled=!book.future.length
   status(saved===book.current.project?'':'Unsaved changes')
@@ -201,7 +209,7 @@ function select(i:number){
 for(const op of ['blank','copy','delete','left','right'] as const)
   el(op==='delete'?'remove':op).onclick=()=>commit(editFrame(book.current,op))
 for(const op of ['undo','redo'] as const)el(op).onclick=()=>{stop();book[op]();refresh()}
-el('onion').onclick=()=>{onion=!onion;refresh()}
+el('onion').onclick=()=>{onion.enabled=!onion.enabled;paint()}
 function number(id:string){const input=field(id);return Math.max(1,Math.min(Number(input.max),Math.round(+input.value)))}
 field('fps').onchange=()=>commit({...book.current,project:{...book.current.project,fps:number('fps')}})
 field('hold').onchange=()=>commit(editFrame(book.current,'hold',number('hold')))

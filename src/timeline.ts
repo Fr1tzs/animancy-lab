@@ -1,7 +1,11 @@
 import type {Frame, State} from './project.ts'
 import {raster} from './render.ts'
+import {setupHandles} from './handles.ts'
+import type {OnionRange,Side} from './onion.ts'
 
 type TimelineActions = {
+  onion: OnionRange
+  setRange(side:Side,count:number):void
   selectFrame(index: number): void
   selectLayer(index: number): void
   editLayer(operation: 'add' | 'delete' | 'toggle', index: number): void
@@ -23,7 +27,7 @@ export function setupTimeline(actions: TimelineActions) {
         <button id="play" title="Play" aria-label="Play">
           <span class="art art-play" aria-hidden="true"></span><span class="play-label">Play</span>
         </button>
-        <button id="onion" title="Onion skin — previous drawing in violet, next in coral" aria-label="Onion skin">
+        <button id="onion" title="Onion skin — drag the purple and coral handles above the drawings" aria-label="Onion skin">
           <span class="art art-onion" aria-hidden="true"></span><span class="onion-label">Onion skin</span>
         </button>
       </div>
@@ -43,11 +47,14 @@ export function setupTimeline(actions: TimelineActions) {
       </div>
     </div>
     <div id="layers" role="group" aria-label="Drawing layers"></div>
-    <div id="frames" role="group" aria-label="Animation frames"></div>`
+    <div class="filmstrip">
+      <div id="frames" role="group" aria-label="Animation frames"></div>
+    </div>`
 
   const button = (id: string) => root.querySelector<HTMLButtonElement>('#' + id)!
   const layerList = root.querySelector<HTMLElement>('#layers')!
   const frameList = root.querySelector<HTMLElement>('#frames')!
+  const showHandles = setupHandles(frameList,actions.onion,actions.setRange)
   const fps = root.querySelector<HTMLInputElement>('#fps')!
   const hold = root.querySelector<HTMLInputElement>('#hold')!
   const counter = root.querySelector<HTMLElement>('#position')!
@@ -145,12 +152,13 @@ export function setupTimeline(actions: TimelineActions) {
       activeFrame.setAttribute('aria-pressed', 'true')
       activeFrame.scrollIntoView({block:'nearest', inline:'nearest'})
     }
+    button('onion').setAttribute('aria-pressed', String(actions.onion.enabled))
+    showHandles(frame,playing)
   }
 
-  function refresh(state: State, onion: boolean) {
+  function refresh(state: State) {
     renderLayers(state)
     renderFrames(state)
-    button('onion').setAttribute('aria-pressed', String(onion))
     fps.value = String(state.project.fps)
     button('remove').disabled = state.project.frames.length === 1
     button('blank').disabled = button('copy').disabled = state.project.frames.length >= 1000

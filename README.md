@@ -15,12 +15,15 @@ See [GitHub Pages setup](PAGES.md) for automatic tests and deployment. Open the 
 
 - B chooses Brush, E chooses Eraser, H chooses Pan. Hold Space and drag to pan. Use the wheel to zoom. Click Fit or choose View → Reset view to reset zoom, pan and rotation.
 - Left and right keys select frames. Arrow buttons move them. Duplicate makes an independently editable copy. Hold sets the number of playback ticks. At 12 FPS, a hold of 3 lasts a quarter second.
-- Onion skin shows the previous drawing in purple and the next in coral. It hides during playback.
+- Onion skin starts with one drawing on each side. Drag the purple handle left for earlier drawings or the coral handle right for later ones. Drag inward to zero to hide one direction. You can also Tab to a handle and use the arrow keys. Home sets zero and End selects the largest available range.
+- The numbers count thumbnails, up to ten per side. A held drawing counts once. Distant drawings fade. Handles appear only where there are neighboring drawings. Your range follows the selected drawing, stops at the ends and returns when more drawings are available. Toggling Onion skin preserves the range in this session. Playback and exports hide the guides.
 - Layer controls live below the canvas. Higher numbers draw above lower ones. Click the eye to toggle visibility. The minus button removes that layer from every frame.
 - Ctrl/Cmd Z undoes. Add Shift to redo. Ctrl/Cmd S opens the save dialog. Ctrl/Cmd O opens a project.
 - Prototype limits are 1920 × 1080, 24 layers, 1,000 drawings on the timeline, and 80 undo steps. Start with short loops. Larger files can exhaust memory before these limits. Test pen feel on your actual hardware.
 
 ## Develop
+
+Read the [UI design principles](ARCHITECTURE.md#ui-design-principles) before changing controls.
 
 Use Node 24 and run `npm ci` to install the exact versions in package-lock.json. Run `npm run dev` to start Vite. Run `npm run check` for strict TypeScript checks, Vitest and a Vite production build in dist. No external packages are loaded by the running editor.
 
