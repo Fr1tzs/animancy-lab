@@ -61,3 +61,11 @@ Run `node offline.mjs` then `node scripts/benchmark.mjs` and open benchmark.html
 | 1133 × 744 touch emulation | 72 → 8 ms | 17.60 → 0.93 ms | 120 → 11 |
 
 Run the optional `node scripts/tablet-check.cjs` with Chrome and Playwright available to Node after building Animancy.html. It checks mini, 11-inch and 13-inch layouts in both orientations and shorter landscape windows. Test physical Safari separately on each size. Rotate while a drawing is open, test pressure with a compatible Pencil, rest a palm while drawing, scrub, play a detailed loop, background the app, recover and reopen a downloaded file. Record the device, OS, drawing complexity, display cadence and any missed strokes before claiming hardware performance.
+
+## Checking pen and eraser changes
+
+In View → Pen and touch, draw from light to firm in the test pad. The last pressure range remains visible. A fixed reading means the app detected no variation during that stroke. Record the displayed source and range when reporting a problem. Try Off, Light, Normal and Strong stabilization on a slow diagonal. Normal is the default. Changes affect future strokes.
+
+Tap or right-click Eraser for Pixel eraser or Object eraser. The latter removes entire brush strokes on the selected layer. At a crossing, tap to remove the top stroke. One drag is one undo. Use Pixel eraser on moved or pasted pixels.
+
+After `node offline.mjs`, run `node scripts/ink-check.cjs` and `node scripts/playback-check.cjs` with Playwright and Chrome available. The first compares pen readings, rendered widths, eraser modes and undo. The second simulates stylus force and counts playhead changes on a shared 120-frame project. Repeat pressure and palm tests on real hardware before claiming Pencil compatibility.

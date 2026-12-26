@@ -1,0 +1,1 @@
+Read the shared [project instructions](../AGENTS.md) before editing. Use [architecture decisions](../ARCHITECTURE.md) for input and rendering constraints and [verification steps](../README.md) for tests. Report what you verified and what still requires physical hardware.

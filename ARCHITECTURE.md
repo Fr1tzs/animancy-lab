@@ -51,3 +51,14 @@ A future 3D plane can display the transparent frame raster and map intersections
 - [Evaluating AGENTS.md](https://arxiv.org/abs/2602.11988) found extra context often increased cost without reliable success gains. Keep instructions short and specific.
 - [SWE-bench Multilingual](https://www.swebench.com/multilingual.html) covers different tasks in different repositories. Choose the language for the browser and type checks.
 - [OpenAI engineering retrospective](https://openai.com/index/harness-engineering/) informed the module boundaries. It is practitioner experience, not a controlled trial.
+
+## Drawing input and eraser decisions
+
+| Change | Decision and failure to avoid | Regression check |
+| --- | --- | --- |
+| Pressure | `src/strokes.ts` reads pressure for the meter and brush. Only a nearby, recent stylus reading may replace zero or midpoint pen pressure. Finger force must never set stroke width. | Simulate a pressure ramp and check the actual painted widths in `scripts/ink-check.cjs`. |
+| Stabilization | `src/main.ts` filters new samples in screen space before storing them. Replay saved points unchanged. Flush the final contact position once so the line reaches its endpoint. | Compare slow diagonals at different zooms and check the alternating-noise test. |
+| Object eraser | `src/objects.ts` checks the original active cel in reverse paint order. The preview is disposable. Commit the filtered cel only when the drag completes. Cleared regions and opaque pixel erasing block hits. Pasted pixels have no original stroke identity. | Check crossings, cancelled gestures, duplicated frames, undo and patch tests. Disable onion skin for pixel comparisons. |
+| Frame reuse | `src/render.ts` can borrow a composite only with the same layer list and identical immutable cels in the same order. A hold affects timing only. | Run `scripts/playback-check.cjs` and independently edit a duplicate. |
+
+Maintain one shared guide across assistants. See [OpenAI workflow guidance](https://developers.openai.com/cookbook/examples/codex/iterating-development-workflows-with-codex), [Copilot instruction support](https://docs.github.com/en/copilot/reference/custom-instructions-support) and [Claude Code memory](https://code.claude.com/docs/en/memory).
