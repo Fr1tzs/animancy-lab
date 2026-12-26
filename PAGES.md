@@ -14,7 +14,7 @@ You only need a GitHub account and a browser to get started. GitHub runs the bui
 
 ## Publish subsequent updates
 
-Change one feature on a new branch. Open a pull request into main. Review the results before merging. Pull requests run checks only. A push or merge to main triggers checks and deployment. To repeat a deployment, go to Actions → Animancy Lab Pages → Run workflow and choose main. Keep artwork, keys and personal files out of the repository.
+For routine changes, follow the [release workflow](AGENTS.md#release-workflow). The coding assistant commits and pushes tested changes to main by default, then checks GitHub Actions and verifies the published result. Say “keep local” to skip publication or request a pull request for review. Pull requests run checks only. Pushing or merging to main triggers checks and deployment. To repeat a deployment, go to Actions → Animancy Lab Pages → Run workflow and choose main. Keep artwork, keys and personal files out of the repository.
 
 The workflow uses `npm ci` with Node 24. A missing or mismatched lockfile stops deployment. For intentional dependency changes, run `npm install` with Node 24, review the package.json and package-lock.json changes together, then run `npm ci` and `npm run check` before committing.
 
