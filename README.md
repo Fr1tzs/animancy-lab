@@ -1,1 +1,32 @@
-# animancy-lab
+# Animancy Lab • Flipbook 0.1
+
+See [GitHub Pages setup](PAGES.md) for automatic tests and deployment. Open the published site or run the offline build below and open Animancy.html. Make a few marks, choose + Frame, use the faint previous drawing to place your next one and press Play. Save project downloads an editable .animancy file. Confirm that the download finished before leaving. There is no autosave. PNG exports the current visible artwork with transparency and excludes onion skins.
+
+## Controls
+
+- Hover over the page with Brush or Eraser to see its full diameter. The ring tracks zoom and pen pressure while drawing. Fine tips get short crosshairs. The cursor never becomes part of a saved drawing.
+
+- B chooses Brush, E chooses Eraser, H chooses Pan. Hold Space and drag to pan. Use the wheel to zoom. Click Fit or the zoom percentage to reset the view.
+- Left and right keys select frames. Arrow buttons move them. Duplicate makes an independently editable copy. Hold sets the number of playback ticks. At 12 FPS, a hold of 3 lasts a quarter second.
+- Onion skin shows the previous drawing in purple and the next in coral. It hides during playback.
+- Layer controls live below the canvas. Higher numbers draw above lower ones. The dot toggles visibility. The minus button removes that layer from every frame.
+- Ctrl/Cmd Z undoes. Add Shift to redo. Ctrl/Cmd S requests a project download.
+- Prototype limits are 1920 × 1080, 24 layers, 1,000 drawings on the timeline, and 80 undo steps. Start with short loops. Larger files can exhaust memory before these limits. Test pen feel on your actual hardware.
+
+## Develop
+
+Use Node 24. With npm and registry access, run npm install once, review and commit the generated lockfile, then use npm ci on subsequent clean checkouts. Run npm run dev to start Vite. Run npm run check for strict TypeScript checks, Vitest and a Vite production build in dist. No external packages are loaded by the running editor.
+
+For an offline build, run node offline.mjs from the repository root. It produces Animancy.html next to this file. The small packer is limited to the four listed modules with single-line imports and named declarations. Update its list when adding modules. Run node test-local.mjs to run the same test cases using Node's runner. This fallback does not type-check or validate Vite.
+
+The Pages upload package contains source files only. Keep personal projects and local backups outside the upload folder.
+
+## Verify each change
+
+1. Draw a dot and a curve. Duplicate the frame, erase on the copy and confirm the original survives.
+2. Undo and redo. Add a layer, draw, remove the layer and undo. Zoom and rotate, then check the pen still lands under the pointer.
+3. Play a loop with unequal holds. Confirm the exported PNG contains no ghosts.
+4. Save a copy, reopen and compare frame order, pressure, layer visibility and holds. Try an invalid file and confirm the current drawing stays.
+5. For speed changes compare the same short and long projects on the same device. Record first-stroke delay, playback cadence, memory and reopen time. Confirm pen response on hardware before making performance claims.
+
+Keep a working checkpoint. Review git diff and stage just the files for one verified feature. Keep private artwork out of Git.

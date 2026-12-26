@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Animancy Lab • Flipbook</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<header><div class="brand"><svg width="34" height="34" viewBox="0 0 36 36" fill="none" aria-hidden="true"><path d="M5 24Q1 16 8 11L20 4Q29 0 31 11L33 22Q34 32 23 32L12 31Q7 31 5 24" fill="#c2fb83"/><path d="M13 15v4m10-5v4m-9 5q5 5 10-1" stroke="#30214b" stroke-width="3" stroke-linecap="round"/></svg>Animancy Lab</div>
+<span id="status" role="status">Flipbook · 1920 × 1080</span>
+<button id="undo" title="Undo (Ctrl Z)">↶</button><button id="redo" title="Redo (Ctrl Shift Z)">↷</button>
+<button id="open">Open</button><input hidden type="file" id="file" accept=".json,.animancy">
+<button id="png">PNG</button><button class="lime" id="save">Save project</button></header>
+<main><aside>
+<button id="brush" title="Brush (B)"><svg viewBox="0 0 24 24"><path d="M8 15 19 3q2-1 2 2L11 18M8 15q-5 0-5 6 8 0 8-3Z"/></svg>Brush</button>
+<button id="erase" title="Eraser (E)"><svg viewBox="0 0 24 24"><path d="m3 14 11-11 7 7-10 11H9Zm5-5 7 7m-5 5h11"/></svg>Eraser</button>
+<button id="pan" title="Pan (H) or hold Space"><svg viewBox="0 0 24 24"><path d="M12 2v20M2 12h20M9 5l3-3 3 3m-6 14 3 3 3-3m4-10 3 3-3 3M5 9l-3 3 3 3"/></svg>Pan</button>
+<div id="palette"></div><input id="color" aria-label="Custom ink color" type="color" value="#302347">
+</aside>
+<section><div class="settings">
+<label>Size <input id="size" type="range" min="1" max="120" value="12"><output id="px"></output></label>
+<label>Opacity <input id="opacity" type="range" min="1" max="100" value="100"><output id="pct"></output></label>
+<button id="less" title="Zoom out">−</button><button id="fit" title="Reset view">Fit</button><button id="more" title="Zoom in">+</button>
+<button id="rotate" title="Rotate 15 degrees">⟳</button>
+</div><div id="desk"><canvas id="paper" width="1920" height="1080" aria-label="Drawing surface"></canvas></div></section></main>
+<footer><div class="strip">
+<button id="play">▶ Play</button><button id="onion" title="Previous drawing in violet, next in coral">Onion skin</button>
+<label>FPS <input type="number" id="fps" min="1" max="60"></label>
+<label>Hold <input type="number" id="hold" min="1" max="120"></label>
+<span id="position"></span>
+<button id="left" title="Move frame left">←</button><button id="right" title="Move frame right">→</button>
+<button id="copy">Duplicate</button><button id="remove">Delete</button><button id="blank">+ Frame</button>
+</div><div id="tracks"><div id="layers"></div><div id="frames"></div></div></footer>
+<script type="module" src="src/main.ts"></script></body></html>

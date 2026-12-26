@@ -1,0 +1,8 @@
+node_modules/
+dist/
+Animancy.html
+*.log
+*.animancy
+*.bundle
+.env
+.env.*
