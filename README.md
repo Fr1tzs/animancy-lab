@@ -18,6 +18,8 @@ Use the [UI terminology glossary](UI-GLOSSARY.md) to name controls in mock-ups, 
 - Drag the arrow grip beside the toolbox left or the grip above the timeline down to collapse that panel. Drag back or tap the grip to restore it. A tap also collapses an open panel. Keyboard users can Tab to either grip and press Enter or Space. Each panel remembers its state in this browser.
 
 - Pick any of the 12 swatches to start brushing or keep filling when Bucket is active. Click the palette or current color for Edit colors. Use the rainbow strip for hue, then drag across the square to change saturation and brightness. You can also type values or a six-digit hex code. Compare Current and New, then choose OK to apply. Cancel leaves the brush unchanged. The last ten distinct colors are available during this session.
+- In Edit colors, choose **Save color** to keep the New swatch in this browser across projects. Tap a saved swatch and choose OK to use it or Remove to forget it. Cancel leaves the active ink unchanged and keeps your palette edits. Clearing site data removes these favorites.
+- With Brush selected, choose **Round** for normal pressure-sensitive drawing, **Ink** for finer lines as you draw faster, or **Marker** for constant width at 40% of the opacity setting. Separate marker strokes build up color. The top toolbar remembers the style and uses a compact picker on narrower screens.
 - The white page is the exported frame. The gray surround is for viewing and panning.
 
 - Paint Bucket (G) fills a connected region with the active color. Tap once to fill and undo once to reverse. The top toolbar remembers these settings in this browser.

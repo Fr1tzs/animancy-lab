@@ -68,6 +68,8 @@ See [colors.ts](src/colors.ts) and [colors.css](ui/colors.css).
 | Hex field | Six-digit color code | `.ink-hex` |
 | Current color preview | Color in use before editing | `.ink-old` |
 | New color preview | Proposed color awaiting confirmation | `.ink-new` |
+| Saved colors | Custom swatches kept in this browser. Select one to preview it. | `.ink-saved` |
+| Save color / Remove | Store the New color or remove its saved swatch. These changes survive Cancel. | `#saveColor`, `#removeColor` |
 | Recent colors row and recent swatches | Up to ten colors from this session, visible once available | `.ink-recent`, `.ink-recent .ink-swatch` |
 | OK button / Cancel button | Apply the proposed color or discard the dialog edits | `.ink-actions button` |
 
@@ -93,6 +95,7 @@ See [main.ts](src/main.ts) and [workspace.css](ui/workspace.css). The **tool opt
 | Copy selection button | Copy the selected artwork on the active layer | `#copyArt` |
 | Paste button | Place copied artwork on the active layer | `#pasteArt` |
 | Deselect button | Clear the selection while keeping the artwork | `#clearBox` |
+| Brush style | Round, Ink and Marker buttons beside Size and Opacity, or a single picker on narrow screens. The choice persists in this browser. | `#brushStyles` |
 | Eraser mode buttons | Pixel and Object beside Size and Opacity when Eraser is selected. The highlighted mode is remembered in this browser. | `#erasers` |
 | Pixel eraser mode | Erase parts of artwork, including pasted pixels | `#pixels` |
 | Object eraser mode | Remove whole brush strokes on the active layer. One sweep is one undo. Size and Opacity are disabled. | `#objects` |

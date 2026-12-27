@@ -8,9 +8,18 @@ async function verify(page,width,height){
   await page.setViewportSize({width,height})
   await page.waitForTimeout(100)
   const canvas=()=>page.locator('#paper').boundingBox()
+  await page.tap('#brush')
   const original=await canvas()
+  if(width<=1080){
+    await page.selectOption('#brushStyles select','marker')
+  }else{
+    await page.tap('#brushStyles button[value=marker]')
+  }
+  assert.equal(await page.inputValue('#brushStyles select'),'marker')
+  assert.equal(await page.getAttribute('#brushStyles button[value=marker]','aria-pressed'),'true')
   await page.tap('#bucket')
   assert.deepEqual(await canvas(),original,'Bucket moved the canvas')
+  assert(await page.isHidden('#brushStyles'))
   assert(await page.isVisible('#bucketOptions'))
   for(const id of ['gaps','visible','under']){
     await page.tap('#'+id)
@@ -43,7 +52,7 @@ async function verify(page,width,height){
     for(const selector of ['#paletteIcon','.ink-current']){
       await page.tap(selector)
       assert(await page.isVisible('#colorDialog'))
-      await page.tap('#colorDialog button[type=button]')
+      await page.tap('#colorDialog .ink-actions button[type=button]')
     }
   }
   assert(await page.isVisible('.tool-options #erasers'))
@@ -83,6 +92,39 @@ async function verify(page,width,height){
   await tap('penOptions')
   await page.tap('#penSettings button')
 }
+async function favorites(page){
+  await page.setViewportSize({width:1133,height:644})
+  const swatch=page.locator('.ink-saved .ink-swatch')
+  const active=()=>page.getAttribute('.ink-current','title')
+  const start=await active()
+  await page.tap('#paletteIcon')
+  await page.fill('.ink-hex','34ab67')
+  await page.tap('#saveColor')
+  assert(await page.isDisabled('#saveColor'))
+  assert.equal(await swatch.count(),1)
+  await page.tap('.ink-actions button[type=button]')
+  assert.equal(await active(),start)
+  await page.tap('#brushStyles button[value=ink]')
+  await page.reload()
+  assert.equal(await page.getAttribute('#brushStyles button[value=ink]','aria-pressed'),'true')
+  await page.tap('#bucket')
+  await page.tap('.ink-current')
+  await swatch.tap()
+  assert.equal(await page.inputValue('.ink-hex'),'#34AB67')
+  await page.tap('.ink-actions button[type=submit]')
+  assert.match(await active(),/#34AB67/)
+  assert(await page.isVisible('#bucketOptions'))
+  await page.tap('#paletteIcon')
+  await page.tap('#removeColor')
+  assert.equal(await swatch.count(),0)
+  await page.tap('.ink-actions button[type=button]')
+  assert.match(await active(),/#34AB67/)
+  await page.reload()
+  await page.tap('#paletteIcon')
+  assert.equal(await swatch.count(),0)
+  await page.tap('.ink-actions button[type=button]')
+}
+
 async function scrub(page){
   await page.tap('#blank')
   await page.tap('#blank')
@@ -117,6 +159,7 @@ async function run(){
     page.on('pageerror',e=>{throw e})
     page.on('dialog',d=>d.accept())
     await page.goto(pathToFileURL(resolve('Animancy.html')).href)
+    await favorites(page)
     async function checkSliders(size,opacity){
       assert.equal(await page.inputValue('#size'),String(size))
       assert.equal(await page.inputValue('#opacity'),String(opacity))

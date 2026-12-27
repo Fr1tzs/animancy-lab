@@ -1,5 +1,18 @@
 import type {Sample} from './project.ts'
 
+export type BrushStyle='round'|'ink'|'marker'
+
+// Encode the look in ordinary stroke samples. Replay, selections and older
+// project readers need neither a brush engine nor the artist's preferences.
+export function brushPressure(style:BrushStyle,previous:Sample|undefined,raw:Sample,scale:number){
+  if(style==='marker')return 1
+  if(style==='round')return raw.pressure
+  if(!previous)return raw.pressure*.45
+  const elapsed=Math.max(1,raw.time-previous.time)
+  const speed=Math.hypot(raw.x-previous.x,raw.y-previous.y)*scale/elapsed
+  return raw.pressure*(.18+.82/(1+speed*1.6))
+}
+
 // Scale the filter in screen pixels. Slow, noisy strokes get more smoothing,
 // while fast movement shortens the delay. The caller flushes the last point.
 export function steadyPoint(previous:Sample|undefined,raw:Sample,scale:number,strength:number){

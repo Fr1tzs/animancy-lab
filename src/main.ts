@@ -4,7 +4,7 @@ import {lift,translateLift,clipped,type Lift} from './lift.ts'
 import {combineArea,maskBytes,strips,type Area} from './mask.ts'
 import {bucketPatch} from './bucket.ts'
 import {objectSweep} from './objects.ts'
-import {steadyPoint,trackForce,strokeEvents} from './strokes.ts'
+import {brushPressure,type BrushStyle,steadyPoint,trackForce,strokeEvents} from './strokes.ts'
 import {setupInput} from './input.ts'
 import {penPreferences} from './pen.ts'
 import {setupRecovery} from './recovery.ts'
@@ -54,7 +54,7 @@ const timeline = setupTimeline({
     commit(editLayer({...book.current,layer:index},op))
   }
 })
-const colors = setupColors(()=>{if(tool!=='bucket')setTool('brush')})
+const colors = setupColors(platform.preferences,()=>{if(tool!=='bucket')setTool('brush')})
 setupMenus()
 const actions=document.createElement('section')
 actions.id='selectionActions'
@@ -425,6 +425,7 @@ el('play').onclick=()=>{
 }
 
 const force=trackForce(desk)
+let strokeStyle:BrushStyle='round'
 let lastRaw:Sample|undefined
 function coords(e:PointerEvent){
   const r=desk.getBoundingClientRect()
@@ -434,7 +435,9 @@ function coords(e:PointerEvent){
 }
 function sample(e:PointerEvent){
   if(!line)return
-  lastRaw=coords(e)
+  const raw=coords(e)
+  raw.pressure=brushPressure(strokeStyle,lastRaw,raw,scale)
+  lastRaw=raw
   const b=steadyPoint(line.points.at(-1),lastRaw,scale,prefs.strength())
   segment(line.points.at(-1)??b,b,line)
   line.points.push(b)
@@ -478,7 +481,11 @@ function startInput(e:PointerEvent,pan:boolean){
         sweep=objectSweep(p.frames[frame].cels[layer],mask,mask?line=>clipped(line,mask,true):undefined)
         removeObjects(e)
       }else{
-        line={...(stencil?{clip:stencil}:{}),points:[],color:colors.value,size:+field('size').value,opacity:+field('opacity').value/100,erase:tool==='erase'}
+        // Freeze the preset for the entire gesture, including its final sample.
+        strokeStyle=tool==='erase'?'round':toolbox.brush()
+        const opacity=+field('opacity').value/100
+        line={...(stencil?{clip:stencil}:{}),points:[],color:colors.value,size:+field('size').value,
+          opacity:strokeStyle==='marker'?opacity*.4:opacity,erase:tool==='erase'}
         sample(e);preview(ctx,line)
       }
     }

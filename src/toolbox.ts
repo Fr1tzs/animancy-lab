@@ -1,3 +1,4 @@
+import type {BrushStyle} from './strokes.ts'
 import type {Preferences} from './platform.ts'
 import type {BucketOptions} from './bucket.ts'
 // Add a working tool here to claim a slot, hotkey and status hint together.
@@ -62,7 +63,43 @@ function setupBucket(preferences:Preferences){
   return options
 }
 
+function setupBrush(preferences:Preferences){
+  const key='animancy-brush-style-v1'
+  const group=document.getElementById('brushStyles')!
+  const compact=document.createElement('select')
+  compact.setAttribute('aria-label','Brush style')
+  compact.onkeydown=e=>e.stopPropagation()
+  const choices=[
+    ['round','Round','Round tip with pressure-sensitive width'],
+    ['ink','Ink','Draw slowly for thicker ink and quickly for fine lines'],
+    ['marker','Marker','Even width with translucent, overlapping strokes']
+  ] as const
+  const saved=preferences.get(key)
+  let active:BrushStyle=choices.find(([id])=>id===saved)?.[0]??'round'
+  function select(style:BrushStyle){
+    active=style
+    compact.value=style
+    for(const button of buttons)button.setAttribute('aria-pressed',String(button.value===style))
+    preferences.set(key,style)
+  }
+  const buttons=choices.map(([id,name,description])=>{
+    const button=document.createElement('button')
+    button.textContent=name
+    button.value=id
+    button.title=description
+    button.setAttribute('aria-pressed',String(id===active))
+    button.onclick=()=>select(id)
+    compact.add(new Option(name,id))
+    return button
+  })
+  compact.value=active
+  compact.onchange=()=>select(choices[compact.selectedIndex][0])
+  group.append(...buttons,compact)
+  return {group,style:()=>active}
+}
+
 export function setupToolbox(preferences:Preferences,choose:(id:ToolId)=>void,selectionModeChanged:()=>void) {
+  const brush=setupBrush(preferences)
   const bucket=setupBucket(preferences)
   const bucketOptions=document.getElementById('bucketOptions')!
   const grid = document.getElementById('toolGrid')!
@@ -105,6 +142,7 @@ export function setupToolbox(preferences:Preferences,choose:(id:ToolId)=>void,se
     choose('erase')
   }
   function show(id:ToolId) {
+    brush.group.hidden=id!=='brush'
     bucketOptions.hidden=id!=='bucket'
     modes.hidden=id!=='erase'
     pixels.setAttribute('aria-pressed',String(!whole))
@@ -124,5 +162,5 @@ export function setupToolbox(preferences:Preferences,choose:(id:ToolId)=>void,se
     const tool = tools.find(item=>item.key===key.toLowerCase())
     if(tool)choose(tool.id)
   }
-  return {bucket,show,shortcut,freehand:()=>freehand,whole:()=>whole}
+  return {brush:brush.style,bucket,show,shortcut,freehand:()=>freehand,whole:()=>whole}
 }

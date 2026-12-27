@@ -189,30 +189,41 @@ main {
   #documentName { display:none }
   #status { overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
 }
-/* Eraser modes stay in the options row. Switching modes never shifts the canvas. */
-#erasers { display:flex; gap:3px }
-#erasers button { min-width:68px; min-height:44px; padding:6px 10px; font-size:15px }
-#erasers button[aria-pressed=true] { color:white; background:var(--navy); box-shadow:var(--sunken) }
-#erasers button[aria-pressed=true]:focus-visible { outline-color:white }
+/* Brush and eraser modes stay in the options row. Switching modes never shifts the canvas. */
+:is(#erasers,#brushStyles) { display:flex; gap:3px }
+:is(#erasers,#brushStyles) button { min-width:68px; min-height:44px; padding:6px 10px; font-size:15px }
+:is(#erasers,#brushStyles) button[aria-pressed=true] { color:white; background:var(--navy); box-shadow:var(--sunken) }
+:is(#erasers,#brushStyles) button[aria-pressed=true]:focus-visible { outline-color:white }
 .tool-options label:has(input:disabled) { opacity:.55 }
 .tool-options input:disabled { cursor:default }
-.tool-options:has(#erasers:not([hidden])) { gap:10px }
+.tool-options:has(:is(#erasers,#brushStyles):not([hidden])) { gap:10px }
 @media (min-width:1081px) {
-  .tool-options:has(#erasers:not([hidden])) { flex-basis:435px }
+  .tool-options:has(:is(#erasers,#brushStyles):not([hidden])) { flex-basis:435px }
 }
 @media (max-width:1290px) {
   #erasers button span { display:none }
 }
 @media (min-width:741px) and (max-width:1080px), (max-width:550px) {
-  .tool-options:has(#erasers:not([hidden])) {
+  .tool-options:has(:is(#erasers,#brushStyles):not([hidden])) {
     display:grid;
     grid-template-columns:auto minmax(0,1fr);
     grid-template-rows:1fr 1fr;
     gap:4px 6px;
   }
-  #erasers { grid-row:1 / 3; flex-direction:column }
-  #erasers button { min-width:60px; min-height:36px; font-size:14px; padding:5px }
-  #erasers:not([hidden]) ~ label { grid-template-columns:auto minmax(32px,1fr) 49px; gap:3px }
+  :is(#erasers,#brushStyles) { grid-row:1 / 3; flex-direction:column }
+  :is(#erasers,#brushStyles) button { min-width:60px; min-height:36px; font-size:14px; padding:5px }
+  :is(#erasers,#brushStyles):not([hidden]) ~ label { grid-template-columns:auto minmax(32px,1fr) 49px; gap:3px }
+}
+
+/* Keep both sliders usable in portrait. One native picker replaces the buttons. */
+#brushStyles select { display:none }
+#brushStyles button { min-width:54px; padding-inline:8px }
+@media(max-width:1080px){
+  #brushStyles button { display:none }
+  #brushStyles select {
+    display:block; width:84px; height:40px; font:16px Tahoma,sans-serif;
+    color:var(--dark); background-color:white; border:1px solid var(--shadow); border-radius:0;
+  }
 }
 
 /* Replace the sliders in place. Compact widths keep all three switches visible. */

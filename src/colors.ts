@@ -1,3 +1,4 @@
+import type {Preferences} from './platform.ts'
 // Toolbar swatches and an HSV editor share a single committed ink value.
 // Dialog edits are previews until the artist confirms them.
 const inkSwatches = [
@@ -48,7 +49,7 @@ function inkButton(name:string, hex:string, select:()=>void) {
   return b
 }
 
-export function setupColors(onPick:()=>void) {
+export function setupColors(preferences:Preferences,onPick:()=>void) {
   let ink = '#'+inkSwatches[0][1]
   const palette = document.querySelector<HTMLElement>('#palette')!
   palette.innerHTML = `
@@ -115,6 +116,12 @@ export function setupColors(onPick:()=>void) {
         <span>Current<i class="ink-old"></i></span>
         <span>New<i class="ink-new"></i></span>
       </div>
+      <div class="ink-saved">
+        <div>Saved colors <button type="button" id="saveColor">Save color</button>
+          <button type="button" id="removeColor">Remove</button></div>
+        <div role="group" aria-label="Saved colors"></div>
+        <small role="status"></small>
+      </div>
       <div class="ink-recent" hidden>Recent colors<div role="group" aria-label="Recent colors"></div></div>
       <div class="ink-actions">
         <button type="submit">OK</button>
@@ -130,9 +137,56 @@ export function setupColors(onPick:()=>void) {
   const oldColor = dialog.querySelector<HTMLElement>('.ink-old')!
   const newColor = dialog.querySelector<HTMLElement>('.ink-new')!
   const recent = dialog.querySelector<HTMLElement>('.ink-recent')!
+  const savedGrid=dialog.querySelector<HTMLElement>('.ink-saved [role=group]')!
+  const saveColor=dialog.querySelector<HTMLButtonElement>('#saveColor')!
+  const removeColor=dialog.querySelector<HTMLButtonElement>('#removeColor')!
+  const notice=dialog.querySelector<HTMLElement>('.ink-saved small')!
+  const key='animancy-saved-colors-v1'
+  const saved=new Set<string>()
+  const savedButtons=new Map<string,HTMLButtonElement>()
+  let marked:HTMLButtonElement|undefined
+  function readSaved(){
+    const data=preferences.get(key)
+    saved.clear()
+    if(data===null)return
+    for(const value of data.split(','))if(/^#[0-9a-f]{6}$/.test(value))saved.add(value)
+  }
+  function drawSaved(){
+    savedButtons.clear()
+    for(const value of saved){
+      const button=inkButton('Saved',value,()=>{hsv=inkToHSV(value,hsv.hue);previewInk()})
+      savedButtons.set(value,button)
+    }
+    savedGrid.replaceChildren(...savedButtons.values())
+  }
+  // Saving a favorite is explicit. Cancel only discards the pending ink change.
+  saveColor.onclick=()=>changeSaved(false)
+  removeColor.onclick=()=>changeSaved(true)
+  function changeSaved(removing:boolean){
+    if(!dialog.querySelector('form')!.reportValidity())return
+    const value=inkToHex(hsv)
+    // Merge changes made by other tabs while this picker was open.
+    if(!notice.textContent)readSaved()
+    if(removing)saved.delete(value)
+    else saved.add(value)
+    const data=Array.from(saved).join(',')
+    preferences.set(key,data)
+    notice.textContent=preferences.get(key)===data?'':'Storage unavailable. Changes apply to this tab only.'
+    drawSaved()
+    if(!removing)savedGrid.scrollTop=savedGrid.scrollHeight
+    previewInk()
+  }
   let hsv = inkToHSV(ink,0)
   function previewInk(source?:HTMLInputElement) {
     const value = inkToHex(hsv)
+    const button=savedButtons.get(value)
+    if(button!==marked){
+      marked?.removeAttribute('aria-pressed')
+      marked=button
+      marked?.setAttribute('aria-pressed','true')
+    }
+    saveColor.disabled=!!button
+    removeColor.disabled=!button
     plane.style.backgroundColor = 'hsl('+hsv.hue+' 100% 50%)'
     marker.style.left = hsv.saturation*100+'%'
     marker.style.top = (1-hsv.brightness)*100+'%'
@@ -146,6 +200,8 @@ export function setupColors(onPick:()=>void) {
   function openColors() {
     hsv = inkToHSV(ink,hsv.hue)
     oldColor.style.backgroundColor = ink
+    if(!notice.textContent)readSaved()
+    drawSaved()
     recent.hidden = !history.length
     recent.firstElementChild!.replaceChildren(...history.map(value=>
       inkButton('Recent',value,()=>{hsv=inkToHSV(value,hsv.hue);previewInk()})
