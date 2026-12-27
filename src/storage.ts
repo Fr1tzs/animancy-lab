@@ -44,6 +44,7 @@ function validateProject(p:Project,binary=false){
         }
         check(typeof s.color==='string'&&/^#[0-9a-f]{6}$/i.test(s.color)&&typeof s.erase==='boolean')
         check(Number.isFinite(s.size)&&s.size>0&&s.size<=3840&&Number.isFinite(s.opacity)&&s.opacity>0&&s.opacity<=1)
+        if(s.nib!==undefined)check(Number.isFinite(s.nib?.angle)&&Number.isFinite(s.nib.aspect)&&s.nib.aspect>=.05&&s.nib.aspect<=1)
         // Legacy strokes omit clip and replay across the entire canvas.
         if(s.clip!==undefined){
           check(Array.isArray(s.clip)&&range(s.clip.length,1,p.width*p.height))

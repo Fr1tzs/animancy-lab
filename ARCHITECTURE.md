@@ -55,7 +55,7 @@ The [UI terminology glossary](UI-GLOSSARY.md) maps the names used in design disc
 | Tool order, labels and shortcuts | `src/toolbox.ts` builds the grid from one list. Add a tool only after its behavior works. |
 | Icon art | Replace a transparent PNG in `ui/icons/`. Register new filenames in `ui/art.css` with an `.art-<id>` class. |
 | Menu entries | `src/menus.ts` connects entries to the existing control IDs and reads their disabled state. Give each action one handler. |
-| Brush styles | `src/toolbox.ts` remembers the preset. `src/main.ts` freezes the style on contact and `src/strokes.ts` maps width to the existing pressure field. Replay and export use the recorded width and opacity. |
+| Brush styles | `src/toolbox.ts` remembers the preset. `src/main.ts` captures the tip on contact. `src/strokes.ts` defines brush widths and maps coordinates for rendering and object erasing. The optional stroke nib stores angle in radians and minor-to-major axis ratio. Older files omit it and keep their round tips. Preserve the nib when moving artwork and transform its angle when rotating or flipping. |
 | Swatches and custom ink | `src/colors.ts` owns the current ink, dialog preview, saved swatches in platform preferences and session history. `ui/colors.css` sizes the palette to its container. Only confirmed ink reaches a new stroke. |
 | Layers and timeline | `src/timeline.ts` keeps thumbnails and controls in sync. `ui/timeline.css` defines frame size, filmstrip and wrapping. Playback only moves the playhead. |
 | Onion skin | `src/onion.ts` defines range and falloff. `src/handles.ts` handles input and markers. Rendering and the timeline use the same list of neighbors. Range belongs to the editing session. |

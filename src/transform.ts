@@ -91,7 +91,10 @@ export function warp(item:Lift,original:Area,p:Pose){
       const {x,y}=m.transformPoint(point)
       return {...point,x,y}
     })
-    ops.push({...op,points,size:Math.min(3840,p.k*op.size),clip})
+    // Reflect the nib with the artwork before applying the rotation.
+    const next={...op,points,size:Math.min(3840,p.k*op.size),clip}
+    if(op.nib)next.nib={...op.nib,angle:p.turn+p.fx*p.fy*op.nib.angle}
+    ops.push(next)
   }
   return {area,ops}
 }

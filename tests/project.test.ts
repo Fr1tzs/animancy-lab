@@ -162,7 +162,7 @@ test('pinch anchors the artwork under moving fingers and clamps zoom',()=>{
   assert.equal(pinch({...view,zoom:.25},to,from).zoom,.25)
 })
 
-import {brushPressure,pressureSource,steadyPoint,strokeEvents} from '../src/strokes.ts'
+import {brushTip,pressureSource,steadyPoint,strokeEvents} from '../src/strokes.ts'
 test('stylus force covers missing pressure without replacing live pen or mouse data',()=>{
   const e={pointerType:'pen',pressure:.5,timeStamp:30,clientX:10,clientY:10} as PointerEvent
   const touch={force:.84,clientX:10,clientY:9,time:24}
@@ -335,13 +335,16 @@ test('clipped pressure strokes survive an editable save and reject invalid clips
   await assert.rejects(readProject(projectBlob(project)))
 })
 
-test('brush styles retain normal pressure, narrow fast ink and level marker width',()=>{
-  const a={x:0,y:0,pressure:.7,tiltX:0,tiltY:0,time:0}
-  const b={...a,x:10,time:10}
-  assert.equal(brushPressure('round',a,b,1),.7)
-  assert.equal(brushPressure('marker',a,b,1),1)
-  const ink=brushPressure('ink',a,b,1)
-  assert(ink>0&&ink<brushPressure('ink',a,{...b,time:80},1))
-  assert.equal(ink,brushPressure('ink',a,{...b,x:20},.5))
-  assert(brushPressure('ink',a,{...b,pressure:.2},1)<ink)
+test('angled brush geometry survives a save and bounds object erasing',async()=>{
+  const point={x:100,y:100,pressure:1,tiltX:0,tiltY:0,time:0}
+  const base={points:[point],color:'#123456',erase:false,opacity:1}
+  const lines=(['round','ink','marker'] as const).map(style=>({...base,...brushTip(style,40)}))
+  const {project}=changeCel(fresh(),()=>lines)
+  assert.deepEqual(await readProject(projectBlob(project)),project)
+  assert.equal(lines[0].nib,undefined)
+  assert(objectSweep([lines[1]]).visit({x:112,y:93}))
+  assert(!objectSweep([lines[1]]).visit({x:107,y:112}))
+  assert(objectSweep([lines[2]]).visit({x:115,y:74}))
+  lines[1].nib!.aspect=0
+  await assert.rejects(readProject(projectBlob(project)))
 })

@@ -71,6 +71,38 @@ async function check(){
     const pixels=()=>page.evaluate(()=>document.querySelector('#paper').toDataURL())
     await tap('onion') // compare actual ink without the adjacent duplicate
     const blank=await pixels()
+    // Equal settings, identical paths. Mouse alone must distinguish all tips.
+    const profiles=[]
+    for(const style of ['round','ink','marker']){
+      await page.click('#brushStyles button[value='+style+']')
+      await page.fill('#size','40')
+      await page.fill('#opacity','100')
+      await page.mouse.move(x-120,y)
+      await page.mouse.down()
+      await page.mouse.move(x+120,y,{steps:12})
+      await page.mouse.up()
+      const profile=await page.evaluate(()=>{
+        const ctx=document.querySelector('#paper').getContext('2d')
+        const alpha=ctx.getImageData(960,450,1,180).data.filter((v,i)=>i%4===3&&v>30)
+        return {width:alpha.length,alpha:Math.max(...alpha)}
+      })
+      profiles.push(profile)
+      await tap('undo')
+      await stroke(x-120,y,240,0)
+      const ramp=await page.evaluate(()=>{
+        const ctx=document.querySelector('#paper').getContext('2d')
+        return [700,960,1220].map(x=>ctx.getImageData(x,450,1,180).data.filter((v,i)=>i%4===3&&v>30).length)
+      })
+      console.log(style,profile,'pen ramp',ramp)
+      assert(ramp[0]<ramp[1]&&ramp[1]<ramp[2],style)
+      await tap('undo')
+      await page.fill('#size','12')
+    }
+    const [round,ink,marker]=profiles
+    assert(ink.width<round.width*.6&&marker.width>round.width*1.35)
+    assert(round.alpha===255&&ink.alpha===255&&marker.alpha>90&&marker.alpha<115)
+    await page.click('#brushStyles button[value=round]')
+    assert.equal(await pixels()===blank,true)
     await stroke(x-120,y,240,0)
     const first=await pixels()
     const widths=await page.evaluate(()=>{

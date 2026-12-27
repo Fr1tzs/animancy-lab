@@ -1,3 +1,4 @@
+import {nibPoint} from './strokes.ts'
 import type {Cel,Stroke,Patch} from './project.ts'
 
 type XY={x:number,y:number}
@@ -15,12 +16,18 @@ function touches(line:Stroke,x:number,y:number){
   }
   if(x<box[0]||y<box[1]||x>box[2]||y>box[3])return false
   if(line.clip&&!line.clip.some(r=>x>=r.x&&x<r.x+r.w&&y>=r.y&&y<r.y+r.h))return false
+  const {nib}=line
+  const point=nib?nibPoint(x,y,nib):{x,y}
   let a=line.points[0]
+  let from=nib?nibPoint(a.x,a.y,nib):a
   for(const b of line.points){
-    const dx=b.x-a.x,dy=b.y-a.y
-    const t=Math.max(0,Math.min(1,((x-a.x)*dx+(y-a.y)*dy)/(dx*dx+dy*dy||1)))
+    const to=nib?nibPoint(b.x,b.y,nib):b
+    const dx=to.x-from.x,dy=to.y-from.y
+    const u=point.x-from.x,v=point.y-from.y
+    const t=Math.max(0,Math.min(1,(u*dx+v*dy)/(dx*dx+dy*dy||1)))
     const r=line.size*(.12+.88*(a.pressure+b.pressure)/2)/2
-    if((x-a.x-t*dx)**2+(y-a.y-t*dy)**2<=r*r)return true
+    if((u-t*dx)**2+(v-t*dy)**2<=r*r)return true
+    from=to
     a=b
   }
   return false

@@ -1,16 +1,20 @@
-import type {Sample} from './project.ts'
+import type {Sample,Nib} from './project.ts'
 
 export type BrushStyle='round'|'ink'|'marker'
 
-// Encode the look in ordinary stroke samples. Replay, selections and older
-// project readers need neither a brush engine nor the artist's preferences.
-export function brushPressure(style:BrushStyle,previous:Sample|undefined,raw:Sample,scale:number){
-  if(style==='marker')return 1
-  if(style==='round')return raw.pressure
-  if(!previous)return raw.pressure*.45
-  const elapsed=Math.max(1,raw.time-previous.time)
-  const speed=Math.hypot(raw.x-previous.x,raw.y-previous.y)*scale/elapsed
-  return raw.pressure*(.18+.82/(1+speed*1.6))
+// Keep width and darkness separate from measured pressure. The same preset
+// works with a full-width mouse sample or a calibrated pen sample.
+export function brushTip(style:BrushStyle,size:number):{size:number,nib?:Nib}{
+  if(style==='ink')return {size:Math.max(1,size*.78),nib:{aspect:.22,angle:-Math.PI/6}}
+  if(style==='marker')return {size:size*1.75,nib:{aspect:.48,angle:-Math.PI/3}}
+  return {size}
+}
+
+// Work in coordinates where the angled tip is circular. Both drawing and
+// object erasing must use the same inverse of rotate(angle) * scale(1,aspect).
+export function nibPoint(x:number,y:number,nib:Nib){
+  const c=Math.cos(nib.angle),s=Math.sin(nib.angle)
+  return {x:c*x+s*y,y:(c*y-s*x)/nib.aspect}
 }
 
 // Scale the filter in screen pixels. Slow, noisy strokes get more smoothing,

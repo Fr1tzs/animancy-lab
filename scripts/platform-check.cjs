@@ -33,7 +33,9 @@ async function run(){
     const project=await download('projectFile','Flipbook.animancy')
     const strokes=JSON.parse(project).assets
     assert.equal(strokes.length,2)
-    assert.equal(strokes[0].points[0].pressure,.45)
+    assert.equal(strokes[0].points[0].pressure,1)
+    assert.equal(strokes[0].nib.aspect,.22)
+    assert.equal(strokes[1].nib.aspect,.48)
     assert.equal(strokes[1].opacity,.4)
     assert.equal(strokes[1].points[0].pressure,1)
     await click('blank')

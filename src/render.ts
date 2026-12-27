@@ -1,3 +1,4 @@
+import {nibPoint} from './strokes.ts'
 import type {Project,Stroke,Sample,Frame,Cel,Rect,Patch} from './project.ts'
 import {pixelPayload,unpackPixels,maskSelection,selectionCuts,type Lasso} from './selection.ts'
 import {onionFrames,type OnionRange} from './onion.ts'
@@ -22,8 +23,17 @@ export function segment(a:Sample,b:Sample,line:Stroke,mask=ink){
   mask.strokeStyle=mask.fillStyle=line.color
   mask.lineCap='round'
   mask.lineWidth=(width(a)+width(b))/2
-  mask.beginPath();mask.moveTo(a.x,a.y);mask.lineTo(b.x,b.y);mask.stroke()
-  mask.beginPath();mask.arc(b.x,b.y,width(b)/2,0,2*Math.PI);mask.fill()
+  const {nib}=line
+  const from=nib?nibPoint(a.x,a.y,nib):a
+  const to=nib?nibPoint(b.x,b.y,nib):b
+  if(nib){
+    mask.save()
+    mask.rotate(nib.angle)
+    mask.scale(1,nib.aspect)
+  }
+  mask.beginPath();mask.moveTo(from.x,from.y);mask.lineTo(to.x,to.y);mask.stroke()
+  mask.beginPath();mask.arc(to.x,to.y,width(b)/2,0,2*Math.PI);mask.fill()
+  if(nib)mask.restore()
 }
 export function startMask(){ink.clearRect(0,0,1920,1080)}
 const clipPaths=new WeakMap<Rect[],Path2D>()

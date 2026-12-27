@@ -80,8 +80,8 @@ function setupBrush(preferences:Preferences,onChange:()=>void){
   }
   const choices=[
     ['round','Round','Round tip with pressure-sensitive width'],
-    ['ink','Ink','Draw slowly for thicker ink and quickly for fine lines'],
-    ['marker','Marker','Even width with translucent, overlapping strokes']
+    ['ink','Ink','Fine angled nib for thin upstrokes and bold downstrokes'],
+    ['marker','Marker','Broad angled tip with translucent, overlapping strokes']
   ] as const
   const saved=preferences.get(key)
   let active:BrushStyle=choices.find(([id])=>id===saved)?.[0]??'round'

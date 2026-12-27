@@ -79,7 +79,7 @@ See [main.ts](src/main.ts) and [workspace.css](ui/workspace.css). The **tool opt
 
 | Preferred name | What to look for | Code locator |
 | --- | --- | --- |
-| Size slider and size readout | Diameter in pixels, remembered separately for Round, Ink, Marker and Pixel eraser | `#size`, `#px` |
+| Size slider and size readout | Base size in pixels, remembered separately for Round, Ink, Marker and Pixel eraser | `#size`, `#px` |
 | Opacity slider and opacity readout | Strength in percent, remembered separately for Round, Ink, Marker and Pixel eraser | `#opacity`, `#pct` |
 | Paint Bucket settings | Replace Size and Opacity while Bucket is selected. On compact screens the toggles sit below Tolerance. | `#bucketOptions` |
 | Tolerance slider and readout | How closely connected pixels must match the tapped color and opacity | `#tolerance`, `#toleranceValue` |
@@ -128,7 +128,7 @@ See [canvas.css](ui/canvas.css) and [main.ts](src/main.ts).
 | Workspace frame | Recessed border around the drawing area | `.workspace` |
 | Viewport | Visible window onto the artwork, including the gray surround | `#desk` |
 | Canvas | White drawing surface. Its edges define the exported frame. | `#paper` |
-| Brush cursor / eraser cursor | Size ring or fine-tip crosshairs for Brush and Pixel eraser | `#tip`, `#tip.fine` |
+| Brush cursor / eraser cursor | Tip outline (round or angled) or fine-tip crosshairs for Brush and Pixel eraser | `#tip`, `#tip.fine` |
 | Tool cursor | Crosshair for selecting or object erasing, move cursor over a selection, grab cursor for panning | `#paper` cursor |
 | Selection marquee | Dashed outline (marching ants) around the active mask. Motion stops with reduced motion enabled. Lasso closes the freehand path on release. | `#region` |
 | Move preview | Temporary artwork position while dragging the selection | `previewMove` in [render.ts](src/render.ts) |

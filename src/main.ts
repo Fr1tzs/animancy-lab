@@ -4,7 +4,7 @@ import {lift,translateLift,clipped,type Lift} from './lift.ts'
 import {combineArea,maskBytes,strips,type Area} from './mask.ts'
 import {bucketPatch} from './bucket.ts'
 import {objectSweep} from './objects.ts'
-import {brushPressure,type BrushStyle,steadyPoint,trackForce,strokeEvents} from './strokes.ts'
+import {brushTip,steadyPoint,trackForce,strokeEvents} from './strokes.ts'
 import {setupInput} from './input.ts'
 import {penPreferences} from './pen.ts'
 import {setupRecovery} from './recovery.ts'
@@ -96,11 +96,14 @@ function updateTip(){
   const {clientX,clientY}=hover
   if(document.elementFromPoint(clientX,clientY)!==paper){tip.hidden=true;return}
   const pressure=line?.points.at(-1)?.pressure??1
-  const diameter=tipDiameter(line?.size??+field('size').value,pressure)*scale
+  const {size,nib}=line??brushTip(tool==='brush'?toolbox.brush():'round',+field('size').value)
+  const diameter=tipDiameter(size,pressure)*scale
   const bounds=desk.getBoundingClientRect()
   tip.style.left=(clientX-bounds.left)+'px'
   tip.style.top=(clientY-bounds.top)+'px'
-  tip.style.width=tip.style.height=diameter+'px'
+  tip.style.width=diameter+'px'
+  tip.style.height=diameter*(nib?.aspect??1)+'px'
+  tip.style.transform='translate(-50%,-50%) rotate('+(nib&&diameter>=6?nib.angle+angle:0)+'rad)'
   tip.classList.toggle('fine',diameter<6)
   tip.hidden=false
 }
@@ -425,7 +428,6 @@ el('play').onclick=()=>{
 }
 
 const force=trackForce(desk)
-let strokeStyle:BrushStyle='round'
 let lastRaw:Sample|undefined
 function coords(e:PointerEvent){
   const r=desk.getBoundingClientRect()
@@ -435,9 +437,7 @@ function coords(e:PointerEvent){
 }
 function sample(e:PointerEvent){
   if(!line)return
-  const raw=coords(e)
-  raw.pressure=brushPressure(strokeStyle,lastRaw,raw,scale)
-  lastRaw=raw
+  lastRaw=coords(e)
   const b=steadyPoint(line.points.at(-1),lastRaw,scale,prefs.strength())
   segment(line.points.at(-1)??b,b,line)
   line.points.push(b)
@@ -482,9 +482,9 @@ function startInput(e:PointerEvent,pan:boolean){
         removeObjects(e)
       }else{
         // Freeze the preset for the entire gesture, including its final sample.
-        strokeStyle=tool==='erase'?'round':toolbox.brush()
+        const strokeStyle=tool==='erase'?'round':toolbox.brush()
         const opacity=+field('opacity').value/100
-        line={...(stencil?{clip:stencil}:{}),points:[],color:colors.value,size:+field('size').value,
+        line={...(stencil?{clip:stencil}:{}),points:[],color:colors.value,...brushTip(strokeStyle,+field('size').value),
           opacity:strokeStyle==='marker'?opacity*.4:opacity,erase:tool==='erase'}
         sample(e);preview(ctx,line)
       }
