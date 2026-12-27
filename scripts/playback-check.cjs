@@ -28,7 +28,10 @@ const drawings=layers.map((_,i)=>assets.map((_,j)=>j).slice(i*50,i*50+50))
 const frames=Array.from({length:120},()=>({hold:1,cels:drawings.map((_,i)=>i)}))
 const payload={width:1920,height:1080,fps:24,formatVersion:3,layers,frames,assets,drawings}
 p.on('dialog',d=>d.accept())
-await p.setInputFiles('#file',{name:'stress.animancy',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(payload))})
+// The browser adapter attaches the file handler when Open is invoked.
+await p.click('#menus > button:first-child')
+const [picker]=await Promise.all([p.waitForEvent('filechooser'),p.click('#open')])
+await picker.setFiles({name:'stress.animancy',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(payload))})
 await p.waitForFunction(()=>document.querySelector('#position').innerText.includes('120'))
 await p.click('#play')
 console.log(await p.evaluate(async()=>{

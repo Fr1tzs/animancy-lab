@@ -21,7 +21,7 @@ import {platform} from './browser.ts'
 import {History,changeCel,editFrame,editLayer,frameAt} from './project.ts'
 import type {State,Stroke,Project,Sample} from './project.ts'
 import {previewObjects,finishStroke,raster,prepare,segment,preview,ghost,tipDiameter} from './render.ts'
-import {readProject,projectBlob} from './storage.ts'
+import {setupFileCommands} from './fileCommands.ts'
 
 const el=(id:string)=>document.getElementById(id)!
 const field=(id:string)=>el(id) as HTMLInputElement
@@ -651,68 +651,15 @@ document.onkeydown=e=>{
 }
 document.onkeyup=e=>{if(e.code==='Space'){space=false;updateTip()}}
 window.onblur=()=>{space=false;hover=undefined;updateTip()}
-const saveMenu=el('saveMenu') as HTMLDialogElement
-let exporting:AbortController|undefined
-el('save').onclick=()=>{
-  stop()
-  const p=book.current.project
-  const seconds=p.frames.reduce((n,f)=>n+f.hold,0)/p.fps
-  el('summary').textContent='1920 × 1080 · '+p.fps+' FPS · '+seconds.toFixed(2)+' seconds'
-  el('exportInfo').textContent='Videos and GIFs use a white background. Save an editable copy to keep your layers.'
-  saveMenu.showModal()
-}
-el('cancelSave').onclick=()=>{exporting?.abort();saveMenu.close()}
-saveMenu.oncancel=()=>{exporting?.abort()}
-async function saveAnimation(format:'gif'|'mp4'){
-  if(exporting)return
-  const task=exporting=new AbortController()
-  const p=book.current.project,info=el('exportInfo')
-  const options=['videoFile','gifFile','projectFile'].map(button)
-  options.forEach(b=>b.disabled=true)
-  try{
-    info.textContent='Preparing '+format.toUpperCase()+'…'
-    const blob=await platform.animation(p,format,n=>info.textContent='Rendering drawing '+n+' of '+p.frames.length+'…',task.signal)
-    if(!task.signal.aborted){
-      if(!await platform.save(blob,'Flipbook.'+format)||task.signal.aborted)return
-      saveMenu.close()
-      status(format.toUpperCase()+' exported · save project to keep edits')
-    }
-  }catch(err){
-    if(!task.signal.aborted)info.textContent=err instanceof Error?err.message:'Could not export. Try another format.'
-  }finally{
-    options.forEach(b=>b.disabled=false)
-    exporting=undefined
-  }
-}
-el('videoFile').onclick=()=>saveAnimation('mp4')
-el('gifFile').onclick=()=>saveAnimation('gif')
-el('projectFile').onclick=async()=>{
-  saveMenu.close()
-  try{
-    // A native save dialog may finish after the user edits or opens another project.
-    const project=book.current.project
-    if(!await platform.save(projectBlob(project),'Flipbook.animancy')||project!==book.current.project)return
+setupFileCommands(platform,{
+  current:()=>book.current,
+  dirty:()=>saved!==book.current.project,
+  stop,status,replaceProject,
+  markSaved(project){
     saved=project
-    checkpoint();recovery.flush()
-  }catch{return status('Download failed. Keep this tab open and retry.')}
-  status('Download requested · check your files')
-}
-el('png').onclick=async()=>{
-  const {project,frame}=book.current
-  try{
-    await platform.save(await platform.png(project,frame),'Drawing-'+(frame+1)+'.png')
-  }catch{status('Could not export PNG. Please retry.')}
-}
-el('open').onclick=()=>{
-  stop()
-  platform.pickProject(openProject)
-}
-async function openProject(name:string,data:Blob){
-  try{
-    const p=await readProject(data)
-    if(saved!==book.current.project&&!confirm('Replace unsaved work? Cancel to save a copy first.'))return
-    replaceProject({project:p,frame:0,layer:0},name)
-  }catch{status('Cannot open this file · check format and version')}
-}
+    checkpoint()
+    recovery.flush()
+  }
+})
 window.onbeforeunload=e=>{recovery.flush();if(saved!==book.current.project){e.preventDefault();e.returnValue=true}}
 setTool(tool);view();refresh()

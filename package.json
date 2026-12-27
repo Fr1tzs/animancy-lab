@@ -1,5 +1,5 @@
 {
   "name":"animancy-lab", "version":"0.2.0", "private":true, "type":"module",
-  "scripts":{"dev":"vite","test":"vitest run","build":"vite build --base=./","check":"tsc --noEmit && npm test && npm run build","offline":"node offline.mjs"},
+  "scripts":{"dev":"vite","test":"vitest run","build":"vite build --base=./","check":"tsc --noEmit && npm test && npm run build","offline":"node offline.mjs","benchmark":"node offline.mjs && node scripts/performance.cjs"},
   "devDependencies":{"@types/node":"^24.0.0","typescript":"~5.9.3","vite":"^7.2.0","vitest":"^4.0.0"}
 }

@@ -7,6 +7,7 @@ Before changing the UI, follow the UI design principles in ARCHITECTURE.md. Pref
 - Inspect git status and the relevant code first. Protect unrelated changes.
 - Define one visible outcome and a behavior that must stay the same. Split broad work into independently verified steps.
 - Keep editor data independent of the screen, renderer and controls. Keep saved strokes editable. Add a round-trip test and migration for any format change.
+- Keep strict TypeScript. Measure and isolate expensive operations before optimizing. Introduce native code only for a measured bottleneck that justifies the complexity. See PERFORMANCE.md.
 - Run npm run check. Test visible changes in the browser using README.md. With only Node 24, run node test-local.mjs and node offline.mjs and explicitly report what remains unverified.
 - Review the diff, save local Git checkpoints of verified changes, and state any gaps. Follow the release workflow below.
 

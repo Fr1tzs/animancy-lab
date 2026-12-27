@@ -2,6 +2,12 @@
 
 One TypeScript application owns one editable Project. The editor replaces affected arrays instead of modifying older snapshots. The selected frame and layer belong to the editing session. Camera-like view controls and onion skins never change saved coordinates.
 
+## Performance principle
+
+Keep the application in strict TypeScript. Measure performance before optimizing, isolate expensive operations, and introduce native code only when a measurable bottleneck justifies the additional complexity.
+
+Use [the repeatable benchmarks](PERFORMANCE.md) before and after a performance change. State the affected device, workload and metric. Try the smallest TypeScript change first. Keep file formats and UI behavior stable. If proposing native code, document the measured gain, maintenance cost and browser fallback.
+
 ## Responsibilities
 
 - src/project.ts defines projects, immutable editing operations, the history cursor and the playback clock. A frame holds one cel per layer and a duration in ticks. A cel contains ordered ink and eraser strokes. Duplicate frames share unchanged data until edited.
@@ -11,6 +17,7 @@ One TypeScript application owns one editable Project. The editor replaces affect
 - src/lift.ts separates the active layer into stationary and floating operations on release. Move the original samples and clips together. Preserve the destination across repeated drags. Reverse traversal keeps previous cuts and erasing from damaging destination ink. Soft-erased pixels use a composited patch for appearance. src/transform.ts maps samples forward and samples mask pixels through the inverse transform. Drag previews use the cached image and never enter history.
 - src/bucket.ts fills a four-connected region from artwork pixels. Read the active layer or visible composite without onion guides. Commit one cropped patch to the selected cel on release. Close gaps temporarily widens barriers by two pixels on each side. Under ink uses the optional patch flag `behind` for destination-over compositing. Missing flags retain the original source-over behavior. Background patches must leave strokes accessible to Object eraser.
 - src/input.ts arbitrates gesture, pen and mouse input. src/pen.ts owns preferences. Keep sampled pressure in the project so changing a curve affects only future strokes.
+- src/fileCommands.ts coordinates the existing Open, Save, PNG and animation commands, including cancellation. Only mark the same project snapshot as saved. The platform adapter owns dialogs for file selection and downloads.
 - src/export.ts composites the visible frame onto white. src/gif.ts writes per-frame palettes and LZW blocks. src/mp4.ts encodes independent AVC samples and writes frame holds as MP4 sample durations. These paths use the artwork raster and never read the interactive cursor or selection overlay.
 - src/render.ts draws masks for pressure-sensitive strokes, applies erasing inside a layer, composites layers and caches up to five full frames. Cached canvases are recycled. Copy pixels synchronously before yielding. Active ink, replay and onion masks must remain independent. Timeline thumbnails are allocated near the visible strip. Pressure and tilt are saved. Tilt does not yet change the brush.
 - src/main.ts connects controls and pointer input to those operations. A complete stroke is one undo step. View transforms are inverted before storing samples. Playback uses elapsed time and a binary search over cumulative holds. Replace the frames array when timing changes. Screen controls never enter exported artwork.

@@ -67,6 +67,8 @@ Keep a working checkpoint. Review git diff and stage just the files for one veri
 
 ## Foundation performance and iPad checks
 
+Run `npm run benchmark` with Chrome and Playwright for automated measurements of drawing latency, playback, memory, project files and fills. See [Performance benchmarks](PERFORMANCE.md) for setup, interpretation and baseline results. The older manual smoke test below measures a different workload.
+
 Run `node offline.mjs` then `node scripts/benchmark.mjs` and open benchmark.html in a clean browser profile. Use the median of three fresh loads. The fixture builds 120 frames, with 160 strokes on the first frame. It measures synchronous refresh, average preparation across seven starts and cached paint submission. It counts thumbnail canvases after 300 ms. These times exclude file decoding, deferred thumbnail completion and display latency.
 
 | Chrome viewport | Refresh before → after | Stroke preparation before → after | Thumbnail canvases before → after |
