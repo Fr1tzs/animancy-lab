@@ -42,6 +42,10 @@ For a future Tauri build, select an implementation at that same import. Reuse th
 - Keep export independent of the interactive canvas. Preserve cancellation, frame holds, transparent PNG and white animation backgrounds.
 - Add runtime modules to offline.mjs in dependency order. Run node scripts/platform-check.cjs after rebuilding the standalone editor.
 
+## Studio artwork
+
+The original PNG sheets supply the brush, eraser, bucket, arrow, hand, undo, redo and layer artwork. The rainbow brand mark is a separate recreation. The small WebP strips in ui/sprites.css embed only the used cells at 112 pixels each. Use square icon boxes to preserve their aspect ratio. Keep the same assets available to the Vite and standalone builds. The toolbar and Pen and touch share one stabilization preference.
+
 ## UI design principles
 
 **Increase capability through contextual controls, direct manipulation, and intelligent defaults before increasing the number of visible tools.**
@@ -66,7 +70,7 @@ The [UI terminology glossary](UI-GLOSSARY.md) maps the names used in design disc
 | Colors, fonts, raised and pressed borders | `style.css` defines shared CSS variables and base controls. |
 | Workspace layout, button sizes and narrow screens | `ui/workspace.css` arranges the regions. `ui/canvas.css` keeps the drawing surface, cursor and selection aligned. |
 | Tool order, labels and shortcuts | `src/toolbox.ts` builds the grid from one list. Add a tool only after its behavior works. |
-| Icon art | Replace a transparent PNG in `ui/icons/`. Register new filenames in `ui/art.css` with an `.art-<id>` class. |
+| Icon art | Use `ui/sprites.css` for the supplied icon strips and `ui/art.css` for shared icon shapes. Keep legacy artwork separate. |
 | Menu entries | `src/menus.ts` connects entries to the existing control IDs and reads their disabled state. Give each action one handler. |
 | Brush styles | `src/toolbox.ts` remembers the preset. `src/main.ts` captures the tip on contact. `src/strokes.ts` defines brush widths and maps coordinates for rendering and object erasing. The optional stroke nib stores angle in radians and minor-to-major axis ratio. Older files omit it and keep their round tips. Preserve the nib when moving artwork and transform its angle when rotating or flipping. |
 | Swatches and custom ink | `src/colors.ts` owns the current ink, dialog preview, saved swatches in platform preferences and session history. `ui/colors.css` sizes the palette to its container. Only confirmed ink reaches a new stroke. |

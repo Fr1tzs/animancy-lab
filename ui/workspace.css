@@ -1,275 +1,128 @@
-/* Share the top row between the application name, menus and document. */
+/* The tool options reserve the same space as you switch tools. */
+body { background:#e5edf5 }
 header {
-  display:grid;
-  grid-template-columns:auto minmax(0,1fr);
-  align-items:center;
-  background:linear-gradient(90deg,#000080,#104494);
-  color:white;
+  display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center;
+  background:var(--panel); box-shadow:var(--edge); border-radius:0 0 25px 25px;
+  padding:5px 14px 0; position:relative; z-index:4;
 }
-.titlebar { display:flex; align-items:center; gap:8px; padding:0 19px 0 12px; font-size:16px; min-height:36px }
+.titlebar,.toolbar,.tool-options,.project-actions,#selectionTools,#brushStyles,#erasers,#bucketOptions {
+  display:flex; align-items:center; gap:6px;
+}
+.titlebar { padding-right:16px; font-size:clamp(15px,1.35vw,22px); line-height:1.08 }
+.titlebar strong span { display:block; font-weight:400; font-size:.9em }
+.art-brand { width:clamp(38px,3.5vw,64px); aspect-ratio:1 }
 #documentName,#status {
-  position:absolute;
-  right:16px;
-  max-width:18%;
-  white-space:nowrap;
-  overflow:hidden;
-  text-overflow:ellipsis;
-  font-size:14px;
-  pointer-events:none;
+  position:absolute; bottom:8px; right:20px; font-size:14px;
+  max-width:21%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
 }
-#status { right:calc(18% + 30px); max-width:22%; font-size:13px }
-header:has(#selectionActions button:not([hidden])) :is(#documentName,#status) { display:none }
-.toolbar,.tool-options,.project-actions,#selectionTools {
-  display:flex;
-  align-items:center;
-  gap:10px;
-}
-.toolbar {
-  grid-column:1/-1;
-  background:var(--face);
-  color:var(--dark);
-  padding:6px 11px 7px;
-  box-shadow:var(--divider);
-  gap:15px;
-}
-#colors { flex:0 1 470px }
-#paletteIcon .art { width:98%; height:98%; display:block; margin:auto }
-.tool-options,.project-actions { box-shadow:var(--side); padding-left:clamp(9px,1.2vw,20px) }
-.tool-options {
-  min-width:0;
-  flex:1 0 308px;
-  justify-content:space-evenly;
-  gap:18px;
-  min-height:44px;
-}
+#status { right:calc(21% + 36px); max-width:32%; color:#365774 }
+header:has(#selectionActions button:not([hidden])) :is(#status,#documentName),.statusbar { display:none }
+#menus { grid-column:1/-1; min-height:36px }
+.toolbar { gap:clamp(6px,1.2vw,24px); min-width:0 }
+#colors { flex:0 0 clamp(225px,17vw,324px); padding-left:10px; border-left:1px solid #b4c7d8 }
+.tool-options { min-width:0; flex:1; min-height:58px; gap:clamp(5px,1vw,20px) }
 .tool-options label {
-  flex:1;
-  display:grid;
-  grid-template-columns:1fr auto;
-  align-items:center;
-  max-width:275px;
-  min-width:0;
-  font-weight:bold;
+  flex:1; min-width:0; max-width:200px; display:grid; grid-template-columns:auto 1fr;
+  align-items:center; column-gap:5px; white-space:nowrap; font-variant-numeric:tabular-nums;
 }
-.tool-options output { text-align:right; font-weight:normal; font-variant-numeric:tabular-nums }
-.tool-options input[type=range] {
-  appearance: none;
-  min-width: 0;
-  grid-column: 1 / -1;
-  width: 100%;
-  height: 24px;
-  margin: 0;
-  background: transparent;
-  cursor: pointer;
-  touch-action: none;
+.tool-options label:has(input:disabled) { opacity:.55 }
+.tool-options label.stabilizer { display:flex; flex:none; align-items:center }
+.stabilizer select,dialog select { font:inherit; padding:4px; background:var(--glass); color:inherit; border-radius:6px; border:1px solid var(--shadow) }
+.tool-options:has(#brushStyles[hidden]) .stabilizer,
+:is(#selectionTools,#bucketOptions):not([hidden])~label,
+.tool-options:has(#brushStyles[hidden]):has(#erasers[hidden])>label { display:none }
+.tool-options input[type=range],.zoom input {
+  appearance:none; height:26px; grid-column:1/-1; min-width:0; width:100%;
+  cursor:pointer; margin:0; background:transparent; touch-action:none
 }
-.tool-options input::-webkit-slider-runnable-track { height: 6px; box-shadow: var(--sunken); background: #878787 }
-.tool-options input::-moz-range-track { height: 6px; box-shadow: var(--sunken); background: #878787 }
-.tool-options input::-webkit-slider-thumb {
-  appearance: none;
-  width: 16px;
-  height: 19px;
-  margin-top: -7px;
-  border: 0;
-  background: var(--face);
-  box-shadow: var(--raised);
+:is(.tool-options,.zoom) input::-webkit-slider-runnable-track {
+  height:6px; border-radius:6px; background:#bdd1e1; box-shadow:var(--sunken)
 }
-.tool-options input::-moz-range-thumb {
-  width: 16px;
-  height: 19px;
-  border: 0;
-  border-radius: 0;
-  background: var(--face);
-  box-shadow: var(--raised);
+:is(.tool-options,.zoom) input::-webkit-slider-thumb {
+  appearance:none; width:18px; height:18px; margin-top:-6px; border-radius:50%;
+  background:var(--glass); box-shadow:var(--raised)
 }
-
-#selectionTools { gap:4px; width:100%; justify-content:center }
-#selectionTools:not([hidden])~label { display:none }
-#selectionTools button { flex:1; max-width:124px }
-.project-actions { gap:6px }
-.project-actions button { padding:3px 7px; min-width:48px; height:43px; font-size:12px; font-weight:600 }
-.project-actions .art { display:block; width:25px; height:21px; margin:0 auto 1px }
-#save { margin-left:3px; min-width:60px }
+:is(.tool-options,.zoom) input::-moz-range-track { height:6px; background:#bdd1e1; border-radius:6px }
+:is(.tool-options,.zoom) input::-moz-range-thumb { width:18px; height:18px; background:var(--glass); border-radius:50% }
+.tool-options button { min-height:40px; padding:5px clamp(6px,.85vw,16px) }
+.tool-options button[aria-pressed=true] { background:linear-gradient(#edfaff,#bfe9ff); box-shadow:var(--sunken) }
+#brushStyles button { display:grid; justify-items:center; line-height:16px; gap:2px }
+#brushStyles svg { width:32px; height:15px }
+#bucketOptions { width:100% }
+#bucketOptions label { max-width:220px }
+.project-actions { padding-left:12px; border-left:1px solid #b7cbdc; gap:10px }
+.project-actions button { padding:4px; width:clamp(42px,3vw,54px); aspect-ratio:1; background:transparent; box-shadow:none }
+.project-actions button:hover,.history-rail button:hover,#toolGrid button:hover { background:#cee7f6 }
+.project-actions svg { width:100%; height:100%; filter:drop-shadow(0 2px 2px #22426b33) }
+#fit { width:62px; aspect-ratio:auto; min-height:36px; background:var(--glass); box-shadow:var(--raised) }
 main {
-  --rail:72px;
-  display:grid;
-  grid-template-columns:auto minmax(0,1fr);
-  min-height:0;
+  --rail:clamp(64px,4.8vw,88px);
+  display:grid; grid-template-columns:auto minmax(0,1fr) auto; min-height:0;
+  background:radial-gradient(ellipse,#f1f5f9,#e2eaf3)
 }
-#toolbox {
-  display:flex;
-  container:toolbox / size;
-  flex-direction:column;
-  justify-content:space-between;
-  gap:5px;
-  padding:7px 0 7px 6px;
-  overflow-y:auto;
-  scrollbar-width:thin;
+#toolbox,.history-rail {
+  display:flex; flex-direction:column; background:var(--panel); box-shadow:var(--edge);
+  padding:10px 5px; border-radius:0 24px 24px 0;
 }
-#toolGrid {
-  display:grid;
-  flex:1;
-  grid-auto-rows:minmax(42px,1fr);
-  max-height:365px;
-  gap:4px;
+.tool-dock .panel-window { overflow:visible }
+.tool-dock.squashing .panel-window { overflow:clip }
+#toolGrid { display:flex; flex-direction:column; height:100%; gap:5px }
+.history-rail { border-radius:24px 0 0 24px; width:var(--rail); justify-content:flex-end; gap:6px }
+#toolGrid button,.history-rail button {
+  width:100%; min-height:38px; height:min(18%,calc(var(--rail) - 10px));
+  display:grid; place-items:center; padding:2px; background:transparent; box-shadow:none; border-radius:10px
 }
-#toolGrid button {
-  display:grid;
-  grid-template-rows:minmax(0,1fr) auto;
-  justify-items:center;
-  gap:2px;
-  padding:5px 2px;
-  font-size:14px;
-  box-shadow:none;
+.history-rail button { font-size:0; height:calc(var(--rail) - 10px) }
+#toolGrid .art,.history-rail .art { width:min(calc(var(--rail) - 19px),6.6dvh); aspect-ratio:1; filter:drop-shadow(0 2px 2px #20476b22) }
+.history-rail .art { width:calc(var(--rail) - 24px) }
+#toolGrid #pan { margin-top:auto }
+#toolGrid button[aria-pressed=true] { box-shadow:var(--active); background:#def4fe }
+@media(max-width:1310px){
+  .tool-options label.stabilizer { display:none }
+  .project-actions { gap:3px; padding-left:5px }
+  .titlebar { padding-right:7px }
+  #colors { padding-left:6px }
+  .tool-options { gap:6px }
+  .toolbar { gap:8px }
+  #selectionTools button { padding-inline:6px; font-size:14px }
 }
-#toolGrid .art { width:100%; height:100%; max-height:36px }
-#toolGrid :is(.art-brush,.art-erase) { width:56% }
-#toolGrid .art-brush { transform:rotate(33deg) scale(1.15) }
-#toolGrid .art-erase { transform:rotate(29deg) scale(.92) }
-#toolGrid button:hover { box-shadow:var(--raised) }
-#toolGrid button[aria-pressed=true] {
-  background:var(--dither),var(--face);
-  box-shadow:var(--sunken);
-  font-weight:bold;
+@media(max-width:1120px){
+  .titlebar strong,#erasers button span,#brushStyles span { display:none }
+  .tool-options button { font-size:14px; padding-inline:6px }
+  #brushStyles button { min-width:40px }
+  #brushStyles svg { height:20px }
+  #colors { flex-basis:218px }
+  #status { max-width:27% }
 }
-.view-tools { padding-top: var(--pad); border-top: 1px solid var(--shadow); box-shadow: inset 0 1px var(--light) }
-.view-tools button { min-height: 36px; padding: 5px 2px }
-.zoom { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 3px }
-.zoom button { font-size: 22px }
-#fit { grid-area: 2 / 1 / 3 / 3; font-size: 14px; display: flex; align-items: center; justify-content: center; gap: 4px }
-#fit .art { width: 21px; height: 17px }
-
-.wide,.statusbar { display:none }
-@container toolbox (height < 325px) {
-  .view-tools { display:none }
-  #toolGrid { grid-auto-rows:minmax(32px,1fr) }
-  #toolGrid button { grid-template:1fr / 22px 1fr; align-items:center; font-size:12px; gap:1px; padding-block:2px }
-  #toolGrid .art { height:22px; width:20px }
-}
-@media(max-width:1080px){
-  .toolbar { gap:7px }
-  .tool-options { flex:1; display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:1fr 1fr; gap:2px; min-height:76px }
-  .tool-options label { grid-template-columns:55px minmax(45px,1fr) 53px; gap:5px; max-width:none }
-  .tool-options input[type=range] { grid-row:1; grid-column:2 }
-  .tool-options output { grid-column:3 }
-  #selectionTools { grid-row:1/3 }
-  .project-actions { gap:3px }
-  #colors { flex:0 0 39% }
-  #status { right:calc(18% + 24px); max-width:14% }
-  #toolGrid { max-height:395px }
-}
-@media(max-width:900px){
-  header:has(#selectionActions button:not([hidden])) .titlebar { display:none }
-  header:has(#selectionActions button:not([hidden])) #menus { grid-column:1/-1 }
-  #status:not(:empty) { right:12px; max-width:32% }
-  .titlebar:has(#status:not(:empty)) #documentName { display:none }
+@media(max-width:990px){
+  header { padding-inline:7px }
+  .titlebar { padding-right:3px }
+  .art-brand { width:32px }
+  #documentName { display:none }
+  #status { right:10px; max-width:38% }
+  #fit { display:none }
+  .tool-options { display:grid; grid-template-columns:auto minmax(0,1fr); grid-template-rows:36px 36px; gap:2px 6px }
+  #erasers,#brushStyles { grid-row:1/3; gap:2px }
+  #erasers { flex-direction:column }
+  .tool-options button { min-height:36px }
+  .tool-options label { grid-template-columns: auto minmax(36px,1fr) 45px; max-width:none; font-size:14px }
+  .tool-options input[type=range] { grid-column:2; grid-row:1 }
+  .tool-options output { grid-column:3; text-align:right }
+  #selectionTools,#bucketOptions { grid-area:1/1/3/3; display:grid; grid-template-columns:repeat(3,1fr); gap:3px }
+  #selectionTools:not(.editing) { display:flex }
+  #bucketOptions label { grid-column:1/-1; max-width:none }
+  #selectionTools.transforming { grid-template-columns:1fr 1fr }
+  .project-actions button { width:38px }
+  #colors { flex-basis:210px }
+  #brushStyles button { padding:3px; min-width:36px }
 }
 @media(max-width:740px){
-  header { display:block }
-  .titlebar { min-height:26px; padding:0 6px }
-  .tool-options { min-height:36px }
-  #status:not(:empty) { max-width:52% }
+  .toolbar { flex-wrap:wrap }
+  #colors { flex:1 }
+  .tool-options { order:3; flex:1 0 100% }
+  .titlebar { align-self:start }
+  .titlebar,#status { display:none }
+  .toolbar { grid-column:1/-1 }
+  main { --rail:46px }
+  #toolGrid { overflow-y:auto }
 }
-@media(max-width:740px) {
-  .titlebar { font-size: 14px }
-  .titlebar #status { font-size: 11px }
-  .toolbar { flex-wrap: wrap; gap: 5px; padding: 4px 5px 6px }
-  #colors { flex: 1 1 calc(100% - 170px); max-width: none }
-  .tool-options { order:3; flex:1 0 100%; display:flex; box-shadow:none; padding:0; gap:14px }
-  #selectionTools { min-height: 27px }
-  #selectionTools button { min-height: 27px }
-  main { --rail:75px }
-
-}
-@media(max-width:505px) {
-  .project-actions { display:none }
-  #colors { flex-basis: 100% }
-  .tool-options { gap:6px }
-  .tool-options label { grid-template-columns: auto 1fr 45px; font-size: 11px; gap: 4px }
-  #documentName { display:none }
-  #status { overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
-}
-/* Brush and eraser modes stay in the options row. Switching modes never shifts the canvas. */
-:is(#erasers,#brushStyles) { display:flex; gap:3px }
-:is(#erasers,#brushStyles) button { min-width:68px; min-height:44px; padding:6px 10px; font-size:15px }
-:is(#erasers,#brushStyles) button[aria-pressed=true] { color:white; background:var(--navy); box-shadow:var(--sunken) }
-:is(#erasers,#brushStyles) button[aria-pressed=true]:focus-visible { outline-color:white }
-.tool-options label:has(input:disabled) { opacity:.55 }
-.tool-options input:disabled { cursor:default }
-.tool-options:has(:is(#erasers,#brushStyles):not([hidden])) { gap:10px }
-@media (min-width:1081px) {
-  .tool-options:has(:is(#erasers,#brushStyles):not([hidden])) { flex-basis:435px }
-}
-@media (max-width:1290px) {
-  #erasers button span { display:none }
-}
-@media (min-width:741px) and (max-width:1080px), (max-width:550px) {
-  .tool-options:has(:is(#erasers,#brushStyles):not([hidden])) {
-    display:grid;
-    grid-template-columns:auto minmax(0,1fr);
-    grid-template-rows:1fr 1fr;
-    gap:4px 6px;
-  }
-  :is(#erasers,#brushStyles) { grid-row:1 / 3; flex-direction:column }
-  :is(#erasers,#brushStyles) button { min-width:60px; min-height:36px; font-size:14px; padding:5px }
-  :is(#erasers,#brushStyles):not([hidden]) ~ label { grid-template-columns:auto minmax(32px,1fr) 49px; gap:3px }
-}
-
-/* Keep all three presets one tap away when labels no longer fit. */
-#brushStyles { flex-direction:row }
-#brushStyles button {
-  min-width:54px; padding:3px 7px; display:grid; place-items:center;
-  font-size:14px; line-height:16px;
-}
-#brushStyles svg { width:32px; height:20px }
-@media(max-width:1080px){
-  #brushStyles button { min-width:36px; min-height:42px; padding:3px }
-  #brushStyles svg { width:28px }
-  #brushStyles span { display:none }
-}
-@media(min-width:741px) and (max-width:810px){
-  #colors { flex-basis:36% }
-  #brushStyles:not([hidden]) ~ label { grid-template-columns:auto minmax(36px,1fr) 44px }
-}
-
-/* Replace the sliders in place. Compact widths keep all three switches visible. */
-#bucketOptions:not([hidden]) ~ label { display:none }
-#bucketOptions { display:flex; align-items:center; gap:5px; width:100%; grid-row:1/3 }
-#bucketOptions button { min-height:44px; padding:6px 9px; font-size:14px }
-#bucketOptions button[aria-pressed=true] { background:var(--navy); color:white; box-shadow:var(--sunken) }
-#bucketOptions button[aria-pressed=true]:focus-visible { outline-color:white }
-#bucketOptions label { margin-right:6px; max-width:none }
-#bucketOptions output { min-width:48px; padding:0 }
-@media(min-width:1081px){
-  .tool-options:has(#bucketOptions:not([hidden])) { flex-basis:454px }
-}
-@media(max-width:1080px){
-  #bucketOptions { display:grid; grid-template-columns:repeat(3,1fr); gap:3px }
-  #bucketOptions label { grid-column:1/-1; grid-template-columns:auto 1fr 49px; font-size:14px; margin:0 }
-  #bucketOptions button { padding:3px; min-height:36px; font-size:14px }
-}
-@media(min-width:741px) and (max-width:840px){
-  #bucketOptions button { font-size:13px; padding-inline:2px; white-space:normal }
-}
-
-#selectionTools button { min-height:42px; padding-inline:6px; font-size:14px }
-#selectionTools button[aria-pressed=true] { background:var(--navy); color:white; box-shadow:var(--sunken) }
-#selectionTools button[aria-pressed=true]:focus-visible { outline-color:white }
-@media(min-width:1081px) {
-  .tool-options:has(#selectionTools:not([hidden])) { flex-basis:435px }
-}
-@media(min-width:741px) and (max-width:1080px), (max-width:420px) {
-  #selectionTools { display:grid; grid-template-columns:repeat(6,1fr); gap:3px }
-  #selectionTools button { grid-column:span 2; max-width:none; min-height:36px; padding-inline:3px }
-  #selectionTools [aria-pressed] { grid-column:span 3 }
-}
-
-#selectionTools.editing button { flex:auto; min-width:0 }
-@media(min-width:741px) and (max-width:1080px), (max-width:420px){
-  #selectionTools.editing button { grid-column:span 2; font-size:13px }
-  #selectionTools #rectangle,#selectionTools #lasso { grid-column:span 3 }
-  #selectionTools:not(.editing) { display:flex }
-  #selectionTools:not(.editing) button { min-width:0 }
-}
-
-#selectionTools.transforming button { grid-column:span 3 }

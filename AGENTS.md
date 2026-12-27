@@ -21,6 +21,8 @@ The owner has authorized routine publication of requested Animancy Lab code and 
 
 ## Working across coding assistants
 
+Maintain [FEATURES.md](FEATURES.md) as the user-facing record of shipped capabilities. In the same change as any feature addition, change or removal, update its usage, limitations, persistence and device differences there. Verify the guide against the tested application and keep proposals separate. Check the README and glossary for conflicting descriptions before release.
+
 Use the preferred names in [UI-GLOSSARY.md](UI-GLOSSARY.md) in design discussions, implementation notes and tests. When adding, renaming or removing a component, update its glossary entry in the same change. Include contextual and narrow-screen states.
 
 Keep shared instructions here. See [ARCHITECTURE.md](ARCHITECTURE.md#drawing-input-and-eraser-decisions) for invariants and [README.md](README.md#checking-pen-and-eraser-changes) for repeatable checks. Keep provider-specific entry points short.

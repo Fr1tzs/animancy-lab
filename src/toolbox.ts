@@ -130,7 +130,8 @@ export function setupToolbox(preferences:Preferences,choose:(id:ToolId)=>void,se
     const icon = document.createElement('span')
     icon.className = 'art art-'+tool.id
     icon.setAttribute('aria-hidden','true')
-    button.append(icon,tool.label)
+    button.setAttribute('aria-label',tool.label)
+    button.append(icon)
     grid.append(button)
     return {tool,button}
   })

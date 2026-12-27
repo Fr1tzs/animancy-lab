@@ -22,13 +22,15 @@ export function setupTimeline(actions: TimelineActions) {
       <button id="removeLayer" title="Delete selected layer" aria-label="Delete selected layer">−</button>
     </div>
     <div class="strip">
-      <strong>Timeline</strong>
       <div class="transport">
         <button id="play" title="Play" aria-label="Play">
           <span class="art art-play" aria-hidden="true"></span><span class="play-label">Play</span>
         </button>
         <button id="onion" title="Onion skin — drag the purple and coral handles on the filmstrip" aria-label="Onion skin">
-          <span class="art art-onion" aria-hidden="true"></span><span class="onion-label">Onion skin</span>
+          <svg viewBox="0 0 32 32" aria-hidden="true">
+            <defs><linearGradient id="bulb"><stop stop-color="#b97161"/><stop offset=".4" stop-color="#fbe6d5"/><stop offset="1" stop-color="#a96055"/></linearGradient></defs>
+            <g fill="url(#bulb)" stroke="#915956" stroke-width="1"><path d="M15 2C17 14 2 10 2 21C2 33 30 33 30 21C30 11 19 14 17 2Z"/><path d="M16 5C15 14 3 23 16 30C29 23 18 14 16 5Z"/></g>
+          </svg><span class="onion-label">Onion skin</span>
         </button>
       </div>
       <div class="timing">
@@ -41,11 +43,17 @@ export function setupTimeline(actions: TimelineActions) {
         <button id="right" title="Move frame right" aria-label="Move frame right">→</button>
       </div>
       <div class="frame-edits">
-        <button id="copy" title="Duplicate frame">Duplicate</button>
-        <button id="remove" title="Delete frame">Delete</button>
-        <button id="blank" title="Add blank frame">+ Frame</button>
+        <button id="blank" title="Add blank frame" aria-label="Add blank frame">+</button>
+        <button id="copy" title="Duplicate frame" aria-label="Duplicate frame"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 16H2V2H16V5M7 7H21V21H7Z"/></svg></button>
+        <button id="remove" title="Delete frame" aria-label="Delete frame"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6H22M8 6V3H16V6M5 6L6 21H18L19 6M10 9V18M14 9V18"/></svg></button>
+      </div>
+      <div class="zoom">
+        <button id="less" aria-label="Zoom out" title="Zoom out">-</button>
+        <input type="range" aria-label="Zoom" id="zoomRange" min="25" max="1000" value="100">
+        <button id="more" aria-label="Zoom in" title="Zoom in">+</button>
       </div>
     </div>
+    <strong class="timeline-heading">Timeline</strong>
     <div id="layers" role="group" aria-label="Drawing layers"></div>
     <div class="filmstrip">
       <div id="frames" role="group" aria-label="Animation frames"></div>

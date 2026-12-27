@@ -18,7 +18,16 @@ export function penPreferences(preferences:Preferences){
     if(['0','14','28','55'].includes(saved?.steady))steady.value=saved.steady
     only.checked=saved?.only===true
   }catch{/* Preferences are optional in private browsing. */}
+  // Both controls edit the same stored preference, even after reopening Pen and touch.
+  const quick=document.getElementById('brushSteady') as HTMLSelectElement
+  quick.innerHTML=steady.innerHTML
+  quick.value=steady.value
+  quick.onchange=()=>{
+    steady.value=quick.value
+    steady.dispatchEvent(new Event('change',{bubbles:true}))
+  }
   dialog.onchange=()=>{
+    quick.value=steady.value
     preferences.set(key,JSON.stringify({only:only.checked,sensitivity:slider.valueAsNumber,steady:steady.value}))
   }
   let low=1,high=0,current=0,id=-1,source=''

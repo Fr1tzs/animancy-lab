@@ -56,6 +56,7 @@ const timeline = setupTimeline({
 })
 const colors = setupColors(platform.preferences,()=>{if(tool!=='bucket')setTool('brush')})
 setupMenus()
+el('openFile').onclick=()=>button('open').click()
 const actions=document.createElement('section')
 actions.id='selectionActions'
 for(const id of ['transformArea','copyArt','pasteArt','deleteArea','clearBox'])actions.append(el(id))
@@ -254,7 +255,7 @@ function drawTransform(){
   outline()
 }
 function transformMode(enabled:boolean){
-  for(const node of document.querySelectorAll<HTMLElement>('#menus,aside,.project-actions,#timeline,#colors')){
+  for(const node of document.querySelectorAll<HTMLElement>('#menus,aside,.history-rail,.project-actions,#timeline,#colors')){
     node.inert=enabled
   }
   if(!enabled){transform=undefined;toolbox.show(tool);paint()}
@@ -375,11 +376,14 @@ function view(){
   scale=Math.max(.01,Math.min((desk.clientWidth-26)/paper.width,(desk.clientHeight-26)/paper.height))*zoom
   paper.style.transform='translate(-50%,-50%) translate('+dx+'px,'+dy+'px) rotate('+angle+'rad) scale('+scale+')'
   outline()
+  field('zoomRange').value=String(Math.round(100*zoom))
+  el('fit').textContent=Math.round(100*zoom)+'%'
   el('zoomStatus').textContent='Zoom '+Math.round(100*zoom)+'%'
   updateTip()
 }
 new ResizeObserver(view).observe(desk)
 function magnify(factor:number){zoom=Math.min(10,Math.max(.25,zoom*factor));view()}
+field('zoomRange').oninput=()=>{zoom=+field('zoomRange').value/100;view()}
 el('less').onclick=()=>magnify(.8)
 el('more').onclick=()=>magnify(1.25)
 el('fit').onclick=()=>{zoom=1;angle=dx=dy=0;view()}
@@ -617,7 +621,7 @@ const interacting=setupInput(desk,{
 setupPanels(platform.preferences,interacting)
 document.addEventListener('click',e=>{if(interacting())e.stopPropagation()},true)
 document.onkeydown=e=>{
-  if(interacting()||document.querySelector('dialog[open]')||(e.target instanceof HTMLInputElement&&e.target.type==='number'))return
+  if(e.target instanceof HTMLSelectElement||interacting()||document.querySelector('dialog[open]')||(e.target instanceof HTMLInputElement&&e.target.type==='number'))return
   if(transform){
     if(e.key==='Escape')button('cancelArea').click()
     else if(['[',']','+','=','-'].includes(e.key)&&!e.ctrlKey&&!e.metaKey){

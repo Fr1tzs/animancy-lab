@@ -28,8 +28,8 @@ Start in [index.html](index.html) and [menus.ts](src/menus.ts). The menu bar ope
 
 | Preferred name | What to look for | Code locator |
 | --- | --- | --- |
-| Title bar | Navy strip shared with menus on tablets and desktops | `.titlebar` |
-| App title | Animancy Lab | `.titlebar strong` |
+| Title bar | Rainbow logo and wordmark beside the color controls. Compact widths hide the wordmark. | `.titlebar` |
+| App title | Animancy Lab Studios | `.titlebar strong` |
 | Project name | Untitled or the loaded file name | `#documentName` |
 | Project status message | Unsaved changes, save feedback or errors | `#status` |
 | Menu bar | File, Edit, View, Animation and Colors | `#menus` |
@@ -41,7 +41,7 @@ Start in [index.html](index.html) and [menus.ts](src/menus.ts). The menu bar ope
 | Colors menu | Edit colors | `#commands-Colors` |
 | Menu command, shortcut label and separator | Action row, key combination and dividing line | `#menus div button`, `kbd`, `hr` |
 
-The **main toolbar** (`.toolbar`) sits below the menu bar. It contains the color toolbar, tool options and project actions.
+The **main toolbar** (`.toolbar`) sits above the menu bar. It contains the color toolbar, tool options and project actions.
 
 ## Color toolbar
 
@@ -51,8 +51,8 @@ See [colors.ts](src/colors.ts) and [colors.css](ui/colors.css).
 | --- | --- | --- |
 | Color toolbar | Entire group at the left of the main toolbar | `#colors` |
 | Palette icon button | Clickable painter’s palette that opens Edit colors | `#paletteIcon` |
-| Active color swatch | Large square showing the current brush color. Opens Edit colors. | `#palette .ink-current` |
-| Color palette | 12 preset colors in one or two rows | `.ink-grid` |
+| Active color swatch | Large circle showing the current brush color. Opens Edit colors. | `#palette .ink-current` |
+| Color palette | 12 preset colors in two rows | `.ink-grid` |
 | Preset swatch | One color button in the grid. Choosing it activates Brush. | `.ink-grid .ink-swatch` |
 | Selected preset swatch | Marked preset matching the active color. A custom color may have no match. | `.ink-grid [aria-pressed=true]` |
 
@@ -63,7 +63,7 @@ See [colors.ts](src/colors.ts) and [colors.css](ui/colors.css).
 | Preferred name | What to look for | Code locator |
 | --- | --- | --- |
 | Color field and selection marker | Square for saturation and brightness and the marker showing the chosen point | `.ink-plane`, `.ink-plane i` |
-| Hue slider | Rainbow strip and draggable thumb | `.ink-hue input` |
+| Hue slider | Vertical rainbow strip and draggable thumb | `.ink-hue input` |
 | Hue, saturation and brightness fields | Three number inputs, in degrees and percentages | `.ink-values input` |
 | Hex field | Six-digit color code | `.ink-hex` |
 | Current color preview | Color in use before editing | `.ink-old` |
@@ -99,15 +99,18 @@ See [main.ts](src/main.ts) and [workspace.css](ui/workspace.css). The **tool opt
 | Eraser mode buttons | Pixel and Object beside Size and Opacity when Eraser is selected. The highlighted mode is remembered in this browser. | `#erasers` |
 | Pixel eraser mode | Erase parts of artwork, including pasted pixels | `#pixels` |
 | Object eraser mode | Remove whole brush strokes on the active layer. One sweep is one undo. Size and Opacity are disabled. | `#objects` |
+| Stabilizer shortcut | Wide-screen Brush control linked to Stroke stabilization in Pen and touch | `#brushSteady` |
 | Project actions | Button group at the right of the main toolbar | `.project-actions` |
-| Undo button / Redo button | Reverse or reapply an edit | `#undo`, `#redo` |
-| Save project button | Save project or Save, depending on available space | `#save` |
+| Open project button | Document with green arrow. Opens the same file picker as File > Open project. | `#openFile` |
+| History rail | Right-side panel for Undo and Redo | `.history-rail` |
+| Undo button / Redo button | Reverse or reapply an edit on the history rail | `#undo`, `#redo` |
+| Save project button | Blue disk at the top right | `#save` |
 
 ## Left toolbox
 
-The **toolbox grip** (`.tool-dock .panel-grip`) is the gray arrow tab straddling the right edge. Drag left to collapse or right to restore. Both grips remain visible on narrow screens and support tapping, clicking, Enter and Space.
+The **toolbox grip** (`.tool-dock .panel-grip`) is the pale blue arrow tab straddling the right edge. Drag left to collapse or right to restore. Both grips remain visible on narrow screens and support tapping, clicking, Enter and Space.
 
-See [toolbox.ts](src/toolbox.ts). The **left toolbox** (`aside`) contains the single-column **tool grid** (`#toolGrid`) and the **view controls** (`.view-tools`).
+See [toolbox.ts](src/toolbox.ts). The **left toolbox** (`aside`) contains the single-column **tool grid** (`#toolGrid`).
 
 | Preferred name | What to look for | Code locator |
 | --- | --- | --- |
@@ -116,8 +119,9 @@ See [toolbox.ts](src/toolbox.ts). The **left toolbox** (`aside`) contains the si
 | Eraser tool | Activate the last eraser mode and show its buttons in the main toolbar | `#erase` |
 | Select tool | Create or move a rectangular or freehand selection | `#select` |
 | Pan tool | Drag the view without moving the artwork | `#pan` |
-| Zoom out button / Zoom in button | Minus and plus in the view controls | `#less`, `#more` |
-| Fit button | Reset zoom, pan and rotation. Same action as View → Reset view. | `#fit` |
+| Zoom out button / Zoom in button | Minus and plus at the end of the timeline toolbar | `#less`, `#more` |
+| Zoom slider | Zoom from 25% to 1000%. Compact widths keep the minus and plus buttons. | `#zoomRange` |
+| Fit button | Toolbar percentage on wider screens. Reset zoom, pan and rotation. Same action as View → Reset view. | `#fit` |
 
 ## Canvas and status bar
 
@@ -132,7 +136,7 @@ See [canvas.css](ui/canvas.css) and [main.ts](src/main.ts).
 | Tool cursor | Crosshair for selecting or object erasing, move cursor over a selection, grab cursor for panning | `#paper` cursor |
 | Selection marquee | Dashed outline (marching ants) around the active mask. Motion stops with reduced motion enabled. Lasso closes the freehand path on release. | `#region` |
 | Move preview | Temporary artwork position while dragging the selection | `previewMove` in [render.ts](src/render.ts) |
-| Status bar | Hidden in Classic Edge, along with the four readouts below. | `.statusbar` |
+| Status bar | Hidden in the studio layout, along with the four readouts below. | `.statusbar` |
 | Tool hint | Current tool instructions or contextual feedback | `#hint` |
 | Pointer coordinates | Current canvas position in pixels | `#coordinates` |
 | Canvas dimensions | Current project size in pixels | `#resolution` |
@@ -156,16 +160,16 @@ A **frame** is one timeline entry. A **layer** is a drawing level shared across 
 | Layer visibility toggle | Eye icon on a layer row | `#layers` last button per row |
 | Timeline toolbar | Control strip above the drawings | `.strip` |
 | Playback controls | Play and Onion skin group | `.transport` |
-| Play / Stop button | One control that changes label during playback | `#play` |
-| Timing controls | FPS and Hold fields together | `.timing` |
+| Play / Stop button | Triangle changes to a square during playback | `#play` |
+| Timing controls | FPS and Hold fields in the transport row | `.timing` |
 | FPS field | Playback rate, 1–60 ticks per second | `#fps` |
 | Hold field | Duration of the selected frame, 1–120 ticks | `#hold` |
 | Frame counter | Current frame number and total frame count | `#position` |
 | Frame order controls | Move frame left and Move frame right buttons reorder the current frame | `.frame-order`, `#left`, `#right` |
-| Frame editing controls | Duplicate, Delete and + Frame buttons together | `.frame-edits` |
+| Frame editing controls | Add, duplicate and delete icons | `.frame-edits` |
 | Duplicate frame button | Copy the whole frame, including all layers | `#copy` |
 | Delete frame button | Remove the current timeline entry | `#remove` |
-| Add frame button | + Frame inserts a blank drawing | `#blank` |
+| Add frame button | Plus inserts a blank drawing | `#blank` |
 | Filmstrip | Horizontally scrollable row of frame buttons | `.filmstrip`, `#frames` |
 | Frame button | Click or tap to select a frame. Hold and slide to scrub. | `#frames button` |
 | Frame thumbnail | Small artwork preview inside a frame button | `#frames canvas` |

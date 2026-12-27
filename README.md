@@ -1,13 +1,13 @@
 # Animancy Lab • Foundation 0.2
 
-See [GitHub Pages setup](PAGES.md) for automatic tests and deployment. Open the published site or run the offline build below and open Animancy.html. Make a few marks, choose + Frame, use the faint previous drawing to place your next one and press Play. Choose File → Save project → Editable project and confirm that the download finished before leaving. Local recovery copies are temporary. Download editable files regularly. File → Open project restores a saved animation. File → Export current frame as PNG saves visible artwork with transparency and excludes onion skins.
+See [GitHub Pages setup](PAGES.md) for automatic tests and deployment. Open the published site or run the offline build below and open Animancy.html. Make a few marks, choose + in the timeline, use the faint previous drawing to place your next one and press Play. Choose File → Save project → Editable project and confirm that the download finished before leaving. Local recovery copies are temporary. Download editable files regularly. File → Open project restores a saved animation. File → Export current frame as PNG saves visible artwork with transparency and excludes onion skins.
 
-Use the [UI terminology glossary](UI-GLOSSARY.md) to name controls in mock-ups, feedback, bug reports and code reviews.
+See the [feature guide](FEATURES.md) for the current tools, controls, workflows and limitations. Use the [UI terminology glossary](UI-GLOSSARY.md) to name controls in mock-ups, feedback, bug reports and code reviews.
 
 ## Tablet controls and recovery
 
 - Draw with a pen or one finger. Under View → Pen and touch, adjust Pressure Sensitivity using the test pad. Pen-only mode turns a single finger into a pan tool. Mouse input stays available. Palm filtering is approximate, so enable pen-only mode if you see stray marks.
-- Move two fingers together to pan, pinch to zoom or twist to rotate. Tap with two fingers to undo or three to redo. Fit resets the view. System gestures may intercept taps, so the toolbar buttons remain available.
+- Move two fingers together to pan, pinch to zoom or twist to rotate. Tap with two fingers to undo or three to redo. The zoom percentage resets the view. On compact screens use View > Reset view. System gestures may intercept taps, so the toolbar buttons remain available.
 - With finger drawing enabled and Brush selected, hold on ink for about half a second to sample its color. Swipe the timeline to scroll or hold a thumbnail briefly and slide across drawings to scrub.
 - File → Recover project shows up to two revisions per editing session in this browser. A prompt offers recovery when the newest draft has unsaved changes. Remove old copies there after saving a separate file.
 - Completed edits queue a local save after 750 ms of inactivity or about five seconds of continuous editing. A sudden shutdown can lose recent changes. Private browsing, low storage, changing browsers or clearing site data can remove access. If a warning appears, download an editable copy immediately.
@@ -20,7 +20,7 @@ Use the [UI terminology glossary](UI-GLOSSARY.md) to name controls in mock-ups, 
 - Pick any of the 12 swatches to start brushing or keep filling when Bucket is active. Click the palette or current color for Edit colors. Use the rainbow strip for hue, then drag across the square to change saturation and brightness. You can also type values or a six-digit hex code. Compare Current and New, then choose OK to apply. Cancel leaves the brush unchanged. The last ten distinct colors are available during this session.
 - In Edit colors, choose **Save color** to keep the New swatch in this browser across projects. Tap a saved swatch and choose OK to use it or Remove to forget it. Cancel leaves the active ink unchanged and keeps your palette edits. Clearing site data removes these favorites.
 - With Brush selected, choose **Round** for a circular tip, **Ink** for a fine angled nib, or **Marker** for a broad translucent tip at 40% of the opacity setting. With a mouse, change direction to see the thin and thick sides of the nib. With a pen, pressure also controls width on all three brushes. Separate marker strokes build up color. Size is a base setting. Ink uses 78% of that diameter and Marker uses 175% along its long edge. The top toolbar remembers each style's size and opacity and shows just the stroke icons on narrower screens.
-- The white page is the exported frame. The gray surround is for viewing and panning.
+- The white page is the exported frame. The blue-gray surround is for viewing and panning.
 
 - Paint Bucket (G) fills a connected region with the active color. Tap once to fill and undo once to reverse. The top toolbar remembers these settings in this browser.
   - Tolerance starts at 12%. Lower it for a closer color match or raise it to include similar shades. At 100% the whole canvas matches.
@@ -37,7 +37,7 @@ Use the [UI terminology glossary](UI-GLOSSARY.md) to name controls in mock-ups, 
 
 - Hover over the page with Brush or Eraser to see its full diameter. The ring tracks zoom and pen pressure while drawing. Fine tips get short crosshairs. The cursor never becomes part of a saved drawing.
 
-- B chooses Brush, E chooses Eraser, H chooses Pan. Hold Space and drag to pan. Use the wheel to zoom. Click Fit or choose View → Reset view to reset zoom, pan and rotation.
+- B chooses Brush, E chooses Eraser, H chooses Pan. Hold Space and drag to pan. Use the wheel to zoom. Click the zoom percentage or choose View → Reset view to reset zoom, pan and rotation.
 - Left and right keys select frames. Arrow buttons move them. Duplicate makes an independently editable copy. Hold sets the number of playback ticks. At 12 FPS, a hold of 3 lasts a quarter second.
 - Onion skin starts with one drawing on each side. Drag the purple handle left for earlier drawings or the coral handle right for later ones. Drag inward to zero to hide one direction. You can also Tab to a handle and use the arrow keys. Home sets zero and End selects the largest available range.
 - The numbers count thumbnails, up to ten per side. A held drawing counts once. Distant drawings fade. Handles appear only where there are neighboring drawings. Your range follows the selected drawing, stops at the ends and returns when more drawings are available. Toggling Onion skin preserves the range in this session. Playback and exports hide the guides.

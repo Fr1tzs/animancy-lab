@@ -11,11 +11,11 @@
 <body>
   <header>
     <div class="titlebar">
-      <strong>Animancy Lab</strong>
+      <span class="art art-brand"></span><strong>Animancy <span>Lab Studios</span></strong>
       <span id="documentName">Untitled</span>
       <span id="status" role="status"></span>
     </div>
-    <nav id="menus" aria-label="Application"></nav>
+
     <button id="clearBox" title="Deselect (Esc)" hidden>Deselect</button>
     <div class="toolbar">
       <div id="colors" role="group" aria-label="Color palette">
@@ -59,13 +59,15 @@
         <label for="opacity">Opacity <output id="pct" for="opacity"></output>
           <input id="opacity" type="range" min="1" max="100" value="100">
         </label>
+        <label class="stabilizer">Stabilizer <select id="brushSteady"></select></label>
       </div>
       <div class="project-actions">
-        <button id="undo" title="Undo (Ctrl+Z)"><span class="art art-undo"></span>Undo</button>
-        <button id="redo" title="Redo (Ctrl+Shift+Z)"><span class="art art-redo"></span>Redo</button>
-        <button id="save" title="Save project or animation (Ctrl+S)"><span class="art art-save"></span>Save<span class="wide"> project</span></button>
+        <button id="fit" title="Reset zoom, pan and rotation" aria-label="Reset view">100%</button>
+        <button id="openFile" title="Open project" aria-label="Open project"><svg viewBox="0 0 40 44" aria-hidden="true"><path d="M6 2H24L34 12V41H6Z" fill="white" stroke="#6e94ae"/><path d="M24 2V12H34" fill="#b6d1e8" stroke="#6e94ae"/><path d="M4 22H21V15L38 27L21 39V32H4Z" fill="#80ce60" stroke="#477b39"/></svg></button>
+        <button id="save" aria-label="Save project" title="Save project or animation (Ctrl+S)"><svg viewBox="0 0 40 42" aria-hidden="true"><defs><linearGradient id="disk" x2="0" y2="1"><stop stop-color="#8ebbef"/><stop offset="1" stop-color="#124496"/></linearGradient></defs><path d="M2 2H31L38 9V40H2Z" stroke="#315078" fill="url(#disk)"/><path fill="#dae6ec" stroke="#577296" d="M10 2H30V17H10ZM7 23H33V39H7Z"/><path fill="#304569" d="M22 4H27V15H22Z"/><path stroke="#92a1b5" d="M10 28H30M10 32H30M10 36H30"/></svg></button>
       </div>
     </div>
+    <nav id="menus" aria-label="Application"></nav>
   </header>
 
   <main>
@@ -74,15 +76,6 @@
       <div class="panel-window">
         <aside id="toolbox" aria-label="Toolbox">
           <div id="toolGrid" role="group" aria-label="Tools"></div>
-          <div class="view-tools" role="group" aria-label="View">
-            <div class="zoom">
-              <button id="less" title="Zoom out" aria-label="Zoom out">−</button>
-              <button id="more" title="Zoom in" aria-label="Zoom in">+</button>
-              <button id="fit" title="Reset zoom, pan and rotation" aria-label="Reset view">
-                <span class="art art-zoom"></span>Fit
-              </button>
-            </div>
-          </div>
         </aside>
       </div>
       <button class="panel-grip" aria-controls="toolbox" aria-expanded="true" aria-label="Collapse toolbox"></button>
@@ -97,6 +90,10 @@
         </div>
         <canvas id="paper" width="1920" height="1080" aria-label="Drawing surface"></canvas>
       </div>
+    </div>
+    <div class="history-rail" role="group" aria-label="History">
+        <button id="undo" title="Undo (Ctrl+Z)"><span class="art art-undo"></span>Undo</button>
+        <button id="redo" title="Redo (Ctrl+Shift+Z)"><span class="art art-redo"></span>Redo</button>
     </div>
   </main>
 

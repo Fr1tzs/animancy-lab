@@ -1,5 +1,6 @@
 /* Skin tokens are shared across controls, dialogs and layout modules. */
 @import "./ui/art.css";
+@import "./ui/sprites.css";
 @import "./ui/workspace.css";
 @import "./ui/panels.css";
 @import "./ui/canvas.css";
@@ -8,21 +9,23 @@
 @import "./ui/menus.css";
 
 :root {
-  --face: #c0c0c0;
+  --face: #ecf3f9;
   --light: #fff;
-  --shadow: #808080;
-  --dark: #161616;
-  --navy: #000080;
-  --pressed: #e5e5e5;
-  --raised: inset 1px 1px var(--light), inset -1px -1px var(--dark),
-            inset 2px 2px #ebebeb, inset -2px -2px var(--shadow);
-  --sunken: inset 1px 1px var(--shadow), inset -1px -1px var(--light),
-            inset 2px 2px var(--dark), inset -2px -2px #e6e6e6;
+  --shadow: #9ab4c8;
+  --dark: #112a44;
+  --navy: #245b87;
+  --pressed: #d2edfc;
+  --raised:inset 0 0 0 1px #9db7cd,inset 0 2px 1px white,0 2px 3px #496b8d28;
+  --sunken:inset 0 0 0 1px #8caac2,inset 0 2px 4px #41658324;
+  --glass:linear-gradient(#f9fcff,#e4eff7);
+  --panel:linear-gradient(135deg,#f5faff,#e2edf6);
+  --edge:inset 0 0 0 1px #fff,0 3px 9px #365b8038;
+  --active:inset 0 0 0 2px #00c8e8,inset 0 0 9px #5eddfb88,0 0 7px #00c6ec77;
   --divider: inset 0 -1px var(--light), inset 0 -2px var(--shadow);
   --side: inset 1px 0 var(--shadow), inset 2px 0 var(--light);
   --dither: repeating-conic-gradient(#fff9 0 25%,transparent 25% 50%) 0 0 / 2px 2px;
   --pad: 7px;
-  font: 14px Tahoma, "Segoe UI", Arial, sans-serif;
+  font: 15px "Segoe UI", Arial, sans-serif;
   color: var(--dark);
   background: var(--face);
   accent-color: var(--navy);
@@ -39,9 +42,9 @@ body {
   -webkit-user-select: none;
   overscroll-behavior: none;
 }
-button, input { font: inherit; color: inherit; border-radius: 0 }
+button, input { font: inherit; color: inherit; border-radius: 7px }
 button {
-  background: var(--face);
+  background: var(--glass);
   border: 0;
   padding: 6px 12px;
   box-shadow: var(--raised);
@@ -52,12 +55,12 @@ button {
 button:disabled { cursor: default; color: #737373; text-shadow: 1px 1px white }
 button:disabled .art { opacity: .35 }
 button:focus-visible, input:focus-visible { outline: 2px dotted var(--navy); outline-offset: -4px }
-@media (hover:hover) { button:enabled:hover { background-color: #dedede } }
+@media (hover:hover) { button:enabled:hover { background: #dff4ff } }
 button:enabled:active { box-shadow: var(--sunken); background-color: var(--pressed) }
 input { user-select: auto; -webkit-user-select: auto }
-dialog { max-width: 96vw; max-height: 95dvh; padding: 4px; border: 0; background: var(--face); color: inherit; box-shadow: var(--raised),4px 5px #0004 }
+dialog { border-radius:14px; max-width: 96vw; max-height: 95dvh; padding: 4px; border: 0; background:var(--panel); color:inherit; box-shadow:var(--edge),0 6px 22px #45658235 }
 dialog::backdrop { background: #10173066 }
-dialog h2 { background: var(--navy); color: white; font-size: 16px; padding: 5px 8px; margin: 0 }
+dialog h2 { background: transparent; color:var(--dark); font-size: 16px; padding: 5px 8px; margin: 0 }
 #saveMenu { width: 390px }
 .save-options { display: grid; padding: 14px; gap: 8px }
 .save-options p { margin: 2px 0 6px; line-height: 1.4 }

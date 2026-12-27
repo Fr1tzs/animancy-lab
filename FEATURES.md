@@ -1,0 +1,44 @@
+# Animancy Lab features
+
+This guide covers the shipped browser editor. Use the [UI glossary](UI-GLOSSARY.md) for exact control names and the [README](README.md) for shortcuts, testing and setup.
+
+## Start and save
+
+- **File → New project** starts a blank 1920 × 1080, 1280 × 720 or 960 × 540 project. Choose the resolution before drawing. Save the current project first to keep its contents.
+- **Open project** loads an editable project from your device. The document button in the top toolbar and Ctrl/Cmd+O also open files.
+- **Save project** opens the save dialog. Choose an editable .animancy file to keep layers, strokes and timing. A successful browser download request still requires checking the downloaded file.
+- **Export** a transparent current frame through File → Export current frame as PNG. For the whole animation, use Save project and select looping GIF or silent MP4. Both render visible layers on white at project resolution. MP4 requires H.264 encoding in the browser. GIF reduces colors and rounds timing. Guides and onion skins stay out of exports.
+- **Recover project** offers up to two local revisions per session. Recovery saves after a short pause or periodically during ongoing edits. Copies are tied to the browser and website, can be cleared and do not sync. Keep downloaded project files as backups.
+
+## Draw and color
+
+| Tool | What you can do |
+| --- | --- |
+| Brush (B) | Choose Round for a circular tip, Ink for a fine angled nib or Marker for a broad translucent tip. Every style remembers its size and opacity separately. The cursor previews tip width. |
+| Eraser (E) | Pixel eraser removes portions of marks with its own size and opacity. Object eraser removes editable strokes, leaving unrelated artwork in place. The selected mode is remembered. |
+| Paint Bucket (G) | Fill connected pixels. Tolerance changes the color match. Close gaps bridges small breaks. All visible uses other visible layers as boundaries. Under ink places color behind marks. The selected layer receives the fill. |
+| Select (M) | Choose Rectangle or Lasso. The last mode is remembered. Drag to move the selection. Whole strokes remain editable. |
+| Pan (H) | Drag the view without changing the artwork. Holding Space and dragging also pans. |
+
+Use the rainbow ring or current color to open **Edit colors**. Choose a hue, drag in the color field, or enter HSV values or a hex code. Compare the preview with the original and choose OK to apply. Save color and Remove manage browser-local favorites. Cancel keeps palette changes but leaves the drawing color unchanged. Recent colors keep up to ten session choices. With finger drawing enabled, hold a finger on artwork with Brush selected to sample its color.
+
+## Select and edit
+
+- Add to, subtract from or invert a selection. The brush, erasers and bucket respect the outline. Use Deselect or Escape to release it.
+- Copy and paste artwork across layers and frames within the same tab. Delete clears selected artwork. Undo and redo are available on the right rail, in Edit and by keyboard.
+- Transform moves, rotates, flips and proportionally scales selected artwork. Drag the corners to resize or the round handle to rotate. Done commits one edit. Cancel discards the preview. Artwork beyond the canvas is cropped when applied.
+
+## Animate
+
+- Add a blank frame with **+**, duplicate a drawing, reorder it with the arrows or delete it. Select thumbnails or use the left and right arrow keys. On touchscreens swipe the filmstrip to scroll or hold and slide to scrub.
+- **FPS** controls playback ticks per second. **Hold** sets the active drawing's duration in ticks. At 12 FPS a hold of 3 lasts ¼ second. Play starts playback and Stop ends it.
+- **Onion skin** shows earlier drawings in purple and later ones in coral. Drag the corresponding filmstrip handles to see up to ten drawings in either direction. Held drawings count once. Turn guides off for a clean view.
+- **Layers** apply across all frames. Select a row to draw on it, toggle its eye to hide or show it, or use + and − to add and remove layers. Removing a layer affects every frame. Higher numbers render above lower ones.
+
+## Pen, touch and workspace
+
+Use **View → Pen and touch** to test pen pressure, adjust Pressure Sensitivity, set stroke stabilization and enable pen-only drawing. Pressure requires a compatible pen and browser. Pen-only mode lets one finger pan and helps prevent accidental marks. Wide layouts also show Stabilizer next to the brush settings.
+
+Pinch to zoom, twist to rotate the view, or move two fingers together to pan. Tap with two fingers to undo or three to redo. System gestures can interfere. The wheel and timeline zoom buttons also zoom. Wider layouts include a zoom slider. Select the toolbar zoom percentage or View → Reset view to restore the initial view.
+
+Tap or drag the toolbox and timeline grips to collapse or restore those panels. Layout preferences stay in this browser. Project limits are 24 layers, 1,000 drawings and up to 80 history steps within a memory budget. Large projects may reach device limits sooner.
