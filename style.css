@@ -8,9 +8,9 @@
 @import "./ui/menus.css";
 
 :root {
-  --face: #c8c8c8;
+  --face: #c0c0c0;
   --light: #fff;
-  --shadow: #818181;
+  --shadow: #808080;
   --dark: #161616;
   --navy: #000080;
   --pressed: #e5e5e5;
@@ -33,7 +33,7 @@ body {
   margin: 0;
   height: 100dvh;
   display: grid;
-  grid-template-rows: auto minmax(120px, 1fr) auto auto;
+  grid-template-rows: auto minmax(120px, 1fr) auto;
   grid-template-columns: minmax(0,1fr);
   user-select: none;
   -webkit-user-select: none;
@@ -93,33 +93,17 @@ dialog h2 { background: var(--navy); color: white; font-size: 16px; padding: 5px
 #testPressure { width:100%; display:block; height:24px }
 @media(any-pointer:coarse){
   body { -webkit-touch-callout:none }
-  #menus button { min-height:38px }
-  .tool-options input[type=range] { height:36px }
-  #timeline { --control:40px }
-  #timeline .strip { overflow-x:auto; scroll-padding:6px }
-  #timeline .layer-heading { flex-wrap:wrap }
-  #timeline :is(.layer-heading,.strip) button { font-size:14px }
-  #timeline :is(.layer-heading,.frame-order) button { font-size:20px }
+  #menus button { min-height:36px }
+  .tool-options input[type=range] { height:26px }
+  .tool-options label { row-gap:0 }
   #timeline input[type=number],input[type=text] { font-size:16px }
   #timeline #frames { touch-action:pan-x }
-  .statusbar { padding-bottom:max(5px,env(safe-area-inset-bottom)) }
+}
+@media(any-pointer:coarse) and (max-width:1080px){
+  .tool-options input[type=range] { height:36px }
 }
 @media(any-pointer:coarse) and (max-width:580px){
-  #timeline { --control:36px; grid-template-rows:auto 120px }
   #timeline .layer-heading strong { display:none }
   #menus button { padding-inline:6px }
-  #timeline .frame-edits { flex-wrap:wrap }
-  #timeline .frame-edits button { padding-inline:5px }
-}
-
-@media(any-pointer:coarse) and (min-width:581px){
-  #timeline .layer-heading { flex-wrap:nowrap }
-  #timeline .layer-heading .art { display:none }
-  #timeline .layer-heading { gap:3px }
-  #timeline .layer-heading strong { font-size:14px }
-  #timeline .layer-heading button { min-width:36px; width:36px }
-}
-@media(any-pointer:coarse) and (min-width:796px) and (max-width:1024px){
-  #timeline .strip strong { display:none }
   #timeline .frame-edits button { padding-inline:5px }
 }

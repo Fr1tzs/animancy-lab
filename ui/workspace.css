@@ -1,62 +1,63 @@
-/* The desktop shell. Canvas clipping and cursor geometry stay in canvas.css. */
-.titlebar {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  height: 32px;
-  padding: 0 10px 0 6px;
-  background: linear-gradient(100deg, var(--navy) 28%, #164991);
-  color: white;
-  font-size: 16px;
+/* Share the top row between the application name, menus and document. */
+header {
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr);
+  align-items:center;
+  background:linear-gradient(90deg,#000080,#104494);
+  color:white;
 }
-.titlebar .art { width: 30px; height: 24px }
-#documentName { overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
-#documentName::before { content: "–"; margin-right: 9px }
-#status { margin-left: auto; font-size: 13px; text-align: right }
-.toolbar, .tool-options, .project-actions, #selectionTools {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+.titlebar { display:flex; align-items:center; gap:8px; padding:0 19px 0 12px; font-size:16px; min-height:36px }
+#documentName,#status {
+  position:absolute;
+  right:16px;
+  max-width:18%;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  font-size:14px;
+  pointer-events:none;
+}
+#status { right:calc(18% + 30px); max-width:22%; font-size:13px }
+header:has(#selectionActions button:not([hidden])) :is(#documentName,#status) { display:none }
+.toolbar,.tool-options,.project-actions,#selectionTools {
+  display:flex;
+  align-items:center;
+  gap:10px;
 }
 .toolbar {
-  padding: 6px var(--pad) 8px;
-  box-shadow: var(--divider);
-  gap: clamp(8px,1.1vw,18px);
+  grid-column:1/-1;
+  background:var(--face);
+  color:var(--dark);
+  padding:6px 11px 7px;
+  box-shadow:var(--divider);
+  gap:15px;
 }
-#colors { flex: 0 1 498px }
-#paletteIcon .art { width: 98%; height: 98%; display: block; margin: auto }
-.tool-options, .project-actions { box-shadow: var(--side); padding-left: clamp(9px,1.2vw,20px) }
+#colors { flex:0 1 470px }
+#paletteIcon .art { width:98%; height:98%; display:block; margin:auto }
+.tool-options,.project-actions { box-shadow:var(--side); padding-left:clamp(9px,1.2vw,20px) }
 .tool-options {
-  min-width: 0;
-  flex: 1 0 308px;
-  justify-content: space-evenly;
-  gap: clamp(10px,2.1vw,38px);
+  min-width:0;
+  flex:1 0 308px;
+  justify-content:space-evenly;
+  gap:18px;
+  min-height:44px;
 }
 .tool-options label {
-  flex: 1;
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  row-gap: 5px;
-  max-width: 275px;
-  min-width: 0;
-  font-weight: bold;
+  flex:1;
+  display:grid;
+  grid-template-columns:1fr auto;
+  align-items:center;
+  max-width:275px;
+  min-width:0;
+  font-weight:bold;
 }
-.tool-options output {
-  padding: 4px 6px;
-  min-width: 62px;
-  text-align: center;
-  box-shadow: var(--sunken);
-  background: white;
-  font-weight: normal;
-  font-variant-numeric: tabular-nums;
-}
+.tool-options output { text-align:right; font-weight:normal; font-variant-numeric:tabular-nums }
 .tool-options input[type=range] {
   appearance: none;
   min-width: 0;
   grid-column: 1 / -1;
   width: 100%;
-  height: 26px;
+  height: 24px;
   margin: 0;
   background: transparent;
   cursor: pointer;
@@ -66,84 +67,70 @@
 .tool-options input::-moz-range-track { height: 6px; box-shadow: var(--sunken); background: #878787 }
 .tool-options input::-webkit-slider-thumb {
   appearance: none;
-  width: 20px;
-  height: 25px;
-  margin-top: -10px;
+  width: 16px;
+  height: 19px;
+  margin-top: -7px;
   border: 0;
   background: var(--face);
   box-shadow: var(--raised);
 }
 .tool-options input::-moz-range-thumb {
-  width: 20px;
-  height: 25px;
+  width: 16px;
+  height: 19px;
   border: 0;
   border-radius: 0;
   background: var(--face);
   box-shadow: var(--raised);
 }
-#selectionTools { gap: 4px; min-height: 56px; width: 100%; justify-content: center }
-#selectionTools:not([hidden])~label { display: none }
-#selectionTools button { min-height: 39px; flex: 1; max-width: 124px }
-.project-actions { gap: 4px }
-.project-actions button {
-  height: 60px;
-  min-width: 65px;
-  font-size: 13px;
-  padding: 5px 9px;
-}
-.project-actions .art { display: block; width: 36px; height: 31px; margin: 0 auto 2px }
-#save { margin-left: 6px; font-weight: bold }
+
+#selectionTools { gap:4px; width:100%; justify-content:center }
+#selectionTools:not([hidden])~label { display:none }
+#selectionTools button { flex:1; max-width:124px }
+.project-actions { gap:6px }
+.project-actions button { padding:3px 7px; min-width:48px; height:43px; font-size:12px; font-weight:600 }
+.project-actions .art { display:block; width:25px; height:21px; margin:0 auto 1px }
+#save { margin-left:3px; min-width:60px }
 main {
-  --rail: 78px;
-  display: grid;
-  grid-template-columns: auto minmax(0,1fr);
-  gap: var(--pad);
-  min-height: 0;
-  padding: var(--pad);
+  --rail:72px;
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr);
+  min-height:0;
 }
-aside {
-  display: flex;
-  container: toolbox / size;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: var(--pad);
-  overflow-y: auto;
-  scrollbar-width: thin;
+#toolbox {
+  display:flex;
+  container:toolbox / size;
+  flex-direction:column;
+  justify-content:space-between;
+  gap:5px;
+  padding:7px 0 7px 6px;
+  overflow-y:auto;
+  scrollbar-width:thin;
 }
 #toolGrid {
-  --tool-height: 72px;
-  display: grid;
-  flex: 1;
-  grid-template-columns: minmax(0,1fr);
-  /* Only whole rows get space. Extra slots collapse, extra working tools scroll. */
-  grid-template-rows: repeat(auto-fill,calc(var(--tool-height) + 3px));
-  grid-auto-rows: min-content;
-  align-content: start;
+  display:grid;
+  flex:1;
+  grid-auto-rows:minmax(42px,1fr);
+  max-height:365px;
+  gap:4px;
 }
 #toolGrid button {
-  height: var(--tool-height);
-  display: grid;
-  overflow: hidden;
-  gap: 3px;
-  grid-template-rows: minmax(0,1fr) auto;
-  padding: 7px 4px 6px;
-  font-size: 14px;
+  display:grid;
+  grid-template-rows:minmax(0,1fr) auto;
+  justify-items:center;
+  gap:2px;
+  padding:5px 2px;
+  font-size:14px;
+  box-shadow:none;
 }
-#toolGrid .art { width: 100%; height: 100%; justify-self: center }
-#toolGrid :is(.art-brush,.art-erase) { width: 56% }
-#toolGrid .art-brush { transform: rotate(33deg) scale(1.15) }
-#toolGrid .art-erase { transform: rotate(29deg) scale(.92) }
+#toolGrid .art { width:100%; height:100%; max-height:36px }
+#toolGrid :is(.art-brush,.art-erase) { width:56% }
+#toolGrid .art-brush { transform:rotate(33deg) scale(1.15) }
+#toolGrid .art-erase { transform:rotate(29deg) scale(.92) }
+#toolGrid button:hover { box-shadow:var(--raised) }
 #toolGrid button[aria-pressed=true] {
-  background: var(--dither),#bfc4d8;
-  box-shadow: var(--sunken);
-  color: var(--navy);
-  font-weight: bold;
-}
-.tool-slot {
-  pointer-events: none;
-  height: calc(100% - 3px);
-  background-color: #bdbdbd;
-  box-shadow: inset 1px 1px var(--shadow), inset -1px -1px #eee;
+  background:var(--dither),var(--face);
+  box-shadow:var(--sunken);
+  font-weight:bold;
 }
 .view-tools { padding-top: var(--pad); border-top: 1px solid var(--shadow); box-shadow: inset 0 1px var(--light) }
 .view-tools button { min-height: 36px; padding: 5px 2px }
@@ -151,38 +138,37 @@ aside {
 .zoom button { font-size: 22px }
 #fit { grid-area: 2 / 1 / 3 / 3; font-size: 14px; display: flex; align-items: center; justify-content: center; gap: 4px }
 #fit .art { width: 21px; height: 17px }
-.statusbar { display: flex; gap: 4px; padding: 0 5px 5px; min-height: 29px; font-size: 13px }
-.statusbar span {
-  padding: 4px 12px;
-  white-space: nowrap;
-  text-align: center;
-  box-shadow: inset 1px 1px var(--shadow), inset -1px -1px var(--light);
-  min-width: 100px;
-  font-variant-numeric: tabular-nums;
+
+.wide,.statusbar { display:none }
+@container toolbox (height < 325px) {
+  .view-tools { display:none }
+  #toolGrid { grid-auto-rows:minmax(32px,1fr) }
+  #toolGrid button { grid-template:1fr / 22px 1fr; align-items:center; font-size:12px; gap:1px; padding-block:2px }
+  #toolGrid .art { height:22px; width:20px }
 }
-#hint { text-align: left; min-width: 0; flex: 1; text-overflow: ellipsis; overflow: hidden }
-#coordinates { width: 144px }
-@media(max-height:840px), (max-width:1120px){
-  .wide { display:none }
+@media(max-width:1080px){
+  .toolbar { gap:7px }
+  .tool-options { flex:1; display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:1fr 1fr; gap:2px; min-height:76px }
+  .tool-options label { grid-template-columns:55px minmax(45px,1fr) 53px; gap:5px; max-width:none }
+  .tool-options input[type=range] { grid-row:1; grid-column:2 }
+  .tool-options output { grid-column:3 }
+  #selectionTools { grid-row:1/3 }
+  .project-actions { gap:3px }
+  #colors { flex:0 0 39% }
+  #status { right:calc(18% + 24px); max-width:14% }
+  #toolGrid { max-height:395px }
 }
-@media(max-height:710px){
-  .titlebar { height: 26px }
-  .toolbar { padding-block: 3px 5px }
-  .statusbar { display:none }
+@media(max-width:900px){
+  header:has(#selectionActions button:not([hidden])) .titlebar { display:none }
+  header:has(#selectionActions button:not([hidden])) #menus { grid-column:1/-1 }
+  #status:not(:empty) { right:12px; max-width:32% }
+  .titlebar:has(#status:not(:empty)) #documentName { display:none }
 }
-@media(max-width:1010px) {
-  .toolbar { gap: 7px }
-  .tool-options { flex: 1; display: grid; grid-template-rows: 1fr 1fr; gap: 4px }
-  .tool-options label { display: grid; grid-template-columns: 55px minmax(45px,1fr) 53px; gap: 5px; font-size: 13px; max-width: none }
-  .tool-options input[type=range] { grid-row: 1; grid-column: 2 }
-  .tool-options output { grid-column: 3; min-width: 0; padding-inline: 2px }
-  #selectionTools { grid-row: 1/3; gap: 2px }
-  #selectionTools button { padding-inline: 6px; font-size: 13px }
-  .project-actions { gap: 2px }
-  .project-actions button { min-width: 50px; height: 52px; padding-inline: 5px; font-size: 12px }
-  .project-actions .art { height: 23px; width: 26px }
-  #save { margin-left: 1px }
-  #colors { flex: 0 0 43% }
+@media(max-width:740px){
+  header { display:block }
+  .titlebar { min-height:26px; padding:0 6px }
+  .tool-options { min-height:36px }
+  #status:not(:empty) { max-width:52% }
 }
 @media(max-width:740px) {
   .titlebar { font-size: 14px }
@@ -192,33 +178,17 @@ aside {
   .tool-options { order:3; flex:1 0 100%; display:flex; box-shadow:none; padding:0; gap:14px }
   #selectionTools { min-height: 27px }
   #selectionTools button { min-height: 27px }
-  main { --rail: 75px; --pad: 4px }
-  #coordinates { display: none }
+  main { --rail:75px }
+
 }
 @media(max-width:505px) {
   .project-actions { display:none }
   #colors { flex-basis: 100% }
   .tool-options { gap:6px }
   .tool-options label { grid-template-columns: auto 1fr 45px; font-size: 11px; gap: 4px }
-  .statusbar span:not(#hint), #documentName { display:none }
+  #documentName { display:none }
   #status { overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
 }
-@media(max-height:580px){
-  .titlebar { display:none }
-}
-@container toolbox (height < 476px) {
-  #toolGrid { --tool-height: calc(20cqh - 24px) }
-  #toolGrid button { padding-block: 4px }
-}
-@container toolbox (height < 316px) {
-  .view-tools { display: none }
-  #toolGrid { --tool-height: clamp(28px,calc(20cqh - 3px),70px) }
-}
-@container toolbox (height < 345px) {
-  #toolGrid button { grid-template: 1fr / 22px 1fr; align-items: center; font-size: 12px; gap: 1px; padding-block: 2px }
-  #toolGrid .art { height: 22px; width: 20px }
-}
-
 /* Eraser modes stay in the options row. Switching modes never shifts the canvas. */
 #erasers { display:flex; gap:3px }
 #erasers button { min-width:68px; min-height:44px; padding:6px 10px; font-size:15px }
@@ -227,13 +197,13 @@ aside {
 .tool-options label:has(input:disabled) { opacity:.55 }
 .tool-options input:disabled { cursor:default }
 .tool-options:has(#erasers:not([hidden])) { gap:10px }
-@media (min-width:1011px) {
+@media (min-width:1081px) {
   .tool-options:has(#erasers:not([hidden])) { flex-basis:435px }
 }
 @media (max-width:1290px) {
   #erasers button span { display:none }
 }
-@media (min-width:741px) and (max-width:1010px), (max-width:550px) {
+@media (min-width:741px) and (max-width:1080px), (max-width:550px) {
   .tool-options:has(#erasers:not([hidden])) {
     display:grid;
     grid-template-columns:auto minmax(0,1fr);
@@ -252,11 +222,11 @@ aside {
 #bucketOptions button[aria-pressed=true] { background:var(--navy); color:white; box-shadow:var(--sunken) }
 #bucketOptions button[aria-pressed=true]:focus-visible { outline-color:white }
 #bucketOptions label { margin-right:6px; max-width:none }
-#bucketOptions output { min-width:48px; padding:4px }
-@media(min-width:1011px){
+#bucketOptions output { min-width:48px; padding:0 }
+@media(min-width:1081px){
   .tool-options:has(#bucketOptions:not([hidden])) { flex-basis:454px }
 }
-@media(max-width:1010px){
+@media(max-width:1080px){
   #bucketOptions { display:grid; grid-template-columns:repeat(3,1fr); gap:3px }
   #bucketOptions label { grid-column:1/-1; grid-template-columns:auto 1fr 49px; font-size:14px; margin:0 }
   #bucketOptions button { padding:3px; min-height:36px; font-size:14px }
@@ -268,21 +238,17 @@ aside {
 #selectionTools button { min-height:42px; padding-inline:6px; font-size:14px }
 #selectionTools button[aria-pressed=true] { background:var(--navy); color:white; box-shadow:var(--sunken) }
 #selectionTools button[aria-pressed=true]:focus-visible { outline-color:white }
-@media(min-width:1011px) {
+@media(min-width:1081px) {
   .tool-options:has(#selectionTools:not([hidden])) { flex-basis:435px }
 }
-@media(any-pointer:coarse) and (min-width:1011px) {
-  #selectionTools { min-height:66px }
-}
-@media(min-width:741px) and (max-width:1010px), (max-width:420px) {
+@media(min-width:741px) and (max-width:1080px), (max-width:420px) {
   #selectionTools { display:grid; grid-template-columns:repeat(6,1fr); gap:3px }
   #selectionTools button { grid-column:span 2; max-width:none; min-height:36px; padding-inline:3px }
-  #selectionTools #clearBox { min-width:68px }
   #selectionTools [aria-pressed] { grid-column:span 3 }
 }
 
 #selectionTools.editing button { flex:auto; min-width:0 }
-@media(min-width:741px) and (max-width:1010px), (max-width:420px){
+@media(min-width:741px) and (max-width:1080px), (max-width:420px){
   #selectionTools.editing button { grid-column:span 2; font-size:13px }
   #selectionTools #rectangle,#selectionTools #lasso { grid-column:span 3 }
   #selectionTools:not(.editing) { display:flex }

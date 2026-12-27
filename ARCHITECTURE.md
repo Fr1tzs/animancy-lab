@@ -37,7 +37,7 @@ Keep Animancy Lab usable on the first visit. Before adding a control, check whet
 
 - Make actions discoverable through clear labels, recognizable artwork and visible feedback. Provide useful defaults so a first drawing needs no configuration.
 - Prefer dragging the thing being edited. Place contextual controls near it. Avoid nested menus, radial menus and extra dialogs whenever a direct interaction works.
-- Keep similar controls consistent in placement, appearance and behavior. Reserve blank slots for future tools. Only working features get interactive controls.
+- Keep similar controls consistent in placement, appearance and behavior. Keep the toolbox to one column without placeholders. Only working features get interactive controls.
 - Preserve legibility and space. Aim for 64–80 px primary buttons, 40–48 px secondary buttons, at least 36 px hit targets, 16 px text and a 14 px text floor on desktop. Reflow or simplify crowded layouts before shrinking controls.
 - Support mouse, pen, touch and keyboard. Pair color with direction, text or shape. Avoid requiring hover or precise pointing.
 - Review changes at desktop and narrow widths. Check that a beginner can find the action, perform it and reverse it without instructions. Verify the drawing area stays steady and the guides never enter saved artwork.
@@ -52,7 +52,7 @@ The [UI terminology glossary](UI-GLOSSARY.md) maps the names used in design disc
 | --- | --- |
 | Colors, fonts, raised and pressed borders | `style.css` defines shared CSS variables and base controls. |
 | Workspace layout, button sizes and narrow screens | `ui/workspace.css` arranges the regions. `ui/canvas.css` keeps the drawing surface, cursor and selection aligned. |
-| Tool order, labels, shortcuts and blank spaces | `src/toolbox.ts` builds the grid from one list. Add a tool only after its behavior works. The unused slots are inert elements. |
+| Tool order, labels and shortcuts | `src/toolbox.ts` builds the grid from one list. Add a tool only after its behavior works. |
 | Icon art | Replace a transparent PNG in `ui/icons/`. Register new filenames in `ui/art.css` with an `.art-<id>` class. |
 | Menu entries | `src/menus.ts` connects entries to the existing control IDs and reads their disabled state. Give each action one handler. |
 | Swatches and custom ink | `src/colors.ts` owns the current ink, dialog preview and session history. `ui/colors.css` sizes the palette to its container. Only confirmed ink reaches a new stroke. |

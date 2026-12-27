@@ -90,13 +90,6 @@ export function setupToolbox(preferences:Preferences,choose:(id:ToolId)=>void,se
     grid.append(button)
     return {tool,button}
   })
-  // Slots aren't buttons. They never receive focus, events or artwork.
-  for(let slot=entries.length;slot<10;slot++){
-    const space = document.createElement('div')
-    space.className = 'tool-slot'
-    space.setAttribute('aria-hidden','true')
-    grid.append(space)
-  }
   // The mode is a browser preference, independent of project history and tool switches.
   const modes=document.getElementById('erasers')!
   const pixels=document.getElementById('pixels')!

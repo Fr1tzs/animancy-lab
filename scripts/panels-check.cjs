@@ -27,6 +27,8 @@ async function run(){
     }
     const normal=await desk()
     await check(true,true)
+    const grip=await tools.boundingBox()
+    assert(Math.abs(grip.x+grip.width-normal.x-9)<2,'Left grip should overlap the workspace edge')
     const [x,y]=await center(tools)
     await page.mouse.move(x,y)
     await page.mouse.down()
@@ -68,6 +70,14 @@ async function run(){
     await page.click('#paper')
     const ink=()=>page.locator('#paper').evaluate(c=>c.toDataURL())
     const before=await ink()
+    // A synthetic click after touchend must not hit a newly revealed control.
+    for(const grip of [tools,time]){
+      await grip.tap()
+      await grip.tap()
+      await check(true,true)
+      assert.equal(await page.getAttribute('#brush','aria-pressed'),'true')
+      assert.equal(await page.textContent('#position'),'Frame 2 / 2')
+    }
     await time.tap()
     await tools.tap()
     await check(false,false)

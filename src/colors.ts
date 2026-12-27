@@ -1,12 +1,18 @@
 // Toolbar swatches and an HSV editor share a single committed ink value.
 // Dialog edits are previews until the artist confirms them.
 const inkSwatches = [
-  ['Ink', '121212'], ['Gray', '737373'], ['Maroon', '800000'], ['Rust', 'a44711'],
-  ['Olive', '888100'], ['Green', '008000'], ['Teal', '008080'], ['Navy', '000080'],
-  ['Purple', '670996'], ['Berry', 'aa195f'], ['Brown', '704531'], ['Slate', '335875'],
-  ['White', 'ffffff'], ['Silver', 'c0c0c0'], ['Red', 'ff1515'], ['Orange', 'ff8800'],
-  ['Yellow', 'ffff00'], ['Lime', '20eb28'], ['Cyan', '00ffff'], ['Blue', '004dff'],
-  ['Violet', 'a856ff'], ['Pink', 'ff62ba'], ['Peach', 'ffbd94'], ['Sky', '83dfff']
+  ['Ink', '121212'],
+  ['White', 'ffffff'],
+  ['Gray', '808080'],
+  ['Red', 'ed4338'],
+  ['Orange', 'ff912c'],
+  ['Yellow', 'ffd324'],
+  ['Green', '39b95b'],
+  ['Teal', '14b5ae'],
+  ['Sky', '49b9f6'],
+  ['Blue', '2453dd'],
+  ['Violet', '9557d5'],
+  ['Pink', 'f378a4']
 ]
 
 type InkHSV = { hue:number, saturation:number, brightness:number }

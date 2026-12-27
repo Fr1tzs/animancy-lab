@@ -32,6 +32,9 @@ export function setupPanels(preferences:Preferences,busy:()=>boolean){
       render()
     }
     render()
+    // On touch, a compatibility click after reflow can hit the newly
+    // exposed frame or tool. Pointer-up already handled the tap.
+    grip.addEventListener('touchend',e=>e.preventDefault(),{passive:false})
     grip.onpointerdown=e=>{
       if(drag||busy()||e.button!==0||!e.isPrimary)return
       grip.setPointerCapture(e.pointerId)

@@ -2,8 +2,8 @@
   display: flex;
   position: relative;
   z-index: 5;
-  padding: 1px 5px 3px;
-  box-shadow: var(--divider);
+  padding:0 6px;
+  box-shadow:inset 1px 0 #ffffff40;
 }
 #menus button {
   box-shadow: none;
@@ -11,9 +11,10 @@
   font-size: 15px;
   padding: 4px 11px;
 }
-#menus > button::first-letter { text-decoration: underline }
-#menus > button:is(:hover,[aria-expanded=true]) { box-shadow: var(--raised) }
-#menus > button[aria-expanded=true] { box-shadow: var(--sunken) }
+#menus > button { color:white; font-size:14px; min-height:36px; padding:0 13px }
+#menus > button:is(:hover,[aria-expanded=true]) { background:#ffffff24 }
+#menus > div { color:var(--dark) }
+@media(max-width:1080px){ #menus > button { padding-inline:8px } }
 #menus > div {
   background: var(--face);
   box-shadow: var(--raised), 3px 3px 0 #0004;
@@ -47,9 +48,9 @@
 }
 
 #selectionActions { display:flex; margin-left:auto; gap:4px }
-#menus #selectionActions button { font-weight:bold; color:var(--navy); box-shadow:var(--raised); padding-inline:9px }
+#menus #selectionActions button { background:var(--face); margin-block:2px; min-height:32px; font-weight:bold; color:var(--navy); box-shadow:var(--raised); padding-inline:9px }
 #menus #selectionActions button:active { box-shadow:var(--sunken) }
-@media(max-width:900px){
+@media(max-width:1000px){
   #menus:has(#selectionActions button:not([hidden])) > button { padding-inline:6px; font-size:14px }
   #menus #selectionActions button { padding-inline:6px; font-size:14px }
 }

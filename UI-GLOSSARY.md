@@ -28,8 +28,8 @@ Start in [index.html](index.html) and [menus.ts](src/menus.ts). The menu bar ope
 
 | Preferred name | What to look for | Code locator |
 | --- | --- | --- |
-| Title bar | Blue strip across the top | `.titlebar` |
-| App icon and app title | Decorative palette and “Animancy Lab” | `.titlebar .art-palette`, `.titlebar strong` |
+| Title bar | Navy strip shared with menus on tablets and desktops | `.titlebar` |
+| App title | Animancy Lab | `.titlebar strong` |
 | Project name | Untitled or the loaded file name | `#documentName` |
 | Project status message | Unsaved changes, save feedback or errors | `#status` |
 | Menu bar | File, Edit, View, Animation and Colors | `#menus` |
@@ -52,7 +52,7 @@ See [colors.ts](src/colors.ts) and [colors.css](ui/colors.css).
 | Color toolbar | Entire group at the left of the main toolbar | `#colors` |
 | Palette icon button | Clickable painter’s palette that opens Edit colors | `#paletteIcon` |
 | Active color swatch | Large square showing the current brush color. Opens Edit colors. | `#palette .ink-current` |
-| Color palette | Grid of 24 preset colors | `.ink-grid` |
+| Color palette | 12 preset colors in one or two rows | `.ink-grid` |
 | Preset swatch | One color button in the grid. Choosing it activates Brush. | `.ink-grid .ink-swatch` |
 | Selected preset swatch | Marked preset matching the active color. A custom color may have no match. | `.ink-grid [aria-pressed=true]` |
 
@@ -102,7 +102,7 @@ See [main.ts](src/main.ts) and [workspace.css](ui/workspace.css). The **tool opt
 
 ## Left toolbox
 
-The **toolbox grip** (`.tool-dock .panel-grip`) is the ridged tab on the right edge. Drag left to collapse or right to restore. Both grips remain visible on narrow screens and support tapping, clicking, Enter and Space.
+The **toolbox grip** (`.tool-dock .panel-grip`) is the gray arrow tab straddling the right edge. Drag left to collapse or right to restore. Both grips remain visible on narrow screens and support tapping, clicking, Enter and Space.
 
 See [toolbox.ts](src/toolbox.ts). The **left toolbox** (`aside`) contains the single-column **tool grid** (`#toolGrid`) and the **view controls** (`.view-tools`).
 
@@ -113,7 +113,6 @@ See [toolbox.ts](src/toolbox.ts). The **left toolbox** (`aside`) contains the si
 | Eraser tool | Activate the last eraser mode and show its buttons in the main toolbar | `#erase` |
 | Select tool | Create or move a rectangular or freehand selection | `#select` |
 | Pan tool | Drag the view without moving the artwork | `#pan` |
-| Empty tool slot | Inactive placeholder below working tools | `.tool-slot` |
 | Zoom out button / Zoom in button | Minus and plus in the view controls | `#less`, `#more` |
 | Fit button | Reset zoom, pan and rotation. Same action as View → Reset view. | `#fit` |
 
@@ -130,7 +129,7 @@ See [canvas.css](ui/canvas.css) and [main.ts](src/main.ts).
 | Tool cursor | Crosshair for selecting or object erasing, move cursor over a selection, grab cursor for panning | `#paper` cursor |
 | Selection marquee | Dashed outline (marching ants) around the active mask. Motion stops with reduced motion enabled. Lasso closes the freehand path on release. | `#region` |
 | Move preview | Temporary artwork position while dragging the selection | `previewMove` in [render.ts](src/render.ts) |
-| Status bar | Bottom strip. Some readouts or the entire strip hide on small screens. | `.statusbar` |
+| Status bar | Hidden in Classic Edge, along with the four readouts below. | `.statusbar` |
 | Tool hint | Current tool instructions or contextual feedback | `#hint` |
 | Pointer coordinates | Current canvas position in pixels | `#coordinates` |
 | Canvas dimensions | 1920 × 1080 px | `.statusbar` size text |
@@ -177,7 +176,7 @@ See [handles.ts](src/handles.ts) and [onion.ts](src/onion.ts). The range counts 
 | Preferred name | What to look for | Code locator |
 | --- | --- | --- |
 | Onion skin toggle | Show or hide drawing guides | `#onion` |
-| Onion skin rail | Area above the filmstrip that holds the range controls | `.onion-rail` |
+| Onion skin rail | Overlay along the bottom of the filmstrip with the range controls | `.onion-rail` |
 | Previous drawings handle | Purple draggable control and count for earlier drawings | `.onion-handle.before` |
 | Next drawings handle | Coral draggable control and count for later drawings | `.onion-handle.after` |
 | Onion skin range markers | Colored markings on included frame buttons | `[data-ghost]` |

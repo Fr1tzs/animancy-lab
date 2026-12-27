@@ -9,6 +9,10 @@ export function setupHandles(list:HTMLElement, range:OnionRange, change:(side:Si
   let dragging=false
   rail.hidden=true
 
+  // The gap between thumbnails is part of the distance for each frame.
+  function pitch(){
+    return list.children[index].getBoundingClientRect().width+parseFloat(getComputedStyle(list).columnGap)
+  }
   function limit(side:Side){return available(side,index,list.childElementCount)}
   function count(side:Side){return Math.min(range[side],limit(side))}
   function set(side:Side,value:number){
@@ -41,7 +45,7 @@ export function setupHandles(list:HTMLElement, range:OnionRange, change:(side:Si
       dragging=true
       thumb.setPointerCapture(e.pointerId)
       const start=count(side), origin=e.clientX+list.scrollLeft
-      const width=list.children[index].getBoundingClientRect().width
+      const width=pitch()
       const bounds=list.getBoundingClientRect()
       let x=e.clientX,raf=0
       function update(){
@@ -87,14 +91,18 @@ export function setupHandles(list:HTMLElement, range:OnionRange, change:(side:Si
   function layout(){
     if(rail.hidden)return
     const current=list.children[index].getBoundingClientRect()
+    const step=pitch()
     const left=current.left-list.getBoundingClientRect().left
     for(const {side,thumb,sign} of handles){
       if(thumb.hidden)continue
       const width=thumb.offsetWidth
-      const x=left+sign*current.width*count(side)+(sign<0?0:current.width-width)
+      const x=left+sign*step*count(side)+(sign<0?0:current.width-width)
       const min=sign<0?0:width
       const max=rail.clientWidth-(sign<0?2:1)*width
-      thumb.style.left=Math.min(max,Math.max(min,x))+'px'
+      const offset=Math.min(max,Math.max(min,x))
+      // A pinned handle may land on the current drawing's caption.
+      thumb.toggleAttribute('data-pinned',Math.abs(x-offset)>1)
+      thumb.style.left=offset+'px'
     }
   }
   list.addEventListener('scroll',layout)

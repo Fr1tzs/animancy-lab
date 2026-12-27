@@ -15,10 +15,10 @@ Use the [UI terminology glossary](UI-GLOSSARY.md) to name controls in mock-ups, 
 
 ## Controls
 
-- Drag the ridged grip beside the toolbox left or the grip above the timeline down to collapse that panel. Drag back or tap the grip to restore it. A tap also collapses an open panel. Keyboard users can Tab to either grip and press Enter or Space. Each panel remembers its state in this browser.
+- Drag the arrow grip beside the toolbox left or the grip above the timeline down to collapse that panel. Drag back or tap the grip to restore it. A tap also collapses an open panel. Keyboard users can Tab to either grip and press Enter or Space. Each panel remembers its state in this browser.
 
-- Pick any of the 24 swatches to start brushing or keep filling when Bucket is active. Click the palette or current color for Edit colors. Use the rainbow strip for hue, then drag across the square to change saturation and brightness. You can also type values or a six-digit hex code. Compare Current and New, then choose OK to apply. Cancel leaves the brush unchanged. The last ten distinct colors are available during this session.
-- The white page is the exported frame. The gray surround is for viewing and panning. Blank toolbox slots reserve space for future tools.
+- Pick any of the 12 swatches to start brushing or keep filling when Bucket is active. Click the palette or current color for Edit colors. Use the rainbow strip for hue, then drag across the square to change saturation and brightness. You can also type values or a six-digit hex code. Compare Current and New, then choose OK to apply. Cancel leaves the brush unchanged. The last ten distinct colors are available during this session.
+- The white page is the exported frame. The gray surround is for viewing and panning.
 
 - Paint Bucket (G) fills a connected region with the active color. Tap once to fill and undo once to reverse. The top toolbar remembers these settings in this browser.
   - Tolerance starts at 12%. Lower it for a closer color match or raise it to include similar shades. At 100% the whole canvas matches.
@@ -59,7 +59,7 @@ The Pages upload package contains source files only. Keep personal projects and 
 3. Play a loop with unequal holds. Confirm the exported PNG contains no ghosts.
 4. Save a copy, reopen and compare frame order, pressure, layer visibility and holds. Try an invalid file and confirm the current drawing stays.
 5. For speed changes compare the same short and long projects on the same device. Record first-stroke delay, playback cadence, memory and reopen time. Confirm pen response on hardware before making performance claims.
-6. For UI changes, check a desktop and a narrow screen. Pick a swatch, cancel a custom color, then confirm another and draw with it. Test keyboard shortcuts and menus. Check that empty slots never receive focus and no panel clips a working control.
+6. For UI changes, check a desktop and a narrow screen. Pick a swatch, cancel a custom color, then confirm another and draw with it. Test keyboard shortcuts and menus. Check that switching tools keeps the canvas steady and no panel clips a working control.
 
 Keep a working checkpoint. Review git diff and stage just the files for one verified feature. Keep private artwork out of Git.
 

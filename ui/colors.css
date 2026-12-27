@@ -1,63 +1,32 @@
-/* The toolbar adapts to the available space, even when moved to a side panel. */
-#colors {
-  container: inkBar / inline-size;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  min-width: 0;
-}
-#paletteIcon {
-  flex: 0 0 74px;
-  height: 60px;
-  padding: 3px;
-}
-#palette {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  min-width: 0;
-  gap: 7px;
-}
-#palette .ink-current {
-  flex: 0 0 52px;
-  height: 52px;
-  padding: 0;
-  border: 0;
-  box-shadow: var(--sunken), inset 0 0 0 6px var(--face), inset 0 0 0 7px var(--dark);
-}
+/* One row on wide screens, two rows where six larger swatches fit better. */
+#colors,#palette { display:flex; align-items:center; min-width:0 }
+#colors { gap:6px }
+#paletteIcon { flex:0 0 50px; height:42px; padding:3px; box-shadow:none }
+#palette { flex:1; gap:12px }
+#palette .ink-current { flex:0 0 40px; height:40px; padding:0; box-shadow:var(--sunken) }
 .ink-grid {
-  flex: 1;
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: 2px;
-  max-width: 358px;
+  flex:1;
+  display:grid;
+  grid-template-columns:repeat(12,minmax(0,1fr));
+  gap:4px;
+  min-width:0;
 }
-#palette .ink-swatch, #colorDialog .ink-swatch {
-  padding: 0;
-  width: 100%;
-  height: auto;
-  min-width: 0;
-  min-height: 0;
-  aspect-ratio: 1;
-  border: none;
-  border-radius: 0;
-  box-shadow: var(--sunken);
-  transform: none;
-  filter: none;
+#palette .ink-swatch,#colorDialog .ink-swatch {
+  padding:0; width:100%; height:auto; aspect-ratio:1; box-shadow:var(--sunken)
 }
 #palette .ink-swatch[aria-pressed=true] {
-  box-shadow: var(--sunken), inset 0 0 0 3px #fff, inset 0 0 0 4px #111;
+  box-shadow:inset 0 0 0 2px white,0 0 0 1px black;
 }
-#palette .ink-swatch:hover, #colorDialog .ink-swatch:hover {
-  outline: 1px solid var(--dark);
-  outline-offset: 0;
+#palette .ink-swatch:hover,#colorDialog .ink-swatch:hover {
+  outline:1px solid var(--dark); outline-offset:0;
 }
-@container inkBar (width < 430px) {
-  #paletteIcon { flex-basis: 48px; height: 44px }
-  #palette .ink-current { flex-basis: 36px; height: 40px }
-  #palette { gap: 4px }
-  .ink-grid { gap: 1px }
-  #palette .ink-swatch { aspect-ratio: auto; height: 23px }
+@media(max-width:1080px){
+  #palette { gap:7px }
+  .ink-grid { grid-template-columns:repeat(6,minmax(0,1fr)); gap:3px }
+  #palette .ink-swatch { height:28px; aspect-ratio:auto }
+}
+@media(max-width:740px){
+  #palette .ink-swatch { height:23px }
 }
 
 #colorDialog {
@@ -155,15 +124,3 @@
 }
 .ink-actions button { min-width: 90px; min-height: 34px }
 .ink-actions button[type=submit] { font-weight: bold; outline: 1px solid var(--dark) }
-
-/* Portrait tablets have spare vertical space. Keep all 24 colors in reach. */
-@media(any-pointer:coarse) and (orientation:portrait) and (min-width:740px){
-  #colors { flex-basis:46% }
-  #paletteIcon { flex-basis:48px; height:48px }
-  #palette .ink-current { flex-basis:36px; height:40px }
-  #palette .ink-grid { grid-template-columns:repeat(8,1fr); gap:2px }
-  #palette .ink-swatch { aspect-ratio:auto; height:36px }
-  @container inkBar (width < 405px) {
-    #palette .ink-grid { grid-template-columns:repeat(6,1fr) }
-  }
-}

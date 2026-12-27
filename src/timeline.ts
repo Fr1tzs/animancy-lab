@@ -27,7 +27,7 @@ export function setupTimeline(actions: TimelineActions) {
         <button id="play" title="Play" aria-label="Play">
           <span class="art art-play" aria-hidden="true"></span><span class="play-label">Play</span>
         </button>
-        <button id="onion" title="Onion skin — drag the purple and coral handles above the drawings" aria-label="Onion skin">
+        <button id="onion" title="Onion skin — drag the purple and coral handles on the filmstrip" aria-label="Onion skin">
           <span class="art art-onion" aria-hidden="true"></span><span class="onion-label">Onion skin</span>
         </button>
       </div>

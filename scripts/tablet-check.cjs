@@ -7,7 +7,10 @@ const sizes=[[744,1133],[820,1180],[834,1194],[834,1210],[1024,1366],[1032,1376]
 async function verify(page,width,height){
   await page.setViewportSize({width,height})
   await page.waitForTimeout(100)
+  const canvas=()=>page.locator('#paper').boundingBox()
+  const original=await canvas()
   await page.tap('#bucket')
+  assert.deepEqual(await canvas(),original,'Bucket moved the canvas')
   assert(await page.isVisible('#bucketOptions'))
   for(const id of ['gaps','visible','under']){
     await page.tap('#'+id)
@@ -32,10 +35,11 @@ async function verify(page,width,height){
   })
   console.log(width,height,w,h,clipped)
   assert.deepEqual(clipped,[])
+  assert.deepEqual(await canvas(),original,'Eraser moved the canvas')
   assert(w>400&&h>225)
   const tap=id=>page.tap('#'+id)
   if(width===744){
-    assert.equal(await page.locator('#colors button').count(),26) // 24 presets and two picker buttons
+    assert.equal(await page.locator('#colors button').count(),14) // 12 presets and two picker buttons
     for(const selector of ['#paletteIcon','.ink-current']){
       await page.tap(selector)
       assert(await page.isVisible('#colorDialog'))
@@ -53,6 +57,7 @@ async function verify(page,width,height){
   assert(await page.isEnabled('#size')&&await page.isEnabled('#opacity'))
   await tap('select')
   assert(await page.isVisible('#rectangle')&&await page.isVisible('#lasso'))
+  assert.deepEqual(await canvas(),original,'Selection moved the canvas')
   await tap('lasso')
   await tap('brush')
   await tap('select')
@@ -93,6 +98,16 @@ async function scrub(page){
   await touch('touchMove',1)
   await touch('touchEnd',1)
   assert.equal(await page.innerText('#position'),'Frame 2 / 3')
+  for(const [width,height] of [[1133,744],[744,1133]]){
+    await page.setViewportSize({width,height})
+    await page.waitForTimeout(100)
+    const first=await page.locator('#frames button').first().boundingBox()
+    const last=await page.locator('#frames button').last().boundingBox()
+    const left=await page.locator('.onion-handle.before').boundingBox()
+    const right=await page.locator('.onion-handle.after').boundingBox()
+    assert(Math.abs(left.x-first.x)<1)
+    assert(Math.abs(right.x+right.width-last.x-last.width)<1)
+  }
 }
 async function run(){
   const browser=await chromium.launch({channel:'chrome'})

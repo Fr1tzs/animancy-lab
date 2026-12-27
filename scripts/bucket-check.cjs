@@ -13,7 +13,7 @@ async function run(){
     await page.goto(pathToFileURL(resolve('Animancy.html')).href)
     const tap=id=>page.tap('#'+id)
     const pixel=(x,y)=>page.locator('#paper').evaluate((c,[x,y])=>Array.from(c.getContext('2d').getImageData(x,y,1,1).data),[x,y])
-    const red=[255,21,21,255],empty=[0,0,0,0]
+    const red=[237,67,56,255],empty=[0,0,0,0]
     await page.keyboard.press('g')
     await page.fill('#tolerance','25')
     await tap('gaps')
