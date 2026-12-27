@@ -19,7 +19,7 @@ Use the [UI terminology glossary](UI-GLOSSARY.md) to name controls in mock-ups, 
 
 - Pick any of the 12 swatches to start brushing or keep filling when Bucket is active. Click the palette or current color for Edit colors. Use the rainbow strip for hue, then drag across the square to change saturation and brightness. You can also type values or a six-digit hex code. Compare Current and New, then choose OK to apply. Cancel leaves the brush unchanged. The last ten distinct colors are available during this session.
 - In Edit colors, choose **Save color** to keep the New swatch in this browser across projects. Tap a saved swatch and choose OK to use it or Remove to forget it. Cancel leaves the active ink unchanged and keeps your palette edits. Clearing site data removes these favorites.
-- With Brush selected, choose **Round** for normal pressure-sensitive drawing, **Ink** for finer lines as you draw faster, or **Marker** for constant width at 40% of the opacity setting. Separate marker strokes build up color. The top toolbar remembers the style and uses a compact picker on narrower screens.
+- With Brush selected, choose **Round** for normal pressure-sensitive drawing, **Ink** for finer lines as you draw faster, or **Marker** for constant width at 40% of the opacity setting. Separate marker strokes build up color. The top toolbar remembers each style's size and opacity and shows just the stroke icons on narrower screens.
 - The white page is the exported frame. The gray surround is for viewing and panning.
 
 - Paint Bucket (G) fills a connected region with the active color. Tap once to fill and undo once to reverse. The top toolbar remembers these settings in this browser.
@@ -82,7 +82,7 @@ Run the optional `node scripts/tablet-check.cjs` with Chrome and Playwright avai
 
 In View → Pen and touch, draw from light to firm in the test pad. The last pressure range remains visible. Move **Pressure Sensitivity** toward Light to reach full width with less pressure, or toward Firm for more control over thin lines. The middle setting (50) is linear. Try 75 for a lighter touch. The meter previews the adjusted response while the raw pressure range stays visible. This preference stays in your browser. A fixed reading means the app detected no variation during that stroke. Record the displayed source and range when reporting a problem. Try Off, Light, Normal and Strong stabilization on a slow diagonal. Normal is the default. Changes affect future strokes.
 
-Set different Size and Opacity values for Brush (B) and Pixel eraser (E). Switch between them and reload the page. Each tool should restore its own values in this browser. The sliders are inactive while selecting or panning with the toolbox.
+Set different Size and Opacity values for Round, Ink, Marker and Pixel eraser (E). Switch between them and reload the page. Each tool should restore its own values in this browser. The sliders are inactive while selecting or panning with the toolbox.
 
 Select Eraser (E), then choose Pixel or Object beside Size and Opacity in the main toolbar. The editor remembers your choice on this browser. Object eraser removes entire brush strokes on the selected layer, so Size and Opacity are disabled in that mode. At a crossing, tap to remove the top stroke. One drag is one undo. Use Pixel eraser for fills, legacy pixel patches and blended edges left by soft erasing.
 

@@ -215,15 +215,21 @@ main {
   :is(#erasers,#brushStyles):not([hidden]) ~ label { grid-template-columns:auto minmax(32px,1fr) 49px; gap:3px }
 }
 
-/* Keep both sliders usable in portrait. One native picker replaces the buttons. */
-#brushStyles select { display:none }
-#brushStyles button { min-width:54px; padding-inline:8px }
+/* Keep all three presets one tap away when labels no longer fit. */
+#brushStyles { flex-direction:row }
+#brushStyles button {
+  min-width:54px; padding:3px 7px; display:grid; place-items:center;
+  font-size:14px; line-height:16px;
+}
+#brushStyles svg { width:32px; height:20px }
 @media(max-width:1080px){
-  #brushStyles button { display:none }
-  #brushStyles select {
-    display:block; width:84px; height:40px; font:16px Tahoma,sans-serif;
-    color:var(--dark); background-color:white; border:1px solid var(--shadow); border-radius:0;
-  }
+  #brushStyles button { min-width:36px; min-height:42px; padding:3px }
+  #brushStyles svg { width:28px }
+  #brushStyles span { display:none }
+}
+@media(min-width:741px) and (max-width:810px){
+  #colors { flex-basis:36% }
+  #brushStyles:not([hidden]) ~ label { grid-template-columns:auto minmax(36px,1fr) 44px }
 }
 
 /* Replace the sliders in place. Compact widths keep all three switches visible. */

@@ -79,8 +79,8 @@ See [main.ts](src/main.ts) and [workspace.css](ui/workspace.css). The **tool opt
 
 | Preferred name | What to look for | Code locator |
 | --- | --- | --- |
-| Size slider and size readout | Diameter in pixels, remembered separately for Brush and Pixel eraser | `#size`, `#px` |
-| Opacity slider and opacity readout | Strength in percent, remembered separately for Brush and Pixel eraser | `#opacity`, `#pct` |
+| Size slider and size readout | Diameter in pixels, remembered separately for Round, Ink, Marker and Pixel eraser | `#size`, `#px` |
+| Opacity slider and opacity readout | Strength in percent, remembered separately for Round, Ink, Marker and Pixel eraser | `#opacity`, `#pct` |
 | Paint Bucket settings | Replace Size and Opacity while Bucket is selected. On compact screens the toggles sit below Tolerance. | `#bucketOptions` |
 | Tolerance slider and readout | How closely connected pixels must match the tapped color and opacity | `#tolerance`, `#toleranceValue` |
 | Close gaps toggle | Bridge openings up to about four canvas pixels | `#gaps` |
@@ -95,7 +95,7 @@ See [main.ts](src/main.ts) and [workspace.css](ui/workspace.css). The **tool opt
 | Copy selection button | Copy the selected artwork on the active layer | `#copyArt` |
 | Paste button | Place copied artwork on the active layer | `#pasteArt` |
 | Deselect button | Clear the selection while keeping the artwork | `#clearBox` |
-| Brush style | Round, Ink and Marker buttons beside Size and Opacity, or a single picker on narrow screens. The choice persists in this browser. | `#brushStyles` |
+| Brush style | Round, Ink and Marker stroke icons beside Size and Opacity. Labels hide on narrow screens. The choice persists in this browser. | `#brushStyles` |
 | Eraser mode buttons | Pixel and Object beside Size and Opacity when Eraser is selected. The highlighted mode is remembered in this browser. | `#erasers` |
 | Pixel eraser mode | Erase parts of artwork, including pasted pixels | `#pixels` |
 | Object eraser mode | Remove whole brush strokes on the active layer. One sweep is one undo. Size and Opacity are disabled. | `#objects` |

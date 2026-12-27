@@ -15,23 +15,29 @@ export type ToolId = typeof tools[number]['id']
 // Shared sliders display one tool at a time. Keep preferences outside artwork and undo.
 function bindToolSlider(preferences:Preferences,input:HTMLInputElement){
   const key=(tool:string)=>'animancy-'+tool+'-'+input.id+'-v1'
-  function read(tool:string){
+  function read(tool:string,fallback=input.defaultValue){
     const value=Number(preferences.get(key(tool)))
     if(Number.isInteger(value)&&value>=+input.min&&value<=+input.max)return String(value)
-    return input.defaultValue
+    return fallback
   }
-  const values={brush:read('brush'),erase:read('erase')}
-  let active:'brush'|'erase'='brush'
+  // The former shared preference seeds each style until it gets its own value.
+  // Never write back to it or an untouched brush could change after reload.
+  const shared=read('brush')
+  const values={
+    round:read('brush-round',shared),ink:read('brush-ink',shared),
+    marker:read('brush-marker',shared),erase:read('erase')
+  }
+  let active:BrushStyle|'erase'='round'
   input.addEventListener('input',()=>{values[active]=input.value})
   // Write once at the end of a drag to keep slider movement responsive.
   input.addEventListener('change',()=>{
-    preferences.set(key(active),values[active])
+    preferences.set(key(active==='erase'?active:'brush-'+active),values[active])
   })
-  return (id:ToolId,whole:boolean)=>{
+  return (id:ToolId,whole:boolean,style:BrushStyle)=>{
     input.disabled=id!=='brush'&&(id!=='erase'||whole)
     if(id==='brush'||id==='erase'){
-      active=id
-      input.value=values[id]
+      active=id==='brush'?style:'erase'
+      input.value=values[active]
     }
   }
 }
@@ -63,12 +69,15 @@ function setupBucket(preferences:Preferences){
   return options
 }
 
-function setupBrush(preferences:Preferences){
+function setupBrush(preferences:Preferences,onChange:()=>void){
   const key='animancy-brush-style-v1'
   const group=document.getElementById('brushStyles')!
-  const compact=document.createElement('select')
-  compact.setAttribute('aria-label','Brush style')
-  compact.onkeydown=e=>e.stopPropagation()
+  // Inline paths use the button's foreground in both raised and pressed states.
+  const icons:Record<BrushStyle,string>={
+    round:'<path d="M4 15 Q10 2 18 10 T32 5" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>',
+    ink:'<path d="M1 19 C9 18 7 2 17 2 C25 2 23 19 35 4 C24 26 19 8 14 10 C9 11 8 20 1 19Z"/>',
+    marker:'<path opacity=".65" d="M2 11 L27 1 L34 9 L9 19Z"/><path d="M8 14 L27 6 L30 10 L11 18Z"/>'
+  }
   const choices=[
     ['round','Round','Round tip with pressure-sensitive width'],
     ['ink','Ink','Draw slowly for thicker ink and quickly for fine lines'],
@@ -78,28 +87,26 @@ function setupBrush(preferences:Preferences){
   let active:BrushStyle=choices.find(([id])=>id===saved)?.[0]??'round'
   function select(style:BrushStyle){
     active=style
-    compact.value=style
     for(const button of buttons)button.setAttribute('aria-pressed',String(button.value===style))
     preferences.set(key,style)
+    onChange()
   }
   const buttons=choices.map(([id,name,description])=>{
     const button=document.createElement('button')
-    button.textContent=name
+    button.innerHTML=`<svg viewBox="0 0 36 20" fill="currentColor" aria-hidden="true">${icons[id]}</svg><span>${name}</span>`
+    button.setAttribute('aria-label',name)
     button.value=id
-    button.title=description
+    button.title=name+' - '+description
     button.setAttribute('aria-pressed',String(id===active))
     button.onclick=()=>select(id)
-    compact.add(new Option(name,id))
     return button
   })
-  compact.value=active
-  compact.onchange=()=>select(choices[compact.selectedIndex][0])
-  group.append(...buttons,compact)
+  group.append(...buttons)
   return {group,style:()=>active}
 }
 
 export function setupToolbox(preferences:Preferences,choose:(id:ToolId)=>void,selectionModeChanged:()=>void) {
-  const brush=setupBrush(preferences)
+  const brush=setupBrush(preferences,()=>choose('brush'))
   const bucket=setupBucket(preferences)
   const bucketOptions=document.getElementById('bucketOptions')!
   const grid = document.getElementById('toolGrid')!
@@ -147,7 +154,7 @@ export function setupToolbox(preferences:Preferences,choose:(id:ToolId)=>void,se
     modes.hidden=id!=='erase'
     pixels.setAttribute('aria-pressed',String(!whole))
     objects.setAttribute('aria-pressed',String(whole))
-    for(const showSlider of sliders)showSlider(id,whole)
+    for(const showSlider of sliders)showSlider(id,whole,brush.style())
     rectangle.setAttribute('aria-pressed',String(!freehand))
     lasso.setAttribute('aria-pressed',String(freehand))
     selection.hidden = id!=='select'
