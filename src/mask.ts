@@ -1,3 +1,4 @@
+import {defaultSize} from './project.ts'
 import type {Rect} from './project.ts'
 import type {Lasso} from './selection.ts'
 
@@ -6,18 +7,19 @@ export function strips({box,shape}:Area):Rect[]{
   if(!shape)return [box]
   return shape.spans.map(r=>({...r,x:r.x+box.x,y:r.y+box.y}))
 }
-export function maskBytes(area:Area){
-  const data=new Uint8Array(1920*1080)
+export function maskBytes(area:Area,size=defaultSize){
+  const data=new Uint8Array(size.width*size.height)
   for(const r of strips(area)){
-    for(let y=r.y;y<r.y+r.h;y++)data.fill(1,y*1920+r.x,y*1920+r.x+r.w)
+    for(let y=r.y;y<r.y+r.h;y++)data.fill(1,y*size.width+r.x,y*size.width+r.x+r.w)
   }
   return data
 }
 
 // Trace only the edges separating selected and unselected pixels.
 // Stitch them into loops so even holes get continuous marching ants.
-export function fromMask(data:Uint8Array):Area|undefined{
-  let left=1920,right=0,top=1080,bottom=0
+export function fromMask(data:Uint8Array,size=defaultSize):Area|undefined{
+  const stride=size.width+1
+  let left=size.width,right=0,top=size.height,bottom=0
   const spans:Rect[]=[]
   const edges=new Map<number,number[]>()
   function edge(a:number,b:number){
@@ -25,19 +27,19 @@ export function fromMask(data:Uint8Array):Area|undefined{
     if(ends)ends.push(b)
     else edges.set(a,[b])
   }
-  for(let y=0;y<1080;y++){
-    const row=y*1920
-    for(let x=0;x<1920;){
+  for(let y=0;y<size.height;y++){
+    const row=y*size.width
+    for(let x=0;x<size.width;){
       if(!data[row+x]){x++;continue}
       const start=x
-      while(x<1920&&data[row+x]){
+      while(x<size.width&&data[row+x]){
         const i=row+x,v=i+y
-        if(!data[i-1920])edge(v,v+1)
-        if(!data[i+1920])edge(v+1922,v+1921)
+        if(!data[i-size.width])edge(v,v+1)
+        if(!data[i+size.width])edge(v+stride+1,v+stride)
         x++
       }
-      edge(row+y+start+1921,row+y+start)
-      edge(row+y+x,row+y+x+1921)
+      edge(row+y+start+stride,row+y+start)
+      edge(row+y+x,row+y+x+stride)
       left=Math.min(left,start);right=Math.max(right,x)
       top=Math.min(top,y);bottom=y+1
       const last=spans.at(-1)
@@ -56,7 +58,7 @@ export function fromMask(data:Uint8Array):Area|undefined{
         const ends=edges.get(i)!
         const next=ends.pop()!
         if(!ends.length)edges.delete(i)
-        if(dir!==next-i)path+=(dir?'L':'M')+(i%1921-left)+' '+(Math.floor(i/1921)-top)
+        if(dir!==next-i)path+=(dir?'L':'M')+(i%stride-left)+' '+(Math.floor(i/stride)-top)
         dir=next-i;i=next
       }while(i!==start)
       path+='Z'
@@ -66,12 +68,12 @@ export function fromMask(data:Uint8Array):Area|undefined{
   return {box,shape:{bounds:box,spans,path}}
 }
 
-export function combineArea(area:Area,other?:Area,remove=false){
-  const data=maskBytes(area)
+export function combineArea(area:Area,other?:Area,remove=false,size=defaultSize){
+  const data=maskBytes(area,size)
   if(!other){
     for(let i=0;i<data.length;i++)data[i]^=1
   }else for(const r of strips(other)){
-    for(let y=r.y;y<r.y+r.h;y++)data.fill(remove?0:1,y*1920+r.x,y*1920+r.x+r.w)
+    for(let y=r.y;y<r.y+r.h;y++)data.fill(remove?0:1,y*size.width+r.x,y*size.width+r.x+r.w)
   }
-  return fromMask(data)
+  return fromMask(data,size)
 }

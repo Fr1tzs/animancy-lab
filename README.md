@@ -31,7 +31,8 @@ Use the [UI terminology glossary](UI-GLOSSARY.md) to name controls in mock-ups, 
 - Tap Add or Subtract to adjust the outline, then tap the highlighted button again to return to moving. Invert swaps the selected and unselected areas. Delete clears selected artwork. Brush, both erasers and Paint Bucket stay inside the boundary until Deselect or Escape. Switching frames or layers, playback, undo and redo clear it.
 - Transform shows corner handles for proportional resizing and a round handle for rotation. Drag to reposition. Flip H and Flip V mirror the artwork. Done applies one edit, Cancel or Escape discards the preview. Arrow keys nudge by one pixel (Shift moves ten), brackets rotate and plus/minus resize. Parts moved beyond the canvas are cropped on Done.
 - Copy and Paste (Ctrl/Cmd+C and Ctrl/Cmd+V) work across frames and layers within this tab. Paste offsets a copy when an outline is active. Switch frames first to keep its position.
-- Save project offers an editable .animancy file, a silent MP4 and a looping GIF. Both animation formats include visible layers on white at 1920 × 1080. MP4 needs browser H.264 WebCodecs support. GIF timing rounds to hundredths of a second and colors are limited to 256 per drawing. Keep an editable project copy before closing the tab.
+- File > New project offers 1920 x 1080 (default), 1280 x 720 and 960 x 540. Smaller projects reduce canvas memory. Save a copy first. Creating a project replaces the open drawing and clears undo history. Older versions only open 1080p files.
+- Save project offers an editable .animancy file, a silent MP4 and a looping GIF. Both animation formats include visible layers on white at the project resolution. MP4 needs browser H.264 WebCodecs support. GIF timing rounds to hundredths of a second and colors are limited to 256 per drawing. Keep an editable project copy before closing the tab.
 - Existing v1 and v2 files still open. New saves use v3. Selection edits can include clipped strokes. Open these files in the updated editor so older builds do not show hidden portions of strokes. Older app versions cannot open v3 files, so keep the original files.
 
 - Hover over the page with Brush or Eraser to see its full diameter. The ring tracks zoom and pen pressure while drawing. Fine tips get short crosshairs. The cursor never becomes part of a saved drawing.
@@ -42,7 +43,7 @@ Use the [UI terminology glossary](UI-GLOSSARY.md) to name controls in mock-ups, 
 - The numbers count thumbnails, up to ten per side. A held drawing counts once. Distant drawings fade. Handles appear only where there are neighboring drawings. Your range follows the selected drawing, stops at the ends and returns when more drawings are available. Toggling Onion skin preserves the range in this session. Playback and exports hide the guides.
 - Layer controls live below the canvas. Higher numbers draw above lower ones. Click the eye to toggle visibility. The minus button removes that layer from every frame.
 - Ctrl/Cmd Z undoes. Add Shift to redo. Ctrl/Cmd S opens the save dialog. Ctrl/Cmd O opens a project.
-- Prototype limits are 1920 × 1080, 24 layers, 1,000 drawings on the timeline, and up to 80 undo steps subject to an estimated 128 MiB history budget. Start with short loops. Larger files can exhaust memory before these limits. Test pen feel on your actual hardware.
+- Prototype limits are up to 1920 × 1080, 24 layers, 1,000 drawings on the timeline, and up to 80 undo steps subject to an estimated 128 MiB history budget. Start with short loops. Larger files can exhaust memory before these limits. Test pen feel on your actual hardware.
 
 ## Develop
 

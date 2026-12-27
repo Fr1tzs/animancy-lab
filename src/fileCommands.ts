@@ -1,6 +1,7 @@
+import {fresh,canvasSizes} from './project.ts'
 import type {Platform} from './platform.ts'
 import type {Project,State} from './project.ts'
-import {readProject,projectBlob} from './storage.ts'
+import {readProject} from './storage.ts'
 
 interface FileActions {
   current():State
@@ -16,13 +17,24 @@ export function setupFileCommands(platform:Platform,actions:FileActions){
   const {current,dirty,stop,status,markSaved,replaceProject}=actions
   const el=(id:string)=>document.getElementById(id)!
   const button=(id:string)=>el(id) as HTMLButtonElement
+  const dialog=el('newCanvas') as HTMLDialogElement
+  const sizes=el('canvasSize') as HTMLSelectElement
+  for(const {width,height} of canvasSizes)sizes.add(new Option(width+' \u00d7 '+height+' px'))
+  el('newProject').onclick=()=>{stop();dialog.showModal()}
+  el('cancelNew').onclick=()=>dialog.close()
+  dialog.querySelector('form')!.onsubmit=e=>{
+    e.preventDefault()
+    if(dirty()&&!confirm('Replace unsaved work? Cancel to save a copy first.'))return
+    dialog.close()
+    replaceProject(fresh(canvasSizes[sizes.selectedIndex]),'Untitled')
+  }
   const saveMenu=el('saveMenu') as HTMLDialogElement
   let exporting:AbortController|undefined
   el('save').onclick=()=>{
     stop()
     const p=current().project
     const seconds=p.frames.reduce((n,f)=>n+f.hold,0)/p.fps
-    el('summary').textContent='1920 × 1080 · '+p.fps+' FPS · '+seconds.toFixed(2)+' seconds'
+    el('summary').textContent=p.width+' \u00d7 '+p.height+' · '+p.fps+' FPS · '+seconds.toFixed(2)+' seconds'
     el('exportInfo').textContent='Videos and GIFs use a white background. Save an editable copy to keep your layers.'
     saveMenu.showModal()
   }
@@ -56,7 +68,7 @@ export function setupFileCommands(platform:Platform,actions:FileActions){
     try{
       // A native save dialog may finish after the user edits or opens another project.
       const project=current().project
-      if(!await platform.save(projectBlob(project),'Flipbook.animancy')||project!==current().project)return
+      if(!await platform.save(await platform.encodeProject(project),'Flipbook.animancy')||project!==current().project)return
       markSaved(project)
     }catch{return status('Download failed. Keep this tab open and retry.')}
     status('Download requested · check your files')

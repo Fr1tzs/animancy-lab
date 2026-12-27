@@ -1,5 +1,5 @@
 import type {Patch} from './project.ts'
-import {pixelPayload} from './selection.ts'
+import {unpackPixels} from './selection.ts'
 
 export type BucketOptions={tolerance:number,gaps:boolean,visible:boolean,under:boolean}
 
@@ -52,11 +52,28 @@ export function bucketPatch(source:Uint8ClampedArray,w:number,h:number,x:number,
   if(selection&&!selection[seed])return
   const offset=seed*4,a=source[offset+3]
   const r=source[offset]*a,g=source[offset+1]*a,b=source[offset+2]*a
+  const rgb=parseInt(color.slice(1),16),packed=((rgb<<8)|255)>>>0
+  const behind=options.under?{behind:true}:{}
+  // A uniform reference has no gaps or boundaries. Comparing native words
+  // for equality is endian-independent, unlike decoding their channels.
+  if(!selection&&source.byteOffset%4===0){
+    const words=new Uint32Array(source.buffer,source.byteOffset,w*h)
+    let i=1
+    while(i<words.length&&words[i]===words[0])i++
+    if(i===words.length){
+      if(!options.visible&&a===255&&(options.under||rgb===(r/255<<16|g/255<<8|b/255)))return
+      return {kind:'patch',x:0,y:0,w,h,runs:[w*h,packed],...behind}
+    }
+  }
   const limit=Math.round(options.tolerance*255/100)
   const mask=new Uint8Array(w*h)
   // Compare premultiplied channels to the original seed, so transparent
   // pixels match regardless of RGB and gradients cannot drift indefinitely.
-  for(let i=0;i<mask.length;i++){
+  if(!selection&&a===0&&limit===0){
+    // At zero tolerance every fully transparent pixel matches, regardless
+    // of its stored RGB. This is the common case inside outlined artwork.
+    for(let i=0;i<mask.length;i++)mask[i]=Number(source[4*i+3]===0)
+  }else for(let i=0;i<mask.length;i++){
     const j=4*i,alpha=source[j+3]
     if(selection&&!selection[i])continue
     if(Math.abs(alpha-a)<=limit&&Math.abs(source[j]*alpha-r)<=limit*255&&
@@ -101,18 +118,31 @@ export function bucketPatch(source:Uint8ClampedArray,w:number,h:number,x:number,
     top=Math.min(top,row);bottom=row
   }
   const width=right-left+1,height=bottom-top+1
-  const pixels=new Uint8ClampedArray(width*height*4)
-  const rgb=parseInt(color.slice(1),16)
-  let changed=false
+  // Emit spans directly. Switch once to raw pixels for noisy masks to
+  // bound run storage, without scanning the full result a second time.
+  const runs:number[]=[]
+  let rgba:Uint8ClampedArray|undefined
+  let changed=a<255&&!options.gaps
+  const runLimit=Math.max(64,width*height/2)
   for(let row=top,k=0;row<=bottom;row++){
     for(let i=row*w+left;i<=row*w+right;i++,k+=4){
-      if(mask[i]<2)continue
-      pixels[k]=rgb>>16;pixels[k+1]=(rgb>>8)&255;pixels[k+2]=rgb&255;pixels[k+3]=255
+      const value=mask[i]>=2?packed:0
+      if(!rgba&&runs.length>=runLimit){
+        rgba=new Uint8ClampedArray(width*height*4)
+        unpackPixels(runs,rgba)
+      }
+      if(!rgba){
+        if(runs[runs.length-1]===value)runs[runs.length-2]++
+        else runs.push(1,value)
+      }else if(value){
+        rgba[k]=rgb>>16;rgba[k+1]=(rgb>>8)&255;rgba[k+2]=rgb&255;rgba[k+3]=255
+      }
+      if(!value||changed)continue
       const j=i*4
-      if(source[j+3]!==255||!options.under&&(source[j]!==pixels[k]||source[j+1]!==pixels[k+1]||source[j+2]!==pixels[k+2]))changed=true
+      changed=source[j+3]!==255||!options.under&&rgb!==(source[j]<<16|source[j+1]<<8|source[j+2])
     }
   }
   // A composite reference can be opaque even when the target layer is empty.
   if(!changed&&!options.visible)return
-  return {kind:'patch',x:left,y:top,w:width,h:height,...pixelPayload(pixels),...(options.under?{behind:true}:{})}
+  return {kind:'patch',x:left,y:top,w:width,h:height,...(rgba?{rgba}:{runs}),...behind}
 }

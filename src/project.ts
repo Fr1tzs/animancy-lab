@@ -11,8 +11,11 @@ export type Frame = {hold:number,cels:Cel[]}
 export type Project = {formatVersion:1|2,width:number,height:number,fps:number,layers:Layer[],frames:Frame[]}
 export type State = {project:Project,frame:number,layer:number}
 
-export function fresh():State {
-  return {frame:0,layer:0,project:{formatVersion:1,width:1920,height:1080,fps:12,
+export const defaultSize={width:1920,height:1080}
+export const canvasSizes=[defaultSize,{width:1280,height:720},{width:960,height:540}]
+export function fresh({width,height}=defaultSize):State {
+  if(!canvasSizes.some(size=>size.width===width&&size.height===height))throw Error('Unsupported canvas size')
+  return {frame:0,layer:0,project:{formatVersion:1,width,height,fps:12,
     layers:[{name:'Ink 1',visible:true}],frames:[{hold:1,cels:[[]]}]}}
 }
 

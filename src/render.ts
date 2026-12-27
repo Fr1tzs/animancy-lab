@@ -3,13 +3,14 @@ import type {Project,Stroke,Sample,Frame,Cel,Rect,Patch} from './project.ts'
 import {pixelPayload,unpackPixels,maskSelection,selectionCuts,type Lasso} from './selection.ts'
 import {onionFrames,type OnionRange} from './onion.ts'
 
-function buffer(){
+function buffer(width=1920,height=1080){
   const c=document.createElement('canvas')
-  c.width=1920;c.height=1080
+  c.width=width;c.height=height
   return c.getContext('2d')!
 }
 // A background thumbnail or export must never overwrite the live pen/move mask.
-const layerBuffer=buffer(), ink=buffer(), replay=buffer()
+const layerBuffer=buffer(), ink=buffer(1,1), replay=buffer()
+const fullLayer=layerBuffer,fullReplay=replay
 const cache=new Map<Frame,HTMLCanvasElement>()
 let viewLayers:Project['layers']|undefined
 
@@ -35,9 +36,9 @@ export function segment(a:Sample,b:Sample,line:Stroke,mask=ink){
   mask.beginPath();mask.arc(to.x,to.y,width(b)/2,0,2*Math.PI);mask.fill()
   if(nib)mask.restore()
 }
-export function startMask(){ink.clearRect(0,0,1920,1080)}
+export function startMask(){ink.clearRect(0,0,ink.canvas.width,ink.canvas.height)}
 const clipPaths=new WeakMap<Rect[],Path2D>()
-function stamp(line:Stroke,target=layerBuffer,mask=ink){
+function stamp(line:Stroke,target=layerBuffer,mask=ink,scale=1,area?:Rect){
   if(line.clip){
     let path=clipPaths.get(line.clip)
     if(!path){
@@ -49,16 +50,55 @@ function stamp(line:Stroke,target=layerBuffer,mask=ink){
   }
   target.globalAlpha=line.opacity
   target.globalCompositeOperation=line.erase?'destination-out':'source-over'
-  target.drawImage(mask.canvas,0,0)
+  if(area){
+    const {x,y,w,h}=area
+    target.drawImage(mask.canvas,x,y,w,h,x,y,w,h)
+  }else target.drawImage(mask.canvas,0,0,mask.canvas.width/scale,mask.canvas.height/scale)
   if(line.clip)target.restore()
 }
-function drawLayer(out:CanvasRenderingContext2D,cel:Cel){
+// Only committed strokes reach replay. Cache their conservative pixel bounds,
+// including a two-pixel antialiasing margin. Live strokes are still growing.
+const replayBounds=new WeakMap<Stroke,Rect>()
+function strokeBounds(line:Stroke){
+  const hit=replayBounds.get(line)
+  if(hit)return hit
+  let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity
+  for(const {x,y} of line.points){
+    left=Math.min(left,x);top=Math.min(top,y)
+    right=Math.max(right,x);bottom=Math.max(bottom,y)
+  }
+  const pad=line.size/2+2
+  const x=Math.max(0,Math.floor(left-pad)),y=Math.max(0,Math.floor(top-pad))
+  const w=Math.min(replay.canvas.width,Math.ceil(right+pad))-x
+  const h=Math.min(replay.canvas.height,Math.ceil(bottom+pad))-y
+  const area={x,y,w,h}
+  replayBounds.set(line,area)
+  return area
+}
+const thumbLayer=buffer(160,90),thumbMask=buffer(160,90)
+// Vector previews use small masks and never displace a playback frame.
+// Pixel patches need native sampling, so use the regular compositor for them.
+export function drawThumbnail(ctx:CanvasRenderingContext2D,p:Project,index:number,current:boolean){
+  const frame=p.frames[index]
+  ctx.clearRect(0,0,160,90)
+  if(current||frame.cels.some(cel=>cel.some(op=>'kind' in op))){
+    ctx.drawImage(raster(p,index),0,0,160,90)
+    return
+  }
+  const scale=160/p.width
+  thumbLayer.setTransform(scale,0,0,scale,0,0)
+  thumbMask.setTransform(scale,0,0,scale,0,0)
+  frame.cels.forEach((cel,i)=>{
+    if(p.layers[i].visible)drawLayer(ctx,cel,thumbLayer,thumbMask,scale)
+  })
+}
+function drawLayer(out:CanvasRenderingContext2D,cel:Cel,layerBuffer=fullLayer,replay=fullReplay,scale=1){
     if(!cel.length)return
-    if(cel===preparedCel && out!==active){
+    if(scale===1 && cel===preparedCel && out!==active){
       out.drawImage(active.canvas,0,0)
       return
     }
-    layerBuffer.clearRect(0,0,layerBuffer.canvas.width,layerBuffer.canvas.height)
+    layerBuffer.clearRect(0,0,layerBuffer.canvas.width/scale,layerBuffer.canvas.height/scale)
     for(const line of cel){
       if('kind' in line){
         const {x,y,w,h,runs,rgba}=line
@@ -73,30 +113,45 @@ function drawLayer(out:CanvasRenderingContext2D,cel:Cel){
         }
         continue
       }
-      replay.clearRect(0,0,replay.canvas.width,replay.canvas.height)
+      const area=scale===1?strokeBounds(line):undefined
+      if(area){
+        if(area.w<=0||area.h<=0)continue
+        replay.clearRect(area.x,area.y,area.w,area.h)
+      }else replay.clearRect(0,0,replay.canvas.width/scale,replay.canvas.height/scale)
       line.points.forEach((b,j)=>segment(line.points[j-1]??b,b,line,replay))
-      stamp(line,layerBuffer,replay)
+      stamp(line,layerBuffer,replay,scale,area)
     }
     out.drawImage(layerBuffer.canvas,0,0)
 }
 // Read artwork only. The display canvas includes onion skins and previews.
 export function fillSource(p:Project,index:number,layer:number,visible:boolean){
   if(visible||p.layers.length===1)return raster(p,index).getContext('2d')!.getImageData(0,0,p.width,p.height).data
+  allocate(ink,p)
   ink.clearRect(0,0,p.width,p.height)
   drawLayer(ink,p.frames[index].cels[layer])
   return ink.getImageData(0,0,p.width,p.height).data
 }
 export function copyRegion(cel:Cel,r:Rect,lasso?:Lasso):Patch|undefined{
-  const out=buffer()
+  const out=buffer(layerBuffer.canvas.width,layerBuffer.canvas.height)
   drawLayer(out,cel)
   const data=out.getImageData(r.x,r.y,r.w,r.h).data
   if(lasso)maskSelection(data,lasso)
   if(!data.some((a,i)=>i%4===3&&a))return
   return {kind:'patch',x:r.x,y:r.y,w:r.w,h:r.h,...pixelPayload(data)}
 }
-// Borrowed until eviction. Callers draw immediately or take a PNG snapshot.
 const spare:HTMLCanvasElement[]=[]
+function ensureResolution(p:Project){
+  if(layerBuffer.canvas.width!==p.width||layerBuffer.canvas.height!==p.height){
+    // Reset references before a smaller document can borrow a larger surface.
+    stacks.clear();cache.clear();spare.length=0
+    preparedCel=undefined;lastGhosts=undefined;previewGhosts=false
+    for(const c of [layerBuffer,replay])allocate(c,p)
+    for(const c of [active,below,above,ink,ghosts]){c.canvas.width=1;c.canvas.height=1}
+  }
+}
+// Borrowed until eviction. Callers draw immediately or take a PNG snapshot.
 export function raster(p:Project,index:number){
+  ensureResolution(p)
   if(viewLayers!==p.layers){
     spare.push(...cache.values())
     cache.clear()
@@ -105,7 +160,7 @@ export function raster(p:Project,index:number){
   const frame=p.frames[index]
   // Reopening a project recreates frame wrappers. Timing can vary while
   // every layer still points to the same immutable drawing. Reuse those
-  // pixels by identity only, within the existing five-entry cache.
+  // pixels by identity only, within the existing three-entry cache.
   let key=frame
   if(!cache.has(frame)){
     for(const candidate of cache.keys()){
@@ -121,20 +176,34 @@ export function raster(p:Project,index:number){
     cache.set(frame,hit)
     return hit
   }
-  if(cache.size>=5){
+  if(cache.size>=3){
     const oldest=cache.keys().next().value!
     spare.push(cache.get(oldest)!)
     cache.delete(oldest)
   }
   const surface=spare.pop()
-  const out=surface?.getContext('2d')??buffer()
+  const out=surface?.getContext('2d')??buffer(p.width,p.height)
   if(surface)out.clearRect(0,0,p.width,p.height)
-  frame.cels.forEach((cel,i)=>{if(p.layers[i].visible)drawLayer(out,cel)})
+  // Only reuse a prepared stack if every visible drawing still matches.
+  // Onion skins are display-only and must never enter a saved frame.
+  const visible=frame.cels.filter((c,i)=>p.layers[i].visible&&c.length)
+  const lower=stacks.get(below),upper=stacks.get(above)
+  if(lower&&upper&&preparedCel&&visible.length===lower.length+upper.length+1&&
+    visible[lower.length]===preparedCel&&lower.every((c,i)=>visible[i]===c)&&
+    upper.every((c,i)=>visible[i+lower.length+1]===c)){
+    for(const part of [below,active,above])out.drawImage(part.canvas,0,0)
+  }else for(const cel of visible)drawLayer(out,cel)
   cache.set(frame,out.canvas)
   return out.canvas
 }
 // Prepare lower, active and upper layers once per pen-down.
-const below=buffer(),active=buffer(),above=buffer()
+const below=buffer(1,1),active=buffer(1,1),above=buffer(1,1)
+// Keep unused surfaces transparent and tiny until their first real draw.
+function allocate(ctx:CanvasRenderingContext2D,p:Project){
+  if(ctx.canvas.width!==p.width||ctx.canvas.height!==p.height){
+    ctx.canvas.width=p.width;ctx.canvas.height=p.height
+  }
+}
 let preparedCel:Cel|undefined
 
 // Only the live pen mask may be appended. Selection previews invalidate this cache.
@@ -143,24 +212,37 @@ export function finishStroke(previous:Cel,next:Cel,line:Stroke){
   stamp(line,active)
   preparedCel=next
 }
+// Keep onion pixels separate so pen-up can reuse both clean stacks.
+let previewGhosts=false
+const stacks=new Map<CanvasRenderingContext2D,Cel[]>()
+function prepareStack(ctx:CanvasRenderingContext2D,cels:Cel[],p:Project){
+  const previous=stacks.get(ctx)
+  if(previous?.length===cels.length&&cels.every((cel,i)=>cel===previous[i]))return
+  if(cels.length)allocate(ctx,p)
+  ctx.clearRect(0,0,p.width,p.height)
+  stacks.set(ctx,cels)
+  for(const cel of cels)drawLayer(ctx,cel)
+}
 export function prepare(p:Project,index:number,layer:number,onion:OnionRange){
-  for(const ctx of [below,above])ctx.clearRect(0,0,p.width,p.height)
-  if(onion.enabled)ghost(below,p,index,onion)
-  const current=p.frames[index].cels[layer]
+  ensureResolution(p)
+  allocate(active,p);allocate(ink,p)
+  const cels=p.frames[index].cels
+  previewGhosts=ghost(undefined,p,index,onion)
+  prepareStack(below,cels.filter((c,i)=>i<layer&&p.layers[i].visible&&c.length),p)
+  prepareStack(above,cels.filter((c,i)=>i>layer&&p.layers[i].visible&&c.length),p)
+  const current=cels[layer]
   if(current!==preparedCel){
     active.globalAlpha=1;active.globalCompositeOperation='source-over'
     active.clearRect(0,0,p.width,p.height)
     drawLayer(active,current)
     preparedCel=current
   }
-  p.frames[index].cels.forEach((cel,i)=>{
-    if(i!==layer&&p.layers[i].visible)drawLayer(i<layer?below:above,cel)
-  })
   startMask()
 }
 // The temporary cel is never cached or saved. Only pointer-up commits it.
 export function previewObjects(ctx:CanvasRenderingContext2D,cel:Cel){
-  ctx.clearRect(0,0,1920,1080)
+  ctx.clearRect(0,0,ctx.canvas.width,ctx.canvas.height)
+  if(previewGhosts)ctx.drawImage(ghosts.canvas,0,0)
   ctx.drawImage(below.canvas,0,0)
   drawLayer(ctx,cel)
   ctx.drawImage(above.canvas,0,0)
@@ -169,7 +251,8 @@ export function preview(ctx:CanvasRenderingContext2D,line:Stroke){
   layerBuffer.globalAlpha=1;layerBuffer.globalCompositeOperation='copy'
   layerBuffer.drawImage(active.canvas,0,0)
   stamp(line)
-  ctx.clearRect(0,0,1920,1080)
+  ctx.clearRect(0,0,ctx.canvas.width,ctx.canvas.height)
+  if(previewGhosts)ctx.drawImage(ghosts.canvas,0,0)
   for(const part of [below,layerBuffer,above])ctx.drawImage(part.canvas,0,0)
 }
 // Reuse the three layer buffers during a drag, even on a complex drawing.
@@ -187,7 +270,8 @@ export function prepareMove(p:Project,index:number,layer:number,onion:OnionRange
   ink.putImageData(pixels,0,0)
 }
 export function previewMove(ctx:CanvasRenderingContext2D,r:Rect,m?:DOMMatrix){
-  ctx.clearRect(0,0,1920,1080)
+  ctx.clearRect(0,0,ctx.canvas.width,ctx.canvas.height)
+  if(previewGhosts)ctx.drawImage(ghosts.canvas,0,0)
   ctx.drawImage(below.canvas,0,0)
   ctx.drawImage(active.canvas,0,0)
   ctx.save()
@@ -197,17 +281,20 @@ export function previewMove(ctx:CanvasRenderingContext2D,r:Rect,m?:DOMMatrix){
   ctx.drawImage(above.canvas,0,0)
 }
 // Keep just one composite. A long range must not rerasterize on every pen-down.
-const ghosts=buffer()
+const ghosts=buffer(1,1)
 let lastGhosts:{layers:Project['layers'],frames:Frame[],offsets:number[]}|undefined
-export function ghost(ctx:CanvasRenderingContext2D,p:Project,index:number,range:OnionRange){
+export function ghost(ctx:CanvasRenderingContext2D|undefined,p:Project,index:number,range:OnionRange){
+  // On open, ghosts can be the first paint before the current frame.
+  ensureResolution(p)
   const samples=onionFrames(range,index,p.frames.length)
-  if(!samples.length)return
+  if(!samples.length)return false
   const previous=lastGhosts
   if(previous && previous.layers===p.layers && previous.frames.length===samples.length &&
     samples.every((s,i)=>previous.frames[i]===p.frames[s.index] && previous.offsets[i]===s.index-index)){
-    ctx.drawImage(ghosts.canvas,0,0)
-    return
+    ctx?.drawImage(ghosts.canvas,0,0)
+    return true
   }
+  allocate(ghosts,p)
   ghosts.clearRect(0,0,p.width,p.height)
   for(const sample of samples){
     const adjacent=raster(p,sample.index)
@@ -220,5 +307,6 @@ export function ghost(ctx:CanvasRenderingContext2D,p:Project,index:number,range:
     ghosts.drawImage(layerBuffer.canvas,0,0)
   }
   lastGhosts={layers:p.layers,frames:samples.map(s=>p.frames[s.index]),offsets:samples.map(s=>s.index-index)}
-  ctx.drawImage(ghosts.canvas,0,0)
+  ctx?.drawImage(ghosts.canvas,0,0)
+  return true
 }

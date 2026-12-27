@@ -348,3 +348,28 @@ test('angled brush geometry survives a save and bounds object erasing',async()=>
   lines[1].nib!.aspect=0
   await assert.rejects(readProject(projectBlob(project)))
 })
+
+test('smaller canvases preserve bounds, masks and archive dimensions',async()=>{
+  for(const size of [{width:960,height:540},{width:1280,height:720}]){
+    const {width,height}=size
+    const project=fresh(size).project
+    const box=shiftRect({x:0,y:0,w:3,h:2},2000,2000,size)
+    assert.deepEqual(box,{x:width-3,y:height-2,w:3,h:2})
+    const outside=combineArea({box},undefined,false,size)!
+    const bytes=maskBytes(outside,size)
+    assert.equal(bytes.length,width*height)
+    assert.equal(bytes.at(-1),0)
+    assert.equal(bytes.at(-4),1)
+    assert.deepEqual(combineArea(outside,undefined,false,size),{box})
+    assert.deepEqual(await readProject(projectBlob(project)),project)
+    assert.throws(()=>parseProject(JSON.stringify({...project,width:width+1})))
+  }
+})
+test('uniform fill respects opaque, behind and visible references',()=>{
+  const data=new Uint8ClampedArray(16).fill(255)
+  const settings={gaps:true,tolerance:0,visible:false,under:true}
+  assert.equal(bucketPatch(data,2,2,1,1,'#000000',settings),undefined)
+  assert.deepEqual(bucketPatch(data,2,2,1,1,'#000000',{...settings,visible:true}),
+    {kind:'patch',x:0,y:0,w:2,h:2,runs:[4,255],behind:true})
+  assert.equal(bucketPatch(data,2,2,1,1,'#ffffff',{...settings,under:false}),undefined)
+})

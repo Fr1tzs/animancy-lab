@@ -33,7 +33,7 @@ Start in [index.html](index.html) and [menus.ts](src/menus.ts). The menu bar ope
 | Project name | Untitled or the loaded file name | `#documentName` |
 | Project status message | Unsaved changes, save feedback or errors | `#status` |
 | Menu bar | File, Edit, View, Animation and Colors | `#menus` |
-| File menu | Open project, Save project, Recover project, Export current frame as PNG | `#commands-File` |
+| File menu | New project, Open project, Save project, Recover project, Export current frame as PNG | `#commands-File` |
 | Edit menu | Undo, Redo, Copy selection, Delete selection, Paste, Deselect | `#commands-Edit` |
 | View menu | Pen and touch, Zoom in, Zoom out, Reset view, Rotate view 15° | `#commands-View` |
 | Rotate view command | Turn the view by 15° without changing the drawing | `#rotate` |
@@ -135,7 +135,7 @@ See [canvas.css](ui/canvas.css) and [main.ts](src/main.ts).
 | Status bar | Hidden in Classic Edge, along with the four readouts below. | `.statusbar` |
 | Tool hint | Current tool instructions or contextual feedback | `#hint` |
 | Pointer coordinates | Current canvas position in pixels | `#coordinates` |
-| Canvas dimensions | 1920 × 1080 px | `.statusbar` size text |
+| Canvas dimensions | Current project size in pixels | `#resolution` |
 | Zoom readout | Current zoom percentage | `#zoomStatus` |
 
 Use **stroke** for one continuous mark and **selection** for the area enclosed by a rectangle, lasso or combined outline. A long press with finger drawing enabled can sample color with Brush. Call this the **color sampling gesture**.
@@ -215,6 +215,8 @@ See [main.ts](src/main.ts) and [recovery.ts](src/recovery.ts). Use **save** for 
 | MP4 video button / Looping GIF button | Export the animation in the selected format | `#videoFile`, `#gifFile` |
 | Export status message | Format guidance, rendering progress or error | `#exportInfo` |
 | Cancel button | Close the save dialog or stop an active export | `#cancelSave` |
+| New project command | Opens the New project dialog from File | `#newProject` |
+| New project dialog | Canvas size selector, Cancel and Create. Same controls on narrow screens. | `#newCanvas`, `#canvasSize`, `#cancelNew`, `#createProject` |
 | Export current frame as PNG command | File menu action for a single image | `#png` |
 | Recover project command | File → Recover project | `#recover` |
 | Recovery dialog | Recover project window and title | `#recovery`, `#recoveryTitle` |

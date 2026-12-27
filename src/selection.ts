@@ -1,3 +1,4 @@
+import {defaultSize} from './project.ts'
 import type {Rect,Patch,State} from './project.ts'
 import {changeCel} from './project.ts'
 
@@ -28,9 +29,9 @@ export function unpackPixels(runs:number[],out:Uint8ClampedArray){
     }
   }
 }
-export function shiftRect(r:Rect,dx:number,dy:number):Rect{
-  return {w:r.w,h:r.h,x:Math.min(1920-r.w,Math.max(0,r.x+Math.round(dx))),
-    y:Math.min(1080-r.h,Math.max(0,r.y+Math.round(dy)))}
+export function shiftRect(r:Rect,dx:number,dy:number,size=defaultSize):Rect{
+  return {w:r.w,h:r.h,x:Math.min(size.width-r.w,Math.max(0,r.x+Math.round(dx))),
+    y:Math.min(size.height-r.h,Math.max(0,r.y+Math.round(dy)))}
 }
 export type Point={x:number,y:number}
 export type Lasso={bounds:Rect,path:string,spans:Rect[]}

@@ -4,7 +4,7 @@ type Item = [target:string, label:string, shortcut?:string]
 type Menu = [name:string, items:(Item|null)[]]
 const menus: Menu[] = [
   ['File', [
-    ['open','Open project…','Ctrl+O'], ['save','Save project…','Ctrl+S'],
+    ['newProject','New project\u2026'], ['open','Open project…','Ctrl+O'], ['save','Save project…','Ctrl+S'],
     ['recover','Recover project…'], null, ['png','Export current frame as PNG']
   ]],
   ['Edit', [
@@ -43,7 +43,7 @@ export function setupMenus(){
         key.textContent = shortcut
         cmd.append(key)
       }
-      const direct = id==='penOptions'||id==='recover'||id==='open'||id==='png'||id==='rotate'
+      const direct = id==='newProject'||id==='penOptions'||id==='recover'||id==='open'||id==='png'||id==='rotate'
       if(direct)cmd.id = id
       const target = direct?cmd:document.getElementById(id) as HTMLButtonElement
       if(!target)throw Error('Menu target is missing: '+id)

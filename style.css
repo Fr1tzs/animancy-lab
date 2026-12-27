@@ -107,3 +107,7 @@ dialog h2 { background: var(--navy); color: white; font-size: 16px; padding: 5px
   #menus button { padding-inline:6px }
   #timeline .frame-edits button { padding-inline:5px }
 }
+
+#newCanvas form { display:grid; gap:18px; padding:16px }
+#newCanvas form div { display:flex; justify-content:flex-end; gap:8px }
+#newCanvas :is(button,select) { min-height:44px; padding:4px 12px; font:inherit }

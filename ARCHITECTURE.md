@@ -2,6 +2,12 @@
 
 One TypeScript application owns one editable Project. The editor replaces affected arrays instead of modifying older snapshots. The selected frame and layer belong to the editing session. Camera-like view controls and onion skins never change saved coordinates.
 
+## Project geometry and saves
+
+- Project dimensions travel with the document. Use canvasSizes in src/project.ts to validate supported sizes. Pass the current dimensions into mask, lift, transform, and selection helpers. The mask row stride is the canvas width. Outline vertices use one more column.
+- Changing dimensions creates a new project. Reset cached surfaces and incompatible clipboard data. Never resample existing strokes on load.
+- The browser adapter sends large editable saves to src/projectWorker.ts in batches through src/projectJobs.ts. Keep the codec shared with synchronous fallback and keep original buffers attached for undo. The standalone build embeds the worker. File reading, validation and draft recovery remain separate.
+
 ## Performance principle
 
 Keep the application in strict TypeScript. Measure performance before optimizing, isolate expensive operations, and introduce native code only when a measurable bottleneck justifies the additional complexity.
@@ -19,7 +25,7 @@ Use [the repeatable benchmarks](PERFORMANCE.md) before and after a performance c
 - src/input.ts arbitrates gesture, pen and mouse input. src/pen.ts owns preferences. Keep sampled pressure in the project so changing a curve affects only future strokes.
 - src/fileCommands.ts coordinates the existing Open, Save, PNG and animation commands, including cancellation. Only mark the same project snapshot as saved. The platform adapter owns dialogs for file selection and downloads.
 - src/export.ts composites the visible frame onto white. src/gif.ts writes per-frame palettes and LZW blocks. src/mp4.ts encodes independent AVC samples and writes frame holds as MP4 sample durations. These paths use the artwork raster and never read the interactive cursor or selection overlay.
-- src/render.ts draws masks for pressure-sensitive strokes, applies erasing inside a layer, composites layers and caches up to five full frames. Cached canvases are recycled. Copy pixels synchronously before yielding. Active ink, replay and onion masks must remain independent. Timeline thumbnails are allocated near the visible strip. Pressure and tilt are saved. Tilt does not yet change the brush.
+- src/render.ts draws masks for pressure-sensitive strokes, applies erasing inside a layer, composites layers and caches up to three full frames. Cached canvases are recycled. Copy pixels synchronously before yielding. Active ink, replay and onion masks must remain independent. Visible vector thumbnails use small masks. Playback refreshes the active thumbnail and defers remaining work until idle. Patch thumbnails use the native compositor. Share prepared stacks only for identical visible cel sequences. Keep onion pixels out of both stacks. Pressure and tilt are saved. Tilt does not yet change the brush.
 - src/main.ts connects controls and pointer input to those operations. A complete stroke is one undo step. View transforms are inverted before storing samples. Playback uses elapsed time and a binary search over cumulative holds. Replace the frames array when timing changes. Screen controls never enter exported artwork.
 - index.html defines the workspace regions. Keep DOM code and browser imports out of project and storage.
 

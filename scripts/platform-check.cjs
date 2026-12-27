@@ -56,6 +56,50 @@ async function run(){
     assert.equal(gif.toString('ascii',0,6),'GIF89a')
     const mp4=await download('videoFile','Flipbook.mp4')
     assert.equal(mp4.toString('ascii',4,8),'ftyp')
+    for(const [index,width,height] of [[2,960,540],[1,1280,720],[0,1920,1080]]){
+      await fileMenu()
+      await click('newProject')
+      await page.selectOption('#canvasSize',{index})
+      await click('createProject')
+      assert.deepEqual(await page.locator('#paper').evaluate(c=>[c.width,c.height]),[width,height])
+      await click('paper')
+      const saved=JSON.parse(await download('projectFile','Flipbook.animancy'))
+      const point=saved.assets[0].points[0]
+      assert(Math.abs(point.x-width/2)<4&&Math.abs(point.y-height/2)<4)
+      const image=await download('png','Drawing-1.png')
+      assert.deepEqual([image.readUInt32BE(16),image.readUInt32BE(20)],[width,height])
+      const animation=await download('gifFile','Flipbook.gif')
+      assert.deepEqual([animation.readUInt16LE(6),animation.readUInt16LE(8)],[width,height])
+      if(index===2){
+        // Force the batched worker path and verify the saved archive reopens.
+        saved.assets=Array.from({length:600},()=>saved.assets[0])
+        saved.drawings=[saved.assets.map((_,i)=>i)]
+        await fileMenu()
+        const [open]=await Promise.all([page.waitForEvent('filechooser'),click('open')])
+        await open.setFiles({name:'dense.animancy',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(saved))})
+        await page.getByText('dense.animancy',{exact:true}).waitFor()
+        const worker=page.waitForEvent('worker')
+        const result=await download('projectFile','Flipbook.animancy')
+        await worker
+        assert.deepEqual(JSON.parse(result),saved)
+      }
+    }
+    // Change resolution on open, with an empty first frame and a ghost
+    // on the second. The guide must appear but never enter exported art.
+    const small=JSON.parse(project)
+    small.width=960;small.height=540
+    for(const op of small.assets)for(const p of op.points){p.x=480;p.y=270}
+    small.drawings.push([])
+    small.frames.unshift({hold:1,cels:[small.drawings.length-1]})
+    await fileMenu()
+    const [choose]=await Promise.all([page.waitForEvent('filechooser'),click('open')])
+    await choose.setFiles({name:'ghost.animancy',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(small))})
+    await page.getByText('ghost.animancy',{exact:true}).waitFor()
+    const alpha=()=>page.locator('#paper').evaluate(c=>c.getContext('2d').getImageData(480,270,1,1).data[3])
+    assert(await alpha()>0)
+    await click('onion')
+    assert.equal(await alpha(),0)
+    console.log('Canvas sizes and batched worker save passed')
     console.log('Project, prior recovery revision, PNG, GIF and MP4 passed')
   }finally{await browser.close()}
 }

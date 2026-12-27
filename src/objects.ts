@@ -1,3 +1,4 @@
+import {defaultSize} from './project.ts'
 import {nibPoint} from './strokes.ts'
 import type {Cel,Stroke,Patch} from './project.ts'
 
@@ -58,8 +59,8 @@ function covers(p:Patch,x:number,y:number){
 }
 // Hit the visible stroke at the original location. An erased gap must not
 // remove distant ink, and a second pass over the same spot must not dig deeper.
-function front(cel:Cel,x:number,y:number){
-  if(x<0||y<0||x>=1920||y>=1080)return -1
+function front(cel:Cel,x:number,y:number,size:typeof defaultSize){
+  if(x<0||y<0||x>=size.width||y>=size.height)return -1
   for(let i=cel.length-1;i>=0;i--){
     const op=cel[i]
     if('kind' in op){
@@ -71,7 +72,7 @@ function front(cel:Cel,x:number,y:number){
   }
   return -1
 }
-export function objectSweep(cel:Cel,mask?:Uint8Array,remainder?:(line:Stroke)=>Stroke|undefined){
+export function objectSweep(cel:Cel,mask?:Uint8Array,remainder?:(line:Stroke)=>Stroke|undefined,size=defaultSize){
   const removed=new Set<number>()
   let last:XY|undefined
   function visit(p:XY){
@@ -81,8 +82,8 @@ export function objectSweep(cel:Cel,mask?:Uint8Array,remainder?:(line:Stroke)=>S
     const before=removed.size
     for(let i=1;i<=count;i++){
       const x=a.x+(p.x-a.x)*i/count,y=a.y+(p.y-a.y)*i/count
-      if(mask&&!mask[Math.floor(y)*1920+Math.floor(x)])continue
-      const hit=front(cel,x,y)
+      if(mask&&!mask[Math.floor(y)*size.width+Math.floor(x)])continue
+      const hit=front(cel,x,y,size)
       if(hit>=0)removed.add(hit)
     }
     return before!==removed.size

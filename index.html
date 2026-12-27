@@ -109,11 +109,19 @@
   <div class="statusbar">
     <span id="hint"></span>
     <span id="coordinates" aria-label="Pointer coordinates"></span>
-    <span>1920 × 1080 px</span>
+    <span id="resolution">1920 × 1080 px</span>
     <span id="zoomStatus"></span>
   </div>
 
   <input hidden type="file" id="file" accept=".json,.animancy">
+  <dialog id="newCanvas" aria-labelledby="newTitle">
+    <h2 id="newTitle">New project</h2>
+    <form method="dialog">
+      <label>Canvas size <select id="canvasSize"></select></label>
+      <div><button value="cancel" type="button" id="cancelNew">Cancel</button>
+      <button id="createProject">Create</button></div>
+    </form>
+  </dialog>
   <dialog id="penSettings" aria-labelledby="penTitle">
     <h2 id="penTitle">Pen and touch</h2>
     <form method="dialog">

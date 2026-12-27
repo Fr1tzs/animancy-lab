@@ -3,9 +3,11 @@ import {readFileSync,writeFileSync} from 'node:fs'
 import {dirname,join} from 'node:path'
 import {stripTypeScriptTypes} from 'node:module'
 const read=path=>readFileSync(path,'utf8')
-const code=['project','input','strokes','objects','pen','storage','recovery','selection','mask','bucket','onion','render','lift','transform','gif','mp4','export','colors','handles','timeline','toolbox','menus','browserDrafts','browser','panels','fileCommands','main'].map(name=>
-  stripTypeScriptTypes(read('src/'+name+'.ts')).replace(/^import .*$/gm,'').replace(/^export /gm,'')
-).join('\n')
+const moduleBody=name=>stripTypeScriptTypes(read('src/'+name+'.ts')).replace(/^import .*$/gm,'').replace(/^export /gm,'')
+const workerCode=['storage','projectWorker'].map(moduleBody).join('\n')
+const code=['project','input','strokes','objects','pen','storage','recovery','selection','mask','bucket','onion','render','lift','transform','gif','mp4','export','colors','handles','timeline','toolbox','menus','browserDrafts','projectJobs','browser','panels','fileCommands','main'].map(moduleBody).join('\n')
+  .replace("new URL('./projectWorker.ts',import.meta.url)",()=> 'embeddedWorker')
+  .replace('async function encodeProject',()=> 'const embeddedWorker=URL.createObjectURL(new Blob(['+JSON.stringify(workerCode)+'],{type:"text/javascript"}))\nasync function encodeProject')
 // Keep the offline editor self-contained while leaving source icons easy to swap.
 function inlineStyles(path){
   return read(path).replace(/url\("([^"]+\.png)"\)/g,(_,file)=>{

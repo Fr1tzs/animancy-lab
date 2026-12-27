@@ -1,3 +1,4 @@
+import {canvasSizes} from './project.ts'
 import type {Project,Cel} from './project.ts'
 
 export function parseProject(json:string):Project {
@@ -11,7 +12,7 @@ function validateProject(p:Project,binary=false){
   function check(ok:boolean){if(!ok)throw Error('Invalid project data')}
   function range(x:number,min:number,max:number){return Number.isInteger(x)&&x>=min&&x<=max}
   if(p?.formatVersion!==1&&p?.formatVersion!==2)throw Error('Unsupported project version')
-  check(p.width===1920&&p.height===1080&&range(p.fps,1,60))
+  check(canvasSizes.some(size=>size.width===p.width&&size.height===p.height)&&range(p.fps,1,60))
   check(Array.isArray(p.layers)&&range(p.layers.length,1,24))
   for(const l of p.layers)check(typeof l.visible==='boolean'&&typeof l.name==='string'&&l.name.length<=64)
   check(Array.isArray(p.frames)&&range(p.frames.length,1,1000))
@@ -99,14 +100,19 @@ export function restoreArchive(index:Archive,assets:Asset[]):Project{
 // Ordinary projects stay readable JSON. Dense RGBA payloads follow a length-prefixed
 // UTF-8 manifest so neither JSON nor base64 expands millions of pixel values.
 export function projectBlob(project:Project){
-  const {index,assets}=archiveProject(project)
+  return encodeArchive(archiveProject(project))
+}
+export function encodeArchive({index,assets}:ReturnType<typeof archiveProject>){
   const chunks:Blob[]=[]
   const ids=new Map<Uint8ClampedArray,number>()
-  const json=JSON.stringify({...index,assets},(_,value)=>{
-    if(!(value instanceof Uint8ClampedArray))return value
+  // Only patches carry raw bytes. A JSON replacer visits every pen sample.
+  const manifestAssets=assets.map(op=>{
+    if(!('kind' in op)||!op.rgba)return op
+    const value=op.rgba
     if(!ids.has(value))ids.set(value,chunks.push(new Blob([new Uint8Array(value)]))-1)
-    return ids.get(value)
+    return {...op,rgba:ids.get(value)}
   })
+  const json=JSON.stringify({...index,assets:manifestAssets})
   if(!chunks.length)return new Blob([json],{type:'application/json'})
   const manifest=new Blob([json])
   return new Blob(['ANM3',String(manifest.size).padStart(12,'0'),manifest,...chunks],

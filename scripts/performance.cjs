@@ -11,6 +11,8 @@ const cases=[
   {name:'shared',frames:120,layers:4,strokes:30,shared:true},
   {name:'unique',frames:120,layers:4,strokes:30,shared:false},
   dense,
+  {...dense,name:'dense720',height:720},
+  {...dense,name:'dense540',height:540},
   {...dense,name:'dense-no-thumbnails',skipThumbnails:true}
 ]
 
@@ -25,16 +27,17 @@ function probes(){
     return now()-t
   }
   const percentile=(values,q)=>values.sort((a,b)=>a-b)[Math.ceil(values.length*q)-1]
-  async function load({frames,layers,strokes,shared}){
+  async function load({frames,layers,strokes,shared,height=1080}){
+    const scale=height/1080
     const drawing=f=>Array.from({length:layers},(_,l)=>Array.from({length:strokes},(_,i)=>({
-      size:9,color:'#243455',opacity:.8,erase:false,
+      size:9*scale,color:'#243455',opacity:.8,erase:false,
       points:Array.from({length:12},(_,j)=>({
-        x:50+(i*157+l*31+f*7)%1660+j*9,y:50+(i*83+l*223)%900+j*4,
+        x:(50+(i*157+l*31+f*7)%1660+j*9)*scale,y:(50+(i*83+l*223)%900+j*4)*scale,
         time:j,pressure:.7,tiltX:0,tiltY:0
       }))
     })))
     const common=shared?drawing(0):null
-    const project={formatVersion:1,width:1920,height:1080,fps:24,
+    const project={formatVersion:1,width:1920*scale,height,fps:24,
       layers:Array.from({length:layers},(_,i)=>({name:'Layer '+i,visible:true})),
       frames:Array.from({length:frames},(_,i)=>({hold:1,cels:common??drawing(i)}))}
     let file
@@ -84,20 +87,23 @@ function probes(){
     results.cachedMs=timed(()=>{for(let i=0;i<20;i++)paint()})/20
     results.thumbnails=document.querySelectorAll('#frames canvas').length
     // Logical RGBA storage only. Canvas backing stores are outside the JS heap.
-    const surfaces=new Set([paper,...[layerBuffer,ink,replay,below,active,above,ghosts].map(c=>c.canvas),
+    const surfaces=new Set([paper,...[layerBuffer,ink,replay,below,active,above,ghosts,thumbLayer,thumbMask].map(c=>c.canvas),
       ...cache.values(),...spare,...document.querySelectorAll('#frames canvas')])
     results.canvasMiB=[...surfaces].reduce((n,c)=>n+c.width*c.height*4,0)/1048576
     await next()
   }
   function fills(){
     const bytes=new Uint8ClampedArray(1920*1080*4)
-    for(const gaps of [false,true]){
-      const samples=[]
-      for(let i=0;i<3;i++)samples.push(timed(()=>{
-        const patch=bucketPatch(bytes,1920,1080,20,20,'#336699',{gaps,tolerance:0,visible:false,under:false})
-        if(patch?.w!==1920||patch.h!==1080)throw Error('Fill failed')
-      }))
-      results[gaps?'gapFillMs':'fillMs']=percentile(samples,.5)
+    for(const bounded of [false,true]){
+      if(bounded)for(let y=0;y<1080;y++)bytes[(y*1920+960)*4+3]=255
+      for(const gaps of [false,true]){
+        const samples=[]
+        for(let i=0;i<3;i++)samples.push(timed(()=>{
+          const patch=bucketPatch(bytes,1920,1080,20,20,'#336699',{gaps,tolerance:0,visible:false,under:false})
+          if(patch?.w!==(bounded?960:1920)||patch.h!==1080)throw Error('Fill failed')
+        }))
+        results[(bounded?'half_':'')+(gaps?'gapFillMs':'fillMs')]=percentile(samples,.5)
+      }
     }
   }
   function trace(){
@@ -126,7 +132,15 @@ function probes(){
     window.finishTrace=()=>({...results,firstDownMs:downs[0],downs:downs.length,ups:ups.length,moves:moves.length,
       moveMedianMs:percentile(moves,.5),moveP95Ms:percentile(moves,.95),upMedianMs:percentile(ups,.5)})
   }
-  window.bench={load,playback,fills,trace}
+  async function save(){
+    const start=now()
+    const pending=platform.encodeProject(book.current.project)
+    results.dispatchMs=now()-start
+    const blob=await pending
+    results.saveMs=now()-start
+    if(blob.size<results.fileMiB*1048576)throw Error('Incomplete save')
+  }
+  window.bench={load,playback,fills,trace,save}
 }
 
 async function trial(browser,fixture){
@@ -166,6 +180,7 @@ async function trial(browser,fixture){
       await page.mouse.up()
     }
     if(fixture.name==='light')await page.evaluate(()=>window.bench.fills())
+    if(fixture.name==='dense')await page.evaluate(()=>window.bench.save())
     const data=await page.evaluate(()=>window.finishTrace())
     assert.deepEqual(errors,[])
     assert.equal(data.downs,3)

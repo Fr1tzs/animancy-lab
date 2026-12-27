@@ -1,10 +1,11 @@
+import {encodeProject} from './projectJobs.ts'
 import type {Platform} from './platform.ts'
 import {openDrafts} from './browserDrafts.ts'
 import {exportLoop} from './export.ts'
 import {raster} from './render.ts'
 
 export const platform:Platform={
-  openDrafts,
+  openDrafts,encodeProject,
   preferences:{
     get(key){
       try{return localStorage.getItem(key)}catch{return null}

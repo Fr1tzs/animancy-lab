@@ -1,5 +1,5 @@
 import type {Frame, State} from './project.ts'
-import {raster} from './render.ts'
+import {drawThumbnail} from './render.ts'
 import {setupHandles} from './handles.ts'
 import type {OnionRange,Side} from './onion.ts'
 
@@ -68,6 +68,31 @@ export function setupTimeline(actions: TimelineActions) {
   // Only visible cells and their immediate neighbors need bitmap storage.
   let source:State['project'] | undefined
   const inView=new Set<HTMLButtonElement>()
+  // Never compete with playback for a full-size raster. The active drawing
+  // is already cached by paint(). Catch up one unseen neighbor per idle turn.
+  const pending=new Set<HTMLButtonElement>()
+  let painted:Frame|undefined
+  let running=false,queued=false
+  function schedule(){
+    if(queued||running||!pending.size)return
+    queued=true
+    const drain=()=>{
+      queued=false
+      if(running)return
+      const item=pending.values().next().value
+      if(item){
+        pending.delete(item)
+        if(inView.has(item))thumbnail(item)
+      }
+      schedule()
+    }
+    if(typeof requestIdleCallback==='function')requestIdleCallback(drain,{timeout:100})
+    else requestAnimationFrame(drain)
+  }
+  function queue(item:HTMLButtonElement){
+    pending.add(item)
+    schedule()
+  }
   function thumbnail(item:HTMLButtonElement){
     const index=Number(item.dataset.index)
     if(!source?.frames[index])return
@@ -80,16 +105,16 @@ export function setupTimeline(actions: TimelineActions) {
       item.prepend(canvas)
     }
     const context=canvas.getContext('2d')!
-    context.globalCompositeOperation='copy'
-    context.drawImage(raster(source,index),0,0,160,90)
+    drawThumbnail(context,source,index,source.frames[index]===painted)
   }
   const observer=new IntersectionObserver(entries=>{
     for(const entry of entries){
       const item=entry.target as HTMLButtonElement
       if(entry.isIntersecting&&item.isConnected){
         inView.add(item)
-        thumbnail(item)
+        queue(item)
       }else{
+        pending.delete(item)
         inView.delete(item)
         item.querySelector('canvas')?.remove()
       }
@@ -175,21 +200,28 @@ export function setupTimeline(actions: TimelineActions) {
     while (frameList.childElementCount > project.frames.length){
       const item=frameList.lastElementChild as HTMLButtonElement
       observer.unobserve(item)
+      pending.delete(item)
       inView.delete(item)
       item.remove()
     }
     project.frames.forEach((frame, index) => {
       if (displayed[index] === frame) return
       const item = (frameList.children[index] as HTMLButtonElement | undefined) ?? frameButton(index)
-      if(inView.has(item))thumbnail(item)
+      if(inView.has(item))queue(item)
       item.setAttribute('aria-label', 'Frame ' + (index + 1) + ', hold ' + frame.hold)
       item.lastElementChild!.textContent = String(index + 1).padStart(2, '0') + '  ×' + frame.hold
     })
     displayed = project.frames
   }
 
-  // Playback changes only the playhead, never the thumbnail cache.
+  // position runs after the visible frame has been painted.
   function position({project, frame}: State, playing: boolean) {
+    running=playing
+    const current=frameList.children[frame] as HTMLButtonElement
+    const changed=painted!==project.frames[frame]
+    painted=project.frames[frame]
+    if(current&&(pending.delete(current)||changed||!current.querySelector('canvas')))thumbnail(current)
+    schedule()
     const length = project.frames.length
     const label = playing ? 'Stop' : 'Play'
     play.title = label

@@ -73,6 +73,13 @@ function checkpoint(){
 function replaceProject(state:State,name:string,recovered=false){
   stop()
   recovery.newProject()
+  transform=undefined
+  const {width,height}=state.project
+  if(paper.width!==width||paper.height!==height){
+    clip=undefined
+    paper.width=width;paper.height=height
+    el('resolution').textContent=width+' \u00d7 '+height+' px'
+  }
   book.current=state
   book.past=[];book.future=[]
   saved=recovered?undefined:state.project
@@ -161,7 +168,7 @@ for(const mode of ['add','subtract'] as const){
     el('hint').textContent=combine==='new'?'Drag inside to move':'Trace an area to '+mode+'. Tap the highlighted mode again to move.'
   }
 }
-button('invertArea').onclick=()=>{if(box)setArea(combineArea({box,shape}))}
+button('invertArea').onclick=()=>{if(box)setArea(combineArea({box,shape},undefined,false,paper))}
 function deleteArea(){
   if(!box||!book.current.project.layers[book.current.layer].visible)return
   const cuts=selectionCuts(box,shape)
@@ -191,7 +198,7 @@ function outline(){
   if(!box)return
   if(!shape&&!gesture?.points)setContour('M0 0H'+box.w+'V'+box.h+'H0Z',box.w,box.h)
   const pose=transform?.pose??initialPose(box)
-  const x=(pose.x-960)*scale,y=(pose.y-540)*scale
+  const x=(pose.x-paper.width/2)*scale,y=(pose.y-paper.height/2)*scale
   region.style.width=box.w*scale*pose.k+'px';region.style.height=box.h*scale*pose.k+'px'
   ;(contour as SVGElement).style.transform='scale('+pose.fx+','+pose.fy+')'
   region.style.left='calc(50% + '+(dx+x*Math.cos(angle)-y*Math.sin(angle))+'px)'
@@ -214,7 +221,7 @@ function copyArt(){
   const patch=captureRegion()
   if(!patch){el('hint').textContent='Select artwork on this layer first';return}
   const {project,frame,layer}=book.current
-  const {ops}=placed??lift(project.frames[frame].cels[layer],{box:box!,shape},patch)
+  const {ops}=placed??lift(project.frames[frame].cels[layer],{box:box!,shape},patch,paper)
   clip={preview:patch,base:[],ops}
   clipShape=shape;outline()
   el('hint').textContent='Copied · paste here or on another frame'
@@ -232,7 +239,7 @@ function pasteArt(){
   const s=book.current
   if(!s.project.layers[s.layer].visible)return status('Show the layer before pasting')
   const delta=box?32:0
-  const r=shiftRect(clip.preview,delta,delta)
+  const r=shiftRect(clip.preview,delta,delta,paper)
   const item=translateLift(clip,r)
   item.base=s.project.frames[s.frame].cels[s.layer]
   showPlaced(changeCel(s,()=>item.base.concat(item.ops)),r,clipShape,item)
@@ -277,8 +284,8 @@ button('applyArea').onclick=()=>{
   const {preview,pose}=transform
   const start=initialPose(box)
   if(pose.k===1&&!pose.turn&&pose.fx===1&&pose.fy===1&&pose.x===start.x&&pose.y===start.y)return transformMode(false)
-  const item=placed??lift(project.frames[frame].cels[layer],{box,shape},preview)
-  const result=warp(item,{box,shape},pose)
+  const item=placed??lift(project.frames[frame].cels[layer],{box,shape},preview,paper)
+  const result=warp(item,{box,shape},pose,paper)
   if(!result)return status('Move the selection back inside the canvas')
   const patch=copyRegion(result.ops,result.area.box,result.area.shape)
   if(!patch)return status('Resize or move the artwork into view')
@@ -313,7 +320,7 @@ function moveSelection(e:PointerEvent){
   if(!gesture)return
   const a=gesture,b=coords(e)
   if(a.original&&a.patch){
-    box=shiftRect(a.original,b.x-a.x,b.y-a.y)
+    box=shiftRect(a.original,b.x-a.x,b.y-a.y,paper)
     previewMove(ctx,box)
   }else if(a.points){
     // Sample in canvas coordinates. Keep the live path in one coordinate
@@ -331,7 +338,7 @@ function moveSelection(e:PointerEvent){
     })
   }else{
     const x=Math.max(0,Math.floor(Math.min(a.x,b.x))),y=Math.max(0,Math.floor(Math.min(a.y,b.y)))
-    const w=Math.min(1920,Math.ceil(Math.max(a.x,b.x)))-x,h=Math.min(1080,Math.ceil(Math.max(a.y,b.y)))-y
+    const w=Math.min(paper.width,Math.ceil(Math.max(a.x,b.x)))-x,h=Math.min(paper.height,Math.ceil(Math.max(a.y,b.y)))-y
     box=w>1&&h>1?{x,y,w,h}:undefined
   }
   outline()
@@ -352,12 +359,12 @@ function endSelection(e:PointerEvent){
   prior=undefined
   if(!original){
     const next=currentArea()
-    if(before&&combine!=='new')setArea(next?combineArea(before,next,combine==='subtract'):before)
+    if(before&&combine!=='new')setArea(next?combineArea(before,next,combine==='subtract',paper):before)
     else setArea(next)
   }
   if(original&&patch&&box&&(original.x!==box.x||original.y!==box.y)){
     const {project,frame,layer}=book.current
-    const item=translateLift(placed??lift(project.frames[frame].cels[layer],{box:original,shape},patch),box)
+    const item=translateLift(placed??lift(project.frames[frame].cels[layer],{box:original,shape},patch,paper),box)
     showPlaced(changeCel(book.current,()=>item.base.concat(item.ops)),box,shape,item)
   }else{
     paint()
@@ -365,7 +372,7 @@ function endSelection(e:PointerEvent){
   }
 }
 function view(){
-  scale=Math.max(.01,Math.min((desk.clientWidth-26)/1920,(desk.clientHeight-26)/1080))*zoom
+  scale=Math.max(.01,Math.min((desk.clientWidth-26)/paper.width,(desk.clientHeight-26)/paper.height))*zoom
   paper.style.transform='translate(-50%,-50%) translate('+dx+'px,'+dy+'px) rotate('+angle+'rad) scale('+scale+')'
   outline()
   el('zoomStatus').textContent='Zoom '+Math.round(100*zoom)+'%'
@@ -432,7 +439,7 @@ let lastRaw:Sample|undefined
 function coords(e:PointerEvent){
   const r=desk.getBoundingClientRect()
   const x=(e.clientX-r.left-r.width/2-dx)/scale,y=(e.clientY-r.top-r.height/2-dy)/scale
-  return {x:960+x*Math.cos(angle)+y*Math.sin(angle),y:540+y*Math.cos(angle)-x*Math.sin(angle),
+  return {x:paper.width/2+x*Math.cos(angle)+y*Math.sin(angle),y:paper.height/2+y*Math.cos(angle)-x*Math.sin(angle),
     pressure:prefs.pressure(e.pointerType,force(e).value),tiltX:e.tiltX,tiltY:e.tiltY,time:e.timeStamp}
 }
 function sample(e:PointerEvent){
@@ -448,7 +455,7 @@ function fillAt(point:{x:number,y:number}){
   const {project:p,frame,layer}=book.current
   const options=toolbox.bucket
   const source=fillSource(p,frame,layer,options.visible)
-  const patch=bucketPatch(source,p.width,p.height,point.x,point.y,colors.value,options,box?maskBytes({box,shape}):undefined)
+  const patch=bucketPatch(source,p.width,p.height,point.x,point.y,colors.value,options,box?maskBytes({box,shape},paper):undefined)
   if(patch)commit(changeCel(book.current,cel=>[...cel,patch]),true)
   else status(options.gaps?'No fill. Try turning off Close gaps.':'No change')
 }
@@ -477,8 +484,8 @@ function startInput(e:PointerEvent,pan:boolean){
     else{
       prepare(p,frame,layer,onion)
       if(tool==='erase'&&toolbox.whole()){
-        const mask=box?maskBytes({box,shape}):undefined
-        sweep=objectSweep(p.frames[frame].cels[layer],mask,mask?line=>clipped(line,mask,true):undefined)
+        const mask=box?maskBytes({box,shape},paper):undefined
+        sweep=objectSweep(p.frames[frame].cels[layer],mask,mask?line=>clipped(line,mask,true,paper):undefined,paper)
         removeObjects(e)
       }else{
         // Freeze the preset for the entire gesture, including its final sample.
@@ -496,7 +503,7 @@ function startInput(e:PointerEvent,pan:boolean){
 }
 function moveInput(e:PointerEvent,deltaX:number,deltaY:number){
   const {x,y}=coords(e)
-  el('coordinates').textContent=x>=0&&x<1920&&y>=0&&y<1080
+  el('coordinates').textContent=x>=0&&x<paper.width&&y>=0&&y<paper.height
     ? Math.floor(x)+', '+Math.floor(y)+' px' : ''
   if(pointer===-1){hover=e;updateTip();return}
   if(pointer!==e.pointerId)return
@@ -558,7 +565,7 @@ function endInput(e:PointerEvent){
   const stroke=line;line=undefined
   hover=e.type==='pointerup'&&e.pointerType!=='touch'?e:undefined
   updateTip()
-  if(stroke&&stencil&&!clipped(stroke,maskBytes({box:box!,shape}))){
+  if(stroke&&stencil&&!clipped(stroke,maskBytes({box:box!,shape},paper),false,paper)){
     paint()
     return
   }
@@ -599,7 +606,7 @@ const interacting=setupInput(desk,{
   canPick:()=>tool==='brush'&&!drag,
   pick(e){
     const {x,y}=coords(e)
-    if(x<0||y<0||x>=1920||y>=1080)return
+    if(x<0||y<0||x>=paper.width||y>=paper.height)return
     const {project,frame}=book.current
     const pixel=raster(project,frame).getContext('2d')!.getImageData(Math.floor(x),Math.floor(y),1,1).data
     if(!pixel[3])return status('No color here')

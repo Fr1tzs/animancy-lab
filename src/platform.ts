@@ -24,6 +24,7 @@ export interface Platform {
   pickProject(accept:(name:string,data:Blob)=>void):void
   // False means the user cancelled. Reject on failure.
   save(data:Blob,name:string):Promise<boolean>
+  encodeProject(project:Project):Promise<Blob>
   png(project:Project,frame:number):Promise<Blob>
   animation(project:Project,format:'gif'|'mp4',progress:(n:number)=>void,signal:AbortSignal):Promise<Blob>
 }
