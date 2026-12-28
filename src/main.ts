@@ -1,3 +1,5 @@
+import {setupStagePanel} from './stagePanel.ts'
+import {previewStage,planeContact} from './viewport.ts'
 import {setupAudio} from './audio.ts'
 import {setupShot,shotRaster} from './shot.ts'
 import {setupScenes} from './scenes.ts'
@@ -75,6 +77,15 @@ for(const id of ['transformArea','copyArt','pasteArt','deleteArea','clearBox'])a
 el('menus').append(actions)
 for(const id of ['audio','scenes','shot','layerSettings'])el(id).addEventListener('click',stop)
 const scenes=setupScenes(()=>book.current,commit,select,platform.preferences)
+const stagePanel=setupStagePanel(()=>book.current,commit,paint,s=>previewStage(ctx,s,raster(s.project,s.frame)))
+for(const id of ['openStage','stageTrack']){
+  el(id).addEventListener('click',()=>{
+    stop()
+    clearSelection()
+    if(shot.inCamera())button('myView').click()
+    setTool('brush')
+  },true)
+}
 const sound=setupAudio(()=>book.current,commit,status)
 const shot=setupShot(()=>book.current,commit,paint)
 const guides=setupGuides(platform.preferences)
@@ -157,6 +168,10 @@ function updateTip(){
 }
 desk.onpointerleave=()=>{hover=undefined;updateTip();el('coordinates').textContent=''}
 function setTool(name:ToolId){
+  if(stagePanel.active()&&!['brush','erase','pencil','dropper','zoom','pan'].includes(name)){
+    button('closeStage').click()
+    status('Returned to 2D. Open 3D Set to see your changes.')
+  }
   if(tool!==name){gesture=undefined;combine='new'}
   tool=name
   toolbox.show(name)
@@ -462,6 +477,7 @@ desk.onwheel=e=>{e.preventDefault();if(pointer<0)magnify(e.deltaY<0?1.12:1/1.12)
 function paint(){
   const {project:p,frame:i}=book.current
   ctx.clearRect(0,0,p.width,p.height)
+  stagePanel.refresh()
   const camera=playing||shot.inCamera()
   shot.view(playing)
   if(onion.enabled&&!camera){
@@ -469,7 +485,8 @@ function paint(){
     Object.assign(onion,{offsetX:offset.x,offsetY:offset.y})
     ghost(ctx,p,i,onion)
   }
-  ctx.drawImage(camera?shotRaster(p,i):raster(p,i),0,0)
+  ctx.drawImage(camera?shotRaster(p,i,undefined,true):raster(p,i),0,0)
+  if(!camera&&stagePanel.active())previewStage(ctx,book.current,paper)
   scenes.position(book.current)
   timeline.position(book.current,playing)
 }
@@ -565,9 +582,16 @@ function coords(e:PointerEvent){
   return {x:paper.width/2+flip*(x*Math.cos(angle)+y*Math.sin(angle)),y:paper.height/2+y*Math.cos(angle)-x*Math.sin(angle),
     pressure:prefs.pressure(e.pointerType,force(e).value),tiltX:e.tiltX??0,tiltY:e.tiltY??0,time:e.timeStamp}
 }
+function liveInk(stroke:Stroke){
+  preview(ctx,stroke)
+  if(stagePanel.active())previewStage(ctx,book.current,paper)
+}
 function sample(e:PointerEvent){
   if(!line)return
-  lastRaw=coords(e)
+  const raw=coords(e)
+  const pos=stagePanel.active()?planeContact(raw,book.current):raw
+  if(!pos)return
+  lastRaw={...raw,...pos}
   const b=steadyPoint(line.points.at(-1),lastRaw,scale,prefs.strength())
   segment(line.points.at(-1)??b,b,line)
   line.points.push(b)
@@ -604,6 +628,13 @@ function startInput(e:PointerEvent,pan:boolean){
     if(tool==='zoom'){magnify(e.shiftKey ? .8 : 1.25);return false}
     if(tool==='dropper'){pickInk(e);return false}
     if(shot.inCamera()){status('Switch to My View to draw');return false}
+    if(stagePanel.active()){
+      if(tool!=='brush'&&tool!=='pencil'&&!(tool==='erase'&&!toolbox.soft()&&!toolbox.whole())){
+        status('Use Brush, Blue pencil or Pixel eraser here. Close 3D Set for other tools.')
+        return false
+      }
+      if(!planeContact(coords(e),book.current)){status('Start inside the drawing plane');return false}
+    }
     if(tool!=='pencil'&&protectedLayer())return false
     if((tool==='erase'||tool==='select'||tool==='blend')&&lockedAlpha())return false
     if(tool==='pencil'){
@@ -636,7 +667,7 @@ function startInput(e:PointerEvent,pan:boolean){
         const opacity=+field('opacity').value/100
         line={...(tool==='brush'&&studio.behind()?{behind:true}:{}),...(stencil?{clip:stencil}:{}),points:[],color:rough?'#2467dc':colors.value,...activeTip(e),
           opacity:strokeStyle==='marker'?opacity*.4:opacity,erase:tool==='erase'}
-        sample(e);preview(ctx,line)
+        sample(e);liveInk(line)
       }
     }
   }
@@ -664,7 +695,7 @@ function moveInput(e:PointerEvent,deltaX:number,deltaY:number){
     for(const pen of strokeEvents(e))sample(pen)
     if(!previewRequest)previewRequest=requestAnimationFrame(()=>{
       previewRequest=0
-      if(line)preview(ctx,line)
+      if(line)liveInk(line)
       updateTip()
     })
   }
@@ -765,7 +796,9 @@ const interacting=setupInput(desk,{
   pick:pickInk
 })
 function pickInk(e:PointerEvent){
-    const {x,y}=coords(e)
+    const point=stagePanel.active()?planeContact(coords(e),book.current):coords(e)
+    if(!point)return
+    const {x,y}=point
     if(x<0||y<0||x>=paper.width||y>=paper.height)return
     const {project,frame}=book.current
     const pixel=raster(project,frame).getContext('2d')!.getImageData(Math.floor(x),Math.floor(y),1,1).data

@@ -1,0 +1,32 @@
+#stagePanel {
+  position:fixed;
+  right:clamp(6px,5vw,78px);
+  top:clamp(78px,13dvh,130px);
+  width:min(348px,96vw);
+  max-height:74dvh;
+  padding:10px;
+  overflow:auto;
+  overscroll-behavior:contain;
+  z-index:5;
+  border-radius:14px;
+  background:var(--panel);
+  box-shadow:var(--edge),0 5px 12px #16305433;
+}
+#stagePanel:has(#stageTools[hidden]) { width:max-content }
+#stagePanel .stageRow, #stagePanel label { display:flex; align-items:center; gap:6px }
+#stagePanel .stageRow { justify-content:space-between; flex-wrap:wrap; margin:3px 0 }
+#stagePanel :is(select,button,input,label) { font:inherit; min-height:38px; min-width:0 }
+#stagePanel :is(select,button) { border-radius:7px; padding:3px 6px }
+#stagePanel input[type=checkbox] { width:19px; margin:0 }
+#stagePanel input[type=range] { margin:0; width:100% }
+#stagePanel input[type=color] { width:64px }
+#stagePanel .stageSlider { display:grid; grid-template-columns:77px minmax(0,1fr) 46px }
+#stagePanel .stageSlider span { font-variant-numeric:tabular-nums; text-align:right }
+#stagePanel #stageTabs { padding-block:6px; box-shadow:var(--divider) }
+#stageTabs button[aria-pressed=true] { background:var(--pressed); box-shadow:var(--active) }
+#stageFly { width:100%; touch-action:none; cursor:grab }
+#stageFly:active { cursor:grabbing }
+#stagePanel small { font-size:14px; overflow-wrap:anywhere }
+@media (max-width:760px){
+  #stagePanel { right:6px }
+}

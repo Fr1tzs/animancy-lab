@@ -1,3 +1,4 @@
+import type {Stage,StagePose} from './stage.ts'
 import type {SoundClip} from './audio.ts'
 import type {ShotKey} from './keyframes.ts'
 export type Sample = {x:number,y:number,pressure:number,tiltX:number,tiltY:number,time:number}
@@ -9,8 +10,8 @@ export type Rect = {x:number,y:number,w:number,h:number}
 export type Patch = Rect & {kind:'patch',atop?:boolean,behind?:boolean,runs?:number[],rgba?:Uint8ClampedArray}
 export type Cel = (Stroke|Patch)[]
 export type Layer = {folder?:string,locked?:boolean,name:string,visible:boolean,sketch?:boolean,clipBelow?:boolean,alphaLock?:boolean,blend?:'normal'|'multiply'|'screen'|'overlay'}
-export type Frame = {key?:ShotKey,scene?:string,tag?:string,hold:number,cels:Cel[]}
-export type Project = {audio?:SoundClip[],formatVersion:1|2,width:number,height:number,fps:number,layers:Layer[],frames:Frame[]}
+export type Frame = {stageKey?:StagePose,key?:ShotKey,scene?:string,tag?:string,hold:number,cels:Cel[]}
+export type Project = {stage?:Stage,audio?:SoundClip[],formatVersion:1|2,width:number,height:number,fps:number,layers:Layer[],frames:Frame[]}
 export type State = {project:Project,frame:number,layer:number}
 
 export const defaultSize={width:1920,height:1080}

@@ -1,0 +1,325 @@
+import {newStage,setStage,keyStage,stageAt,type Stage,type StagePose} from './stage.ts'
+import type {State} from './project.ts'
+import {parseMesh} from './mesh.ts'
+
+function stageClamp(value:number,low:number,high:number){
+  return Math.max(low,Math.min(high,value))
+}
+
+// Movement follows the viewed direction. The lift control always follows
+// world up so artists can change height without changing their aim.
+export function flyStage(pose:StagePose,side:number,lift:number,forward:number):StagePose{
+  const yaw=pose.yaw*Math.PI/180,pitch=pose.pitch*Math.PI/180
+  const along=forward*Math.cos(pitch),{x,y,z}=pose.camera
+  return {...pose,camera:{
+    x:stageClamp(x+side*Math.cos(yaw)+along*Math.sin(yaw),-3,3),
+    y:stageClamp(y+lift+forward*Math.sin(pitch),.5,4.5),
+    z:stageClamp(z-side*Math.sin(yaw)+along*Math.cos(yaw),-10,-4)
+  }}
+}
+
+// A room has a single resting pose until its first key. Once animated,
+// editing a drawing creates or updates only that drawing's pose.
+export function editStagePose(s:State,pose:StagePose){
+  if(!s.project.stage)return s
+  if(s.project.frames.some(f=>!!f.stageKey))return keyStage(s,pose)
+  return setStage(s,{...s.project.stage,pose})
+}
+
+export function stageDepth(value:number,snap:boolean){
+  return stageClamp(snap?Math.round(value*4)/4:value,-2,2)
+}
+
+// Ask for explicit rights for each file. This is an artist's declaration,
+// not an automatic license lookup. Read only local geometry, never textures.
+export async function importStageModel(room:Stage,file:Pick<File,'name'|'size'|'text'>,license:string,confirmed:boolean):Promise<Stage>{
+  if(!confirmed||!['Original','CC0','Licensed'].includes(license))throw Error('Choose a license and confirm your rights.')
+  if(!/\.obj$/i.test(file.name)||file.size>2*1024*1024)throw Error('Choose an OBJ up to 2 MiB.')
+  const mesh=parseMesh(await file.text(),file.name,license)
+  return {...room,model:'mesh',mesh}
+}
+
+export function setupStagePanel(current:()=>State,commit:(s:State)=>void,paint:()=>void,redraw?:(s:State)=>void){
+  const command=document.getElementById('openStage')!
+  const track=document.getElementById('stageTrack')!
+  const panel=document.createElement('section')
+  panel.id='stagePanel'
+  panel.setAttribute('aria-labelledby','stageLabel')
+  panel.hidden=true
+  panel.innerHTML=`
+    <div class="stageRow">
+      <strong id="stageLabel">3D Set</strong>
+      <button id="foldStage" aria-expanded="true">Collapse</button>
+      <button id="closeStage">Done</button>
+    </div>
+    <div id="stageTools">
+      <div class="stageRow">
+        <button id="stageKey"></button>
+        <select id="stageFinal" aria-label="3D output">
+          <option value="guide">Guide only</option><option value="final">Final</option>
+        </select>
+        <label><input id="stageLow" type="checkbox"> Low detail</label>
+      </div>
+      <div class="stageRow">
+        <label>Draw on <select id="stagePlane">
+          <option value="camera">Camera</option><option value="world">World</option><option value="object">Object</option>
+        </select></label>
+        <label><input type="checkbox" id="stageSnap"> Snap</label>
+      </div>
+      <small>One plane positions all drawings in the set.</small>
+      <div id="planeControls"></div>
+      <div class="stageRow" id="stageTabs">
+        <button id="stageCamera">Camera</button><button id="stageDoll">Pose Doll</button>
+        <button id="stageObjects">Objects</button><button id="stageEnvironment">Environment</button>
+      </div>
+      <div id="cameraControls">
+        <button id="stageFly" title="Drag to look around. Use W A S D to fly and Q E to lower or lift.">Drag to look · WASD to fly · Q/E to lift</button>
+        <div id="cameraSliders"></div>
+        <button id="resetCamera">Reset camera</button>
+      </div>
+      <div id="dollControls" hidden>
+        <label><input type="checkbox" id="stageDollVisible"> Show pose doll</label>
+        <div id="dollSliders"></div>
+      </div>
+      <div id="objectsControls" hidden>
+        <div class="stageRow">
+          <label>Model <select id="stageModel">
+            <option value="none">None</option><option value="box">Box</option><option value="pyramid">Pyramid</option>
+            <option value="mesh" id="stageImported">Imported OBJ</option>
+          </select></label>
+          <label>Material <input type="color" id="stageMaterial"></label>
+        </div>
+        <div id="objectSliders"></div>
+        <small id="stageMeshInfo"></small>
+        <div class="stageRow">
+          <label>Rights <select id="stageLicense">
+            <option value="">Choose…</option><option value="Original">My work</option>
+            <option value="CC0">CC0</option><option value="Licensed">Licensed</option>
+          </select></label>
+          <button id="stageUpload" disabled>Import OBJ</button>
+          <input type="file" id="stageFile" accept=".obj" hidden>
+        </div>
+        <label><input id="stageRights" type="checkbox"> I have permission to use this model.</label>
+        <small id="stageFileStatus" role="status">Geometry only, up to 2 MiB.</small>
+      </div>
+      <div id="environmentControls" hidden>
+        <div class="stageRow">
+          <label>Room <input type="color" id="stageWall"></label>
+          <label><input id="stageShadow" type="checkbox"> Shadows</label>
+        </div>
+        <div id="lightControls"></div>
+        <p>Guide only leaves the room out of exports. Final includes the room and visible models.</p>
+        <button id="removeStage">Remove set</button>
+      </div>
+    </div>`
+  document.body.append(panel)
+  const byId=(id:string)=>panel.querySelector<HTMLElement>('#'+id)!
+  const check=(id:string)=>byId(id) as HTMLInputElement
+  const select=(id:string)=>byId(id) as HTMLSelectElement
+  const snap=check('stageSnap')
+  const stage=()=>current().project.stage!
+  const pose=()=>stageAt(current().project,current().frame)
+  const update=(patch:Partial<Stage>)=>commit(setStage(current(),{...stage(),...patch}))
+  const sync:((room:Stage,p:StagePose)=>void)[]=[]
+  const tabs=['Camera','Doll','Objects','Environment']
+  function showTab(name:string){
+    for(const tab of tabs){
+      const control=byId('stage'+tab)
+      const pane=byId(tab.toLowerCase()+'Controls')
+      pane.hidden=tab!==name
+      control.setAttribute('aria-pressed',String(!pane.hidden))
+      control.setAttribute('aria-controls',pane.id)
+    }
+  }
+  for(const tab of tabs)byId('stage'+tab).onclick=()=>showTab(tab)
+  showTab('Camera')
+  const active=()=>!panel.hidden&&!!current().project.stage
+  function refresh(){
+    const state=current(),room=state.project.stage
+    track.hidden=!room
+    if(!room)panel.hidden=true
+    if(panel.hidden||!room)return
+    byId('stageKey').textContent=state.project.frames[state.frame].stageKey?'Remove key':'Add key'
+    select('stagePlane').value=room.plane.mode
+    select('stageFinal').value=room.final?'final':'guide'
+    check('stageLow').checked=room.low
+    check('stageShadow').checked=room.shadow
+    check('stageWall').value=room.wall
+    check('stageMaterial').value=room.material
+    check('stageDollVisible').checked=room.dollVisible
+    byId('dollSliders').hidden=!room.dollVisible
+    byId('objectSliders').hidden=room.model==='none'
+    check('stageMaterial').disabled=room.model==='none'
+    ;(byId('stageImported') as HTMLOptionElement).disabled=!room.mesh
+    byId('stageMeshInfo').textContent=room.mesh?room.mesh.name+' · '+room.mesh.license:''
+    select('stageModel').value=room.model
+    const p=pose()
+    for(const callback of sync)callback(room,p)
+  }
+  function open(){
+    if(document.getElementById('shotControls')?.hidden===false)document.getElementById('closeShot')?.click()
+    panel.hidden=false
+    if(!current().project.stage)commit(setStage(current(),newStage()))
+    else paint()
+    refresh()
+    byId('closeStage').focus()
+  }
+  function close(){
+    panel.hidden=true
+    clearRights()
+    paint()
+  }
+  command.onclick=track.onclick=open
+  byId('closeStage').onclick=close
+  document.getElementById('shot')?.addEventListener('click',()=>{if(active())close()})
+  byId('foldStage').onclick=()=>{
+    const tools=byId('stageTools')
+    tools.hidden=!tools.hidden
+    byId('foldStage').setAttribute('aria-expanded',String(!tools.hidden))
+    byId('foldStage').textContent=tools.hidden?'Expand':'Collapse'
+  }
+  byId('stageKey').onclick=()=>{
+    const {project,frame}=current()
+    commit(keyStage(current(),project.frames[frame].stageKey?undefined:pose()))
+  }
+  select('stageFinal').onchange=()=>update({final:select('stageFinal').value==='final'})
+  check('stageLow').onchange=()=>update({low:check('stageLow').checked})
+  check('stageDollVisible').onchange=()=>update({dollVisible:check('stageDollVisible').checked})
+  check('stageShadow').onchange=()=>update({shadow:check('stageShadow').checked})
+  check('stageWall').onchange=()=>update({wall:check('stageWall').value})
+  check('stageMaterial').onchange=()=>update({material:check('stageMaterial').value})
+  select('stageModel').onchange=()=>update({model:select('stageModel').value as Stage['model']})
+  byId('removeStage').onclick=()=>commit(setStage(current(),undefined))
+  const rights=check('stageRights'),license=select('stageLicense'),file=check('stageFile')
+  const upload=byId('stageUpload') as HTMLButtonElement
+  const info=byId('stageFileStatus')
+  function clearRights(){
+    license.value=''
+    rights.checked=false
+    upload.disabled=true
+    file.value=''
+  }
+  rights.onchange=license.onchange=()=>{upload.disabled=!rights.checked||!license.value}
+  upload.onclick=()=>file.click()
+  file.onchange=async()=>{
+    const model=file.files?.[0],before=current()
+    if(!model||!active())return
+    upload.disabled=true
+    try{
+      const next=await importStageModel(stage(),model,license.value,rights.checked)
+      if(before!==current()||!active())throw Error('The set changed. Please choose the file again.')
+      commit(setStage(before,next))
+      info.textContent='Imported geometry. Undo restores the previous model.'
+    }catch(error){
+      info.textContent=error instanceof Error?error.message:'Could not open this model.'
+    }finally{clearRights()}
+  }
+  select('stagePlane').onchange=()=>update({plane:{...stage().plane,mode:select('stagePlane').value as Stage['plane']['mode']}})
+  snap.onchange=()=>{
+    const depth=stageDepth(stage().plane.depth,snap.checked)
+    if(depth!==stage().plane.depth)update({plane:{...stage().plane,depth}})
+  }
+  function slider(parent:string,id:string,name:string,min:number,max:number,step:number,
+    read:(room:Stage,p:StagePose)=>number,edit:(value:number)=>State){
+    const label=document.createElement('label')
+    label.className='stageSlider'
+    label.textContent=name
+    const field=document.createElement('input')
+    field.id='stage'+id
+    field.type='range'
+    field.min=String(min);field.max=String(max);field.step=String(step)
+    const output=document.createElement('span')
+    label.append(field,output)
+    byId(parent).append(label)
+    const value=()=>id==='Depth'?stageDepth(field.valueAsNumber,snap.checked):field.valueAsNumber
+    function show(n:number){output.textContent=String(Math.round(n*100)/100)}
+    sync.push((room,p)=>{
+      field.value=String(read(room,p))
+      show(field.valueAsNumber)
+    })
+    field.oninput=()=>{
+      show(value())
+      if(redraw)redraw(edit(value()))
+    }
+    field.onchange=()=>{
+      if(read(stage(),pose())!==value())commit(edit(value()))
+      else{refresh();paint()}
+    }
+  }
+  slider('planeControls','Depth','Depth',-2,2,.01,room=>room.plane.depth,depth=>
+    setStage(current(),{...stage(),plane:{...stage().plane,depth}}))
+  function positionSliders(target:'camera'|'object'|'doll',parent:string){
+    const limits=target==='camera'?[[-3,3],[.5,4.5],[-10,-4]]:[[-4,4],[0,5],[-2,5]]
+    const axes=['x','y','z'] as const
+    axes.forEach((axis,i)=>{
+      const [min,max]=limits[i]
+      const id=target[0].toUpperCase()+target.slice(1)+axis.toUpperCase()
+      slider(parent,id,['Across','Height','Distance'][i],min,max,.05,(_,p)=>p[target][axis],value=>{
+        const p=pose()
+        return editStagePose(current(),{...p,[target]:{...p[target],[axis]:value}})
+      })
+    })
+  }
+  function poseSlider(parent:string,property:Exclude<keyof StagePose,'camera'|'object'|'doll'>,
+    label:string,min=-180,max=180,step=1){
+    const id=property[0].toUpperCase()+property.slice(1)
+    slider(parent,id,label,min,max,step,(_,p)=>p[property],value=>editStagePose(current(),{...pose(),[property]:value}))
+  }
+  positionSliders('camera','cameraSliders')
+  poseSlider('cameraSliders','yaw','Turn',-40,40)
+  poseSlider('cameraSliders','pitch','Tilt',-25,25)
+  poseSlider('cameraSliders','ease','Easing',0,100)
+  byId('resetCamera').onclick=()=>commit(editStagePose(current(),{...pose(),camera:newStage().pose.camera,yaw:0,pitch:0}))
+  positionSliders('doll','dollSliders')
+  poseSlider('dollSliders','leftArm','Left arm')
+  poseSlider('dollSliders','rightArm','Right arm')
+  poseSlider('dollSliders','leftLeg','Left leg')
+  poseSlider('dollSliders','rightLeg','Right leg')
+  positionSliders('object','objectSliders')
+  poseSlider('objectSliders','turn','Rotate')
+  poseSlider('objectSliders','scale','Scale',.25,3,.05)
+  poseSlider('objectSliders','stretch','Stretch',.25,3,.05)
+  slider('lightControls','Light','Light',0,100,1,room=>room.light,light=>setStage(current(),{...stage(),light}))
+
+  // This small pad only controls the camera. Pen gestures on the artwork
+  // continue to belong to the active drawing tool.
+  const fly=byId('stageFly')
+  let origin:{id:number,x:number,y:number,pose:StagePose,state:State}|undefined
+  const aim=(e:PointerEvent)=>{
+    if(!origin||origin.id!==e.pointerId||origin.state!==current())return
+    return editStagePose(origin.state,{...origin.pose,
+      yaw:stageClamp(origin.pose.yaw+(e.clientX-origin.x)*.35,-40,40),
+      pitch:stageClamp(origin.pose.pitch-(e.clientY-origin.y)*.35,-25,25)})
+  }
+  fly.onpointerdown=e=>{
+    if(origin)return
+    origin={id:e.pointerId,x:e.clientX,y:e.clientY,pose:pose(),state:current()}
+    fly.setPointerCapture(e.pointerId)
+    fly.focus()
+  }
+  fly.onpointermove=e=>{
+    const next=aim(e)
+    if(next)redraw?.(next)
+  }
+  fly.onpointerup=e=>{
+    const next=aim(e)
+    if(!origin||origin.id!==e.pointerId)return
+    const moved=e.clientX!==origin.x||e.clientY!==origin.y
+    origin=undefined
+    if(next&&moved)commit(next)
+    else paint()
+  }
+  fly.onlostpointercapture=()=>{if(origin){origin=undefined;paint()}}
+  panel.onkeydown=e=>{
+    if(e.ctrlKey||e.metaKey||e.altKey)return
+    e.stopPropagation()
+    if(e.key==='Escape'){close();return}
+    if(e.target!==fly)return
+    const key=e.key.toLowerCase()
+    if(!['w','a','s','d','q','e'].includes(key))return
+    e.preventDefault()
+    const delta=(a:string,b:string)=>key===a ? .2 : key===b ? -.2 : 0
+    commit(editStagePose(current(),flyStage(pose(),delta('d','a'),delta('e','q'),delta('w','s'))))
+  }
+  return {active,refresh}
+}

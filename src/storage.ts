@@ -1,3 +1,4 @@
+import {validStage,validPose} from './stage.ts'
 import {validAudio} from './audio.ts'
 import {validKey} from './keyframes.ts'
 import {canvasSizes} from './project.ts'
@@ -16,12 +17,14 @@ function validateProject(p:Project,binary=false){
   if(p?.formatVersion!==1&&p?.formatVersion!==2)throw Error('Unsupported project version')
   check(canvasSizes.some(size=>size.width===p.width&&size.height===p.height)&&range(p.fps,1,60))
   const label=(value:unknown)=>value===undefined||typeof value==='string'&&value.length<=64
+  if(p.stage!==undefined)check(validStage(p.stage))
   if(p.audio!==undefined)check(validAudio(p.audio))
   check(Array.isArray(p.layers)&&range(p.layers.length,1,24))
   for(const l of p.layers)check(label(l.folder)&&(l.locked===undefined||typeof l.locked==='boolean')&&(l.blend===undefined||['normal','multiply','screen','overlay'].includes(l.blend))&&
     (l.clipBelow===undefined||typeof l.clipBelow==='boolean')&&(l.alphaLock===undefined||typeof l.alphaLock==='boolean')&&(l.sketch===undefined||typeof l.sketch==='boolean')&&typeof l.visible==='boolean'&&typeof l.name==='string'&&l.name.length<=64)
   check(Array.isArray(p.frames)&&range(p.frames.length,1,1000))
   for(const f of p.frames){
+    if(f.stageKey!==undefined)check(!!p.stage&&validPose(f.stageKey))
     check(label(f.scene)&&label(f.tag)&&(f.key===undefined||validKey(f.key)))
     check(range(f.hold,1,120)&&Array.isArray(f.cels)&&f.cels.length===p.layers.length)
     for(const cel of f.cels){
@@ -72,7 +75,7 @@ function validateProject(p:Project,binary=false){
 export type Asset=Cel[number]
 export type Archive={
   formatVersion:3,width:number,height:number,fps:number,layers:Project['layers'],
-  audio?:Project['audio'],
+  stage?:Project['stage'],audio?:Project['audio'],
   frames:(Omit<Project['frames'][number],'cels'>&{cels:number[]})[],drawings:number[][]
 }
 export function archiveProject(p:Project){
@@ -89,6 +92,7 @@ export function archiveProject(p:Project){
     return ids.get(cel)!
   }
   const index:Archive={formatVersion:3,width:p.width,height:p.height,fps:p.fps,layers:p.layers,
+    ...(p.stage?{stage:p.stage}:{}),
     ...(p.audio?{audio:p.audio}:{}),
     frames:p.frames.map(({cels,...timing})=>({...timing,cels:cels.map(identify)})),drawings}
   return {index,assets}
@@ -104,7 +108,7 @@ export function restoreArchive(index:Archive,assets:Asset[]):Project{
   const drawings=index.drawings.map(ids=>ids.map(id=>entry(assets,id)))
   const frames=index.frames.map(({cels,...timing})=>({...timing,cels:cels.map(id=>entry(drawings,id))}))
   return validateProject({formatVersion:assets.some(op=>'kind' in op)?2:1,
-    width:index.width,height:index.height,fps:index.fps,layers:index.layers,frames,...(index.audio!==undefined?{audio:index.audio}:{})},true)
+    width:index.width,height:index.height,fps:index.fps,layers:index.layers,frames,...(index.stage!==undefined?{stage:index.stage}:{}),...(index.audio!==undefined?{audio:index.audio}:{})},true)
 }
 
 // Ordinary projects stay readable JSON. Dense RGBA payloads follow a length-prefixed

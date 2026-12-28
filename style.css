@@ -12,6 +12,7 @@
 @import "./ui/guides.css";
 @import "./ui/studio.css";
 @import "./ui/shot.css";
+@import "./ui/stage.css";
 
 :root {
   --face: #ecf3f9;

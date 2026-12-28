@@ -8,7 +8,7 @@ This board tracks the December 27 protocol through Phase 5. See [FEATURES.md](FE
 | 1 | Drawing tools, roughs, fills, editable artwork, selection, stamps and animated marks | Finish an illustration and verify undo, responsiveness and reopening | Automated checks complete |
 | 2 | Context controls, palette, guides, project commands, PSD and compositing | Switch tools without losing settings | Automated checks complete |
 | 3 | Scenes, timing, keys, camera, sound and output | Export a ten-second short with sound | Automated checks complete |
-| 4 | Room and plane prototype first, then placement, objects, lights and animation | Play and export a character moving in a room | Queued |
+| 4 | Room and plane prototype first, then placement, objects, lights and animation | Play and export a character moving in a room | Automated checks complete, tablet timing pending |
 | 5 | Effects, references, sticker and sound libraries, boards, flipbook, brushes and replay | Check each extra with saving, undo and export | Queued |
 
 ## Engineering decisions

@@ -281,3 +281,7 @@ Compact layouts group brush controls vertically and use the layers symbol in the
 | PNG sequence and Transparent video | #sequenceFile and #transparentFile in Save project |
 
 Small screens scroll scene tabs horizontally. Return to My View exits the camera preview even after closing the panel.
+
+## 3D Set
+
+**3D Set** is both the Animation command and the grouped timeline entry for the room. **Camera**, **Pose Doll**, **Objects** and **Environment** are tabs in its floating panel. **Collapse** keeps drawing available on narrow screens. **Done** closes the panel. The **drawing plane** holds the layered artwork and onion skins. **Guide** and **Final** control room visibility in output. A **set key** records camera, prop and doll together, independently of the 2D camera.

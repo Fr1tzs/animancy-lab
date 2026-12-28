@@ -94,3 +94,7 @@ Set different Size and Opacity values for Round, Ink, Marker and Pixel eraser (E
 Select Eraser (E), then choose Pixel or Object beside Size and Opacity in the main toolbar. The editor remembers your choice on this browser. Object eraser removes entire brush strokes on the selected layer, so Size and Opacity are disabled in that mode. At a crossing, tap to remove the top stroke. One drag is one undo. Use Pixel eraser for fills, legacy pixel patches and blended edges left by soft erasing.
 
 After `node offline.mjs`, run `node scripts/ink-check.cjs` and `node scripts/playback-check.cjs` with Playwright and Chrome available. The first compares pen readings, rendered widths, eraser modes and undo. The second simulates stylus force and counts playhead changes on a shared 120-frame project. Repeat pressure and palm tests on real hardware before claiming Pencil compatibility.
+
+## Room checks
+
+Run the room, plane and stage-panel browser checks after building Animancy.html. Test an angled World drawing and a keyed run with Final selected, then compare with Guide. On a physical tablet, compare both preview detail settings and confirm that the Pencil tip tracks the projected brush.

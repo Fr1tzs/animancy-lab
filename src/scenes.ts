@@ -45,7 +45,7 @@ export function setupScenes(current:()=>State,commit:(s:State)=>void,select:(i:n
   document.body.append(dialog)
   const get=(id:string)=>document.getElementById(id) as HTMLInputElement
   const head=document.querySelector<HTMLElement>('.timeline-heading')!
-  head.innerHTML='<button id="timingMenu">Timing</button><div id="sceneTabs"></div>'
+  head.innerHTML='<button id="timingMenu">Timing</button><button id="stageTrack" hidden>3D Set</button><div id="sceneTabs"></div>'
   const tabs=get('sceneTabs'),loop=get('loopPlay'),size=get('stripZoom'),tag=get('frameTag')
   loop.checked=prefs.get('animancy-loop')!=='off'
   loop.onchange=()=>prefs.set('animancy-loop',loop.checked?'on':'off')
