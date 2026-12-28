@@ -20,7 +20,7 @@ export function boardSheet(project:Project,page:number){
   const first=page*boardsPerPage
   return project.frames.slice(first,first+boardsPerPage).map((frame,i)=>{
     const index=first+i
-    return {index,note:frame.note??'',title:(frame.scene||'Scene 1')+' · Drawing '+(index+1)+' · '+frame.hold+' ticks',
+    return {index,note:frame.note??'',title:(frame.scene||'Scene 1')+' · Drawing '+(index+1)+' · '+frame.hold+(frame.hold===1?' tick':' ticks'),
       x:24+(i%2)*744,y:24+Math.floor(i/2)*624,w:720,h:405}
   })
 }

@@ -25,6 +25,8 @@ test('storyboard pages count held drawings once and half opacity affects export 
   let state=editFrame(fresh(),'hold',5)
   for(let i=1;i<7;i++)state=editFrame(state,'copy')
   const project={...state.project,layers:[{...state.project.layers[0],sketch:true}]}
+  assert.match(boardSheet(fresh().project,0)[0].title,/1 tick$/)
+  assert.match(boardSheet(project,0)[0].title,/5 ticks$/)
   assert.equal(boardSheet(project,0).length,6)
   assert.deepEqual(boardSheet(project,1).map(panel=>panel.index),[6])
   const sheet=boardExport(project,false,true)
