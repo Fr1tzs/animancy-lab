@@ -1,13 +1,12 @@
 import type {Preferences} from './platform.ts'
-import type {Cel,Sample,State,Stroke} from './project.ts'
+import type {Cel,Sample,State} from './project.ts'
 import type {OnionRange} from './onion.ts'
 import {changeCel} from './project.ts'
-import {bucketPatch} from './bucket.ts'
 import {brushTip,type BrushStyle} from './strokes.ts'
-import {fillSource,prepare,previewObjects} from './render.ts'
-import {makeStump,featherEraser,fxClip,magicStroke,pulseFill,animateMarks,type MagicKind} from './fxMath.ts'
+import {preparedPixels,prepare,previewAdditions,finishAdditions} from './render.ts'
+import {makeStump,featherEraser,fxClip} from './fxMath.ts'
 
-type FxTool='soft'|'blend'|'magic'
+type FxTool='soft'|'blend'
 type FxGesture={move:(p:Sample)=>void,finish:()=>State|undefined,preview:()=>Cel}
 
 export function setupFxTools(host:HTMLElement,preferences:Preferences,
@@ -21,12 +20,6 @@ export function setupFxTools(host:HTMLElement,preferences:Preferences,
   preset.id='fxPreset'
   preset.setAttribute('aria-label','Blend preset')
   for(const name of ['Round','Ink','Marker'])preset.add(new Option(name,name.toLowerCase()))
-  const effect=document.createElement('select')
-  effect.id='fxEffect'
-  effect.setAttribute('aria-label','Magic Brush effect')
-  effect.add(new Option('Trail','trail'))
-  effect.add(new Option('Living line','living'))
-  effect.add(new Option('Pulse fill','pulse'))
   function slider(id:string,min:number,max:number,suffix:string){
     const label=document.createElement('label')
     const caption=document.createElement('span')
@@ -50,93 +43,65 @@ export function setupFxTools(host:HTMLElement,preferences:Preferences,
   }
   const size=slider('fxSize',2,120,' px')
   const amount=slider('fxStrength',1,100,'%')
-  const count=slider('fxCount',2,12,'')
-  host.append(preset,effect,size.label,amount.label,count.label)
-  function layout(){
-    preset.hidden=active!=='blend'
-    effect.hidden=count.label.hidden=active!=='magic'
-    size.label.hidden=active==='magic'&&effect.value==='pulse'
-    amount.label.hidden=active==='magic'
-  }
+  host.append(preset,size.label,amount.label)
   preset.onchange=()=>{
     preferences.set(key('preset'),preset.value)
     restoreSize()
   }
-  effect.onchange=()=>{
-    preferences.set(key('effect'),effect.value)
-    layout()
-  }
   function restoreSize(){
-    size.restore('Size',active==='blend'?48:active==='soft'?60:12)
+    size.restore('Size',active==='blend'?48:60)
     amount.restore(active==='blend'?'Strength':'Opacity',active==='blend'?80:100)
   }
   function show(tool:string){
     host.hidden=true
-    if(tool!=='blend'&&tool!=='soft'&&tool!=='magic')return
+    if(tool!=='blend'&&tool!=='soft')return
     host.hidden=false
     active=tool
-    for(const [control,name] of [[preset,'preset'],[effect,'effect']] as const){
-      control.value=preferences.get(key(name))??''
-      if(!control.value)control.selectedIndex=0
-    }
+    preset.hidden=active!=='blend'
+    preset.value=preferences.get(key('preset'))??''
+    if(!preset.value)preset.selectedIndex=0
     restoreSize()
-    count.restore('Frames',8)
-    layout()
   }
   function currentTip(){
     return brushTip(active==='blend'?preset.value as BrushStyle:'round',size.value())
   }
 
-  function begin(tool:string,point:Sample,state:State,color:string,mask?:Uint8Array){
-    if(tool!=='blend'&&tool!=='soft'&&tool!=='magic')return false
+  function begin(tool:string,point:Sample,state:State,mask?:Uint8Array){
+    if(tool!=='blend'&&tool!=='soft')return false
     const {project,layer,frame}=state
     const {width,height}=project
-    const original=project.frames[frame].cels[layer]
+    function append(marks:Cel){
+      const next=changeCel(state,cel=>cel.concat(marks))
+      finishAdditions(project.frames[frame].cels[layer],next.project.frames[frame].cels[layer])
+      return next
+    }
     const clip=mask?fxClip(mask,width):undefined
     if(clip&&!clip.length)return false
-    const style=effect.value as MagicKind
-    const tip=currentTip(),strength=amount.value()/100,frames=count.value()
-    if(tool==='magic'&&frame+frames>1000){
-      warn('This effect would exceed 1,000 drawings. Reduce Frames.')
-      return false
-    }
-    // Read the active layer before prepare() takes over its working buffers.
+    const tip=currentTip(),strength=amount.value()/100
+    prepare(project,frame,layer,onion)
     if(tool==='blend'){
-      const stump=makeStump(fillSource(project,frame,layer,false),width,height,tip,strength,mask)
+      const stump=makeStump(preparedPixels(),width,height,tip,strength,mask)
       gesture={
         move:stump.move,
         preview(){
           const patch=stump.patch(false)
-          return patch?[...original,patch]:original
+          return patch?[patch]:[]
         },
         finish(){
           const patch=stump.patch(true)
-          if(patch)return changeCel(state,cel=>[...cel,patch])
+          if(patch)return append([patch])
           warn('Drag from painted ink to blend.')
         }
       }
-    }else if(tool==='magic'&&style==='pulse'){
-      const source=fillSource(project,frame,layer,false)
-      const patch=bucketPatch(source,width,height,point.x,point.y,color,
-        {visible:true,under:false,gaps:false,tolerance:0},mask)
-      if(!patch)return false
-      gesture={move(){},preview:()=>[...original,patch],
-        finish:()=>animateMarks(state,frames,i=>pulseFill(patch,color,i/frames))}
     }else{
       const points:Sample[]=[]
-      const line:Stroke={points,color,opacity:1,erase:false,...tip,...clip?{clip}:{}}
       const marks=()=>featherEraser(points,tip.size,strength,clip)
       gesture={
         move(p){points.push(p)},
-        preview:()=>tool==='soft'?[...original,...marks()]:[...original,line],
-        finish(){
-          if(tool==='soft')return changeCel(state,cel=>[...cel,...marks()])
-          if(style==='pulse')return
-          return animateMarks(state,frames,i=>magicStroke(line,style,i/(style==='trail'?frames-1:frames)))
-        }
+        preview:marks,
+        finish:()=>append(marks())
       }
     }
-    prepare(project,frame,layer,onion)
     move(point)
     return true
   }
@@ -147,7 +112,10 @@ export function setupFxTools(host:HTMLElement,preferences:Preferences,
     gesture.move(p)
     if(!request)request=requestAnimationFrame(()=>{
       request=0
-      if(gesture)previewObjects(ctx,gesture.preview())
+      const marks=gesture?.preview()
+      // Blend picks up color on contact. Until the first change the
+      // existing display is already correct, including any onion skins.
+      if(marks?.length)previewAdditions(ctx,marks)
     })
   }
   function cancel(){

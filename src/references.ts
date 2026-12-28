@@ -29,7 +29,7 @@ export function placeReferences(state:State,patches:Patch[],name:string):State{
   // Use a blank active layer when possible. Otherwise reserve a separate
   // trace layer so subsequent ink can never damage existing artwork.
   const active=project.layers[layer]
-  const extra=!!(active.locked||active.sketch||active.alphaLock||active.clipBelow||!active.visible||
+  const extra=!!(active.locked||active.alphaLock||active.clipBelow||!active.visible||
     frames.slice(frame,frame+patches.length).some(f=>f.cels[layer].length))
   if(extra)layers.push({name:'Trace '+name.slice(0,48),visible:true})
   if(layers.length>24)throw Error('Free a layer before placing a reference.')

@@ -1,16 +1,15 @@
 import type {Project,State,Frame,Cel} from './project.ts'
-import {exportArtwork} from './sketch.ts'
 import {shotAt} from './keyframes.ts'
 import {stageAt} from './stage.ts'
 
 // Reconstruct a drawing from its stored operations. This also works for old
 // projects where edits have no wall clock, including fills and erasures.
-export function replayDrawing(s:State,sketch:boolean,rate:number):Project{
-  const p=exportArtwork(s.project,sketch)
+export function replayDrawing(s:State,rate:number):Project{
+  const p=s.project
   const source=p.frames[s.frame]
   const cels=source.cels.map((cel,i)=>p.layers[i].visible?cel:[])
   const count=cels.reduce((n,cel)=>n+cel.length,0)
-  if(!count)throw Error('Draw on a visible layer first, or include a Blue pencil sketch.')
+  if(!count)throw Error('Draw on a visible layer first.')
   if(![2,6,12].includes(rate))throw Error('Choose a replay speed.')
   const key=shotAt(p,s.frame)
   const pose=p.stage?{stageKey:stageAt(p,s.frame)}:{}

@@ -50,38 +50,3 @@ test('Soft eraser accumulates to the requested opacity and preserves pressure, c
     h.redo();assert.deepEqual(await readProject(projectBlob(h.current.project)),h.current.project)
   }
 })
-
-import {animateMarks,magicStroke,pulseFill} from '../src/fxMath.ts'
-import {editFrame} from '../src/project.ts'
-test('Magic trails and living lines create independent drawings as one reversible edit',async()=>{
-  const line={color:'#ff0000',points:Array.from({length:20},(_,i)=>sample(i,i)),size:10,erase:false,opacity:1}
-  const second=editFrame(fresh(),'blank')
-  const base={...changeCel(second,()=>[line]),frame:0}
-  for(const kind of ['trail','living'] as const){
-    const state=animateMarks(base,6,i=>magicStroke(line,kind,i/5))!
-    assert.equal(state.project.frames.length,6)
-    assert.equal(base.project.frames.length,2)
-    assert.equal(state.project.frames[5].cels[0].length,2)
-    assert.notDeepEqual(state.project.frames[0].cels[0][0],state.project.frames[2].cels[0][1])
-    assert.deepEqual((await readProject(projectBlob(state.project))),state.project)
-    const history=new History()
-    history.current=base
-    history.commit(state);history.undo()
-    assert.equal(history.current,base)
-  }
-  assert.equal(animateMarks({...base,frame:999},4,()=>line),undefined)
-})
-test('Magic fill animates only connected pixels, preserving dense and compressed masks',async()=>{
-  const shape={kind:'patch' as const,x:5,y:5,w:2,h:1}
-  const dense={...shape,rgba:new Uint8ClampedArray([0,0,0,255,0,0,0,0])}
-  const sparse={...shape,runs:[1,255,1,0]}
-  for(const patch of [dense,sparse]){
-    const state=animateMarks(fresh(),4,i=>pulseFill(patch,'#000000',i/4))!
-    assert.equal(state.project.formatVersion,2)
-    assert.deepEqual(state.project.frames[0].cels[0][0],patch)
-    assert.notDeepEqual(state.project.frames[2].cels[0][0],patch)
-    assert.deepEqual(await readProject(projectBlob(state.project)),state.project)
-  }
-  assert.equal(pulseFill(sparse,'#000000',.5).runs![3],0)
-  assert.equal(pulseFill(dense,'#000000',.5).rgba![7],0)
-})

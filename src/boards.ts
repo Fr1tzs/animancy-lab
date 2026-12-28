@@ -1,5 +1,4 @@
 import type {Project,State} from './project.ts'
-import {exportArtwork} from './sketch.ts'
 import {shotAt} from './keyframes.ts'
 import {stageAt} from './stage.ts'
 
@@ -25,8 +24,8 @@ export function boardSheet(project:Project,page:number){
   })
 }
 
-export function boardExport(project:Project,sketch:boolean,half:boolean){
-  return {project:exportArtwork(project,sketch),opacity:half ? .5 : 1}
+export function boardExport(project:Project,half:boolean){
+  return {project,opacity:half ? .5 : 1}
 }
 
 // Measure words using the actual export font. An artist can enter CJK text
@@ -49,7 +48,7 @@ export function boardLines(note:string,width:number,measure:(text:string)=>numbe
 // GIF ranges are inclusive and artist-facing numbers start at 1. Bake
 // poses on a disposable snapshot before cropping: keys outside the range
 // may still affect the first or last exported drawing.
-export function gifRange(p:Project,first:number,last:number,speed:number,sketch:boolean):Project{
+export function gifRange(p:Project,first:number,last:number,speed:number):Project{
   if(!Number.isInteger(first)||!Number.isInteger(last)||first<1||last>p.frames.length||last<first){
     throw Error('Use a drawing range from 1 to '+p.frames.length+'.')
   }
@@ -60,7 +59,7 @@ export function gifRange(p:Project,first:number,last:number,speed:number,sketch:
     const index=i+first-1
     return {...frame,key:shotAt(p,index),...(p.stage?{stageKey:stageAt(p,index)}:{})}
   })
-  return {...exportArtwork(p,sketch),frames,fps,audio:undefined}
+  return {...p,frames,fps,audio:undefined}
 }
 
 // Manual page turns visit each drawing once, irrespective of exposure.

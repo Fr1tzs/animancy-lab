@@ -5,10 +5,10 @@ This board tracks the December 27 protocol through Phase 5. See [FEATURES.md](FE
 | Phase | Work | Acceptance check | State |
 | --- | --- | --- | --- |
 | 0 | Shared repository, builds, license inventory, viewport, pen input, layers, history and recovery | Draw with pressure, undo, redo, save, reopen and compare the drawing | Automated checks complete, hardware pending |
-| 1 | Drawing tools, roughs, fills, editable artwork, selection, stamps and animated marks | Finish an illustration and verify undo, responsiveness and reopening | Automated checks complete |
+| 1 | Drawing tools, layers, fills, editable artwork, selection and animated stamps | Finish an illustration and verify undo, responsiveness and reopening | Automated checks complete |
 | 2 | Context controls, palette, guides, project commands, PSD and compositing | Switch tools without losing settings | Automated checks complete |
 | 3 | Scenes, timing, keys, camera, sound and output | Export a ten-second short with sound | Automated checks complete |
-| 4 | Room and plane prototype first, then placement, objects, lights and animation | Play and export a character moving in a room | Automated checks complete, tablet timing pending |
+| 4 | Drawing plane, camera, lighting, object handles and articulated pose doll | Pose a character in the viewport, play and export the scene | Automated checks complete, tablet timing pending |
 | 5 | Effects, references, sticker and sound libraries, boards, flipbook, brushes and replay | Check each extra with saving, undo and export | Automated checks complete, device checks pending |
 
 ## Engineering decisions
@@ -24,5 +24,5 @@ The GitHub Pages workflow installs the locked development dependencies and runs 
 - Check portrait and landscape in Safari on iPad mini, 11-inch and 13-inch models. Verify tool access, grip dragging and responsiveness on a populated drawing. Browser simulation cannot establish hardware feel or palm rejection.
 
 - On a physical tablet, record a short voice clip with microphone permission. Verify timing in preview and a downloaded MP4. Check local video import, seeking, tracing and Files downloads. Verify the alpha MOV in an editor that supports PNG video.
-- In 3D Set, draw on an angled World plane, then animate the doll and camera. Compare low and full detail playback, brush lag, shadows and alignment with the Pencil. Check room visibility in Guide only and Final exports.
+- From the right toolbar, drag an object, pose the doll and return to Brush. Draw on an angled World plane, then animate the doll and camera. Compare low and full detail playback, brush lag, shadows and alignment with the Pencil. Check room visibility in Guide only and Final exports.
 - On a large real project, verify recovery after closing Safari, memory use while scrubbing, and that the largest available output completes. Keep an editable backup first.

@@ -39,7 +39,7 @@ export async function importStageModel(room:Stage,file:Pick<File,'name'|'size'|'
   return {...room,model:'mesh',mesh}
 }
 
-export function setupStagePanel(current:()=>State,commit:(s:State)=>void,paint:()=>void,redraw?:(s:State)=>void){
+export function setupStagePanel(current:()=>State,commit:(s:State)=>void,paint:()=>void,redraw:(s:State)=>void,resize:()=>void){
   const command=document.getElementById('openStage')!
   const track=document.getElementById('stageTrack')!
   track.setAttribute('aria-controls','stagePanel')
@@ -55,24 +55,9 @@ export function setupStagePanel(current:()=>State,commit:(s:State)=>void,paint:(
       <button id="closeStage">Done</button>
     </div>
     <div id="stageTools">
-      <div class="stageRow">
-        <button id="stageKey"></button>
-        <select id="stageFinal" aria-label="3D output">
-          <option value="guide">Guide only</option><option value="final">Final</option>
-        </select>
-        <label><input id="stageLow" type="checkbox"> Low detail</label>
-      </div>
-      <div class="stageRow">
-        <label>Draw on <select id="stagePlane">
-          <option value="camera">Camera</option><option value="world">World</option><option value="object">Object</option>
-        </select></label>
-        <label><input type="checkbox" id="stageSnap"> Snap</label>
-      </div>
-      <small>One plane positions all drawings in the set.</small>
-      <div id="planeControls"></div>
-      <div class="stageRow" id="stageTabs">
-        <button id="stageCamera">Camera</button><button id="stageDoll">Pose Doll</button>
-        <button id="stageObjects">Objects</button><button id="stageEnvironment">Environment</button>
+      <div id="stageDirect" hidden>
+        <p id="stageHint"></p>
+        <button id="stageDraw">Draw</button>
       </div>
       <div id="cameraControls">
         <button id="stageFly" title="Drag to look around. Use W A S D to fly and Q E to lower or lift.">Drag to look · WASD to fly · Q/E to lift</button>
@@ -81,7 +66,8 @@ export function setupStagePanel(current:()=>State,commit:(s:State)=>void,paint:(
       </div>
       <div id="dollControls" hidden>
         <label><input type="checkbox" id="stageDollVisible"> Show pose doll</label>
-        <div id="dollSliders"></div>
+        <button id="resetDoll">Reset pose</button>
+        <details id="dollFine"><summary>Fine adjustments</summary><div id="dollSliders"></div></details>
       </div>
       <div id="objectsControls" hidden>
         <div class="stageRow">
@@ -91,7 +77,8 @@ export function setupStagePanel(current:()=>State,commit:(s:State)=>void,paint:(
           </select></label>
           <label>Material <input type="color" id="stageMaterial"></label>
         </div>
-        <div id="objectSliders"></div>
+        <button id="resetObject">Reset object</button>
+        <details id="objectFine"><summary>Fine adjustments</summary><div id="objectSliders"></div></details>
         <small id="stageMeshInfo"></small>
         <div class="stageRow">
           <label>Rights <select id="stageLicense">
@@ -113,9 +100,26 @@ export function setupStagePanel(current:()=>State,commit:(s:State)=>void,paint:(
         <p>Guide only leaves the room out of exports. Final includes the room and visible models.</p>
         <button id="removeStage">Remove set</button>
       </div>
+      <div class="stageShared">
+      <div class="stageRow">
+        <button id="stageKey"></button>
+        <select id="stageFinal" aria-label="3D output">
+          <option value="guide">Guide only</option><option value="final">Final</option>
+        </select>
+        <label><input id="stageLow" type="checkbox"> Low detail</label>
+      </div>
+      <div class="stageRow">
+        <label>Draw on <select id="stagePlane">
+          <option value="camera">Camera</option><option value="world">World</option><option value="object">Object</option>
+        </select></label>
+        <label><input type="checkbox" id="stageSnap"> Snap</label>
+      </div>
+      <small>One plane positions all drawings in the set.</small>
+      <div id="planeControls"></div>
+      </div>
     </div>`
-  document.body.append(panel)
-  const byId=(id:string)=>panel.querySelector<HTMLElement>('#'+id)!
+  document.querySelector('.history-rail')!.before(panel)
+  const byId=(id:string)=>document.getElementById(id)!
   const check=(id:string)=>byId(id) as HTMLInputElement
   const select=(id:string)=>byId(id) as HTMLSelectElement
   const snap=check('stageSnap')
@@ -124,24 +128,60 @@ export function setupStagePanel(current:()=>State,commit:(s:State)=>void,paint:(
   const update=(patch:Partial<Stage>)=>commit(setStage(current(),{...stage(),...patch}))
   const sync:((room:Stage,p:StagePose)=>void)[]=[]
   const tabs=['Camera','Doll','Objects','Environment']
+  let selected='Camera',editing=false
+  function mode(){
+    const room=current().project.stage
+    if(panel.hidden||!editing||!room)return
+    if(selected==='Doll'&&room.dollVisible)return 'doll'
+    if(selected==='Objects'&&room.model!=='none')return 'object'
+  }
+  function draw(){
+    if(!editing)return
+    editing=false
+    paint()
+  }
+  byId('stageDraw').onclick=()=>{
+    if(editing){byId('brush').click();return}
+    editing=true
+    paint()
+  }
   function showTab(name:string){
+    selected=name
+    byId('stageLabel').textContent=name==='Doll'?'Pose doll':name==='Environment'?'Lighting':name
+    byId('stageHint').textContent=name==='Doll'?
+      'Drag the body to move it. Drag the dots to pose arms and legs.':
+      'Drag the object to move it. Drag its labels to change the shape or distance.'
     for(const tab of tabs){
       const control=byId('stage'+tab)
       const pane=byId(tab.toLowerCase()+'Controls')
       pane.hidden=tab!==name
-      control.setAttribute('aria-pressed',String(!pane.hidden))
+      control.setAttribute('aria-pressed',String(!panel.hidden&&!pane.hidden))
       control.setAttribute('aria-controls',pane.id)
     }
   }
-  for(const tab of tabs)byId('stage'+tab).onclick=()=>showTab(tab)
+  for(const tab of tabs)byId('stage'+tab).onclick=()=>open(tab)
   showTab('Camera')
   const active=()=>!panel.hidden&&!!current().project.stage
+  let lastState:State|undefined,lastTab='',lastEditing=false
   function refresh(){
     const state=current(),room=state.project.stage
-    track.hidden=!room
-    if(!room)panel.hidden=true
-    track.setAttribute('aria-expanded',String(active()))
-    if(panel.hidden||!room)return
+    if(lastState===state&&lastTab===selected&&lastEditing===editing&&!panel.hidden)return
+    const hideTrack=!room
+    if(track.hidden!==hideTrack)track.hidden=hideTrack
+    if(!room&&!panel.hidden){panel.hidden=true;clearRights()}
+    if(track.getAttribute('aria-expanded')!==String(active()))track.setAttribute('aria-expanded',String(active()))
+    if(panel.hidden||!room){
+      if(lastState){showTab(selected);resize()}
+      lastState=undefined
+      editing=false
+      return
+    }
+    if(!lastState)resize()
+    lastState=state;lastTab=selected;lastEditing=editing
+    byId('stageDirect').hidden=!(selected==='Doll'&&room.dollVisible||selected==='Objects'&&room.model!=='none')
+    byId('stageDraw').textContent=mode()?'Draw on set':selected==='Doll'?'Pose in view':'Edit in view'
+    byId('stageHint').hidden=!mode()
+    byId('resetDoll').hidden=!room.dollVisible
     byId('stageKey').textContent=state.project.frames[state.frame].stageKey?'Remove key':'Add key'
     select('stagePlane').value=room.plane.mode
     select('stageFinal').value=room.final?'final':'guide'
@@ -150,8 +190,8 @@ export function setupStagePanel(current:()=>State,commit:(s:State)=>void,paint:(
     check('stageWall').value=room.wall
     check('stageMaterial').value=room.material
     check('stageDollVisible').checked=room.dollVisible
-    byId('dollSliders').hidden=!room.dollVisible
-    byId('objectSliders').hidden=room.model==='none'
+    byId('dollFine').hidden=!room.dollVisible
+    byId('objectFine').hidden=byId('resetObject').hidden=room.model==='none'
     check('stageMaterial').disabled=room.model==='none'
     ;(byId('stageImported') as HTMLOptionElement).disabled=!room.mesh
     byId('stageMeshInfo').textContent=room.mesh?room.mesh.name+' · '+room.mesh.license:''
@@ -159,20 +199,29 @@ export function setupStagePanel(current:()=>State,commit:(s:State)=>void,paint:(
     const p=pose()
     for(const callback of sync)callback(room,p)
   }
-  function open(){
+  function open(tab='Camera'){
     if(document.getElementById('shotControls')?.hidden===false)document.getElementById('closeShot')?.click()
     panel.hidden=false
-    if(!current().project.stage)commit(setStage(current(),newStage()))
+    if(byId('stageTools').hidden)byId('foldStage').click()
+    showTab(tab)
+    editing=tab==='Doll'||tab==='Objects'
+    // Opening a tool creates its subject only if absent. The first click
+    // stays a single undo, including when it creates the set as well.
+    const state=current()
+    let room=state.project.stage??newStage()
+    if(tab==='Doll'&&!room.dollVisible)room={...room,dollVisible:true}
+    if(tab==='Objects'&&room.model==='none')room={...room,model:'box'}
+    if(room!==state.project.stage)commit(setStage(state,room))
     else paint()
-    refresh()
-    byId('closeStage').focus()
+    panel.scrollTop=0
+    byId('closeStage').focus({preventScroll:true})
   }
   function close(){
     panel.hidden=true
     clearRights()
     paint()
   }
-  command.onclick=open
+  command.onclick=()=>open()
   track.onclick=()=>active()?close():open()
   byId('closeStage').onclick=close
   document.getElementById('shot')?.addEventListener('click',()=>{if(active())close()})
@@ -181,6 +230,9 @@ export function setupStagePanel(current:()=>State,commit:(s:State)=>void,paint:(
     tools.hidden=!tools.hidden
     byId('foldStage').setAttribute('aria-expanded',String(!tools.hidden))
     byId('foldStage').textContent=tools.hidden?'Expand':'Collapse'
+    // The dock changes the paper width immediately. Refit before the next
+    // pointer-down, which can precede the browser's ResizeObserver callback.
+    resize()
   }
   byId('stageKey').onclick=()=>{
     const {project,frame}=current()
@@ -243,7 +295,7 @@ export function setupStagePanel(current:()=>State,commit:(s:State)=>void,paint:(
     })
     field.oninput=()=>{
       show(value())
-      if(redraw)redraw(edit(value()))
+      redraw(edit(value()))
     }
     field.onchange=()=>{
       if(read(stage(),pose())!==value())commit(edit(value()))
@@ -267,7 +319,7 @@ export function setupStagePanel(current:()=>State,commit:(s:State)=>void,paint:(
   function poseSlider(parent:string,property:Exclude<keyof StagePose,'camera'|'object'|'doll'>,
     label:string,min=-180,max=180,step=1){
     const id=property[0].toUpperCase()+property.slice(1)
-    slider(parent,id,label,min,max,step,(_,p)=>p[property],value=>editStagePose(current(),{...pose(),[property]:value}))
+    slider(parent,id,label,min,max,step,(_,p)=>p[property]??0,value=>editStagePose(current(),{...pose(),[property]:value}))
   }
   positionSliders('camera','cameraSliders')
   poseSlider('cameraSliders','yaw','Turn',-40,40)
@@ -279,6 +331,19 @@ export function setupStagePanel(current:()=>State,commit:(s:State)=>void,paint:(
   poseSlider('dollSliders','rightArm','Right arm')
   poseSlider('dollSliders','leftLeg','Left leg')
   poseSlider('dollSliders','rightLeg','Right leg')
+  poseSlider('dollSliders','leftElbow','L elbow')
+  poseSlider('dollSliders','rightElbow','R elbow')
+  poseSlider('dollSliders','leftKnee','L knee')
+  poseSlider('dollSliders','rightKnee','R knee')
+  byId('resetDoll').onclick=()=>{
+    const {doll,leftArm,rightArm,leftLeg,rightLeg}=newStage().pose
+    commit(editStagePose(current(),{...pose(),doll,leftArm,rightArm,leftLeg,rightLeg,
+      leftElbow:0,rightElbow:0,leftKnee:0,rightKnee:0}))
+  }
+  byId('resetObject').onclick=()=>{
+    const {object,turn,scale,stretch}=newStage().pose
+    commit(editStagePose(current(),{...pose(),object,turn,scale,stretch}))
+  }
   positionSliders('object','objectSliders')
   poseSlider('objectSliders','turn','Rotate')
   poseSlider('objectSliders','scale','Scale',.25,3,.05)
@@ -303,7 +368,7 @@ export function setupStagePanel(current:()=>State,commit:(s:State)=>void,paint:(
   }
   fly.onpointermove=e=>{
     const next=aim(e)
-    if(next)redraw?.(next)
+    if(next)redraw(next)
   }
   fly.onpointerup=e=>{
     const next=aim(e)
@@ -325,5 +390,5 @@ export function setupStagePanel(current:()=>State,commit:(s:State)=>void,paint:(
     const delta=(a:string,b:string)=>key===a ? .2 : key===b ? -.2 : 0
     commit(editStagePose(current(),flyStage(pose(),delta('d','a'),delta('e','q'),delta('w','s'))))
   }
-  return {active,refresh}
+  return {active,refresh,mode,draw}
 }

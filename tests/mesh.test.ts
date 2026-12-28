@@ -56,3 +56,35 @@ test('doll limbs pivot about fixed joints and retain length independent of the c
   assert.deepEqual(next.limbs[1],first.limbs[1])
   assert.ok(Math.abs(first.limbs[1].end.y-.09)<.0001)
 })
+
+import {figureMesh,limbLengths} from '../src/mannequin.ts'
+
+test('relative bends change only the knee or elbow descendant and preserve limb lengths',()=>{
+  const {pose}=newStage()
+  const base=poseJoints({...pose,leftArm:0,rightLeg:0})
+  const bent=poseJoints({...pose,leftArm:0,rightLeg:0,leftElbow:90,rightKnee:-90})
+  assert.deepEqual(bent.limbs[0],base.limbs[0])
+  assert.deepEqual(bent.limbs[3],base.limbs[3])
+  for(const i of [1,2]){
+    const {mid,end,arm}=bent.limbs[i]
+    assert.deepEqual(mid,base.limbs[i].mid)
+    assert.equal(end.y,mid.y)
+    const lower=(arm?limbLengths.arm:limbLengths.leg)[1]
+    assert.ok(Math.abs(end.x-mid.x-(arm?lower:-lower))<1e-8)
+  }
+})
+
+test('pose mesh has depth, bounded topology and finite smooth light at both detail levels',()=>{
+  const {pose}=newStage()
+  const joints=poseJoints({...pose,rightElbow:-80,leftKnee:60})
+  const normal=figureMesh(joints,false),low=figureMesh(joints,true)
+  assert.ok(low.indices.length<normal.indices.length)
+  for(const {vertices,indices} of [normal,low]){
+    assert.ok(indices.length%3===0&&indices.length<=5000*3)
+    assert.ok(indices.every(i=>Number.isInteger(i)&&i>=0&&i<vertices.length))
+    assert.ok(vertices.every(v=>[v.x,v.y,v.z,v.shade].every(Number.isFinite)))
+    assert.ok(vertices.some(v=>v.z>pose.doll.z+.1))
+    assert.ok(vertices.some(v=>v.z<pose.doll.z-.1))
+    assert.ok(vertices.some(v=>v.shade>.8))
+  }
+})

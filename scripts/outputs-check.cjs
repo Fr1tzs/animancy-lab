@@ -29,19 +29,19 @@ async function checkOutputs(){
     page.on('pageerror',error=>{throw error})
     await page.goto(pathToFileURL(resolve('Animancy.html')).href)
     const tap=id=>page.tap('#'+id)
-    const save=async(id,extension,sketch=false)=>{
+    const save=async(id,extension)=>{
       await tap('save')
-      if(sketch)await page.check('#includeSketch')
       const [download]=await Promise.all([page.waitForEvent('download'),tap(id)])
       assert.equal(download.suggestedFilename(),'Flipbook.'+extension)
       return download.path()
     }
-    await tap('pencil')
+    await tap('brush')
     await page.tap('#paper')
     await page.fill('#hold','3')
     await page.locator('#hold').blur()
     await tap('blank')
 
+    await page.tap('#layers > div:last-child button:last-child')
     const zip=await readFile(await save('sequenceFile','zip'))
     const end=zip.length-22
     assert.equal(zip.readUInt32LE(end),0x06054b50)
@@ -49,11 +49,12 @@ async function checkOutputs(){
     const start=30+zip.readUInt16LE(26)
     const first=zip.subarray(start,start+zip.readUInt32LE(18))
     pngSample(first)
-    const include=await readFile(await save('sequenceFile','zip',true))
+    await page.tap('#layers > div:last-child button:last-child')
+    const include=await readFile(await save('sequenceFile','zip'))
     const firstInk=include.subarray(start,start+include.readUInt32LE(18))
     pngSample(firstInk)
     assert.notDeepEqual(firstInk,first)
-    const path=await save('transparentFile','mov',true)
+    const path=await save('transparentFile','mov')
     const mov=await readFile(path)
     assert.equal(mov.toString('ascii',4,12),'ftypqt  ')
     const stts=mov.indexOf('stts')
@@ -71,7 +72,7 @@ async function checkOutputs(){
       assert(!decoded.subarray(area).some(alpha=>alpha>0))
       console.log('Independent MOV alpha decode passed.')
     }
-    console.log('Transparent ZIP and MOV export passed with holds and optional roughs.')
+    console.log('Transparent ZIP and MOV export passed with holds and layer visibility.')
   }finally{await browser.close()}
 }
 checkOutputs().catch(error=>{console.error(error);process.exitCode=1})

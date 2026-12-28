@@ -2,8 +2,8 @@
 const {chromium}=require('playwright')
 const assert=require('node:assert/strict')
 const {pathToFileURL}=require('node:url')
-const {resolve}=require('node:path')
 const {readFile}=require('node:fs/promises')
+const {resolve}=require('node:path')
 
 async function checkEffects(){
   const browser=await chromium.launch({channel:'chrome'})
@@ -11,7 +11,8 @@ async function checkEffects(){
     const page=await browser.newPage({viewport:{width:1133,height:744},hasTouch:true})
     page.setDefaultTimeout(5000)
     page.on('pageerror',error=>{throw error})
-    await page.goto(pathToFileURL(resolve('Animancy.html')).href)
+    page.on('dialog',dialog=>dialog.accept())
+    await page.goto(pathToFileURL(resolve(process.argv[2]??'Animancy.html')).href)
     const choose=id=>page.tap('#'+id)
     const slider=(id,value)=>page.locator('#'+id).evaluate((item,v)=>{
       item.value=v
@@ -19,13 +20,17 @@ async function checkEffects(){
     },value)
     const pixels=()=>page.locator('#paper').evaluate(c=>c.toDataURL())
     const opacity=(x,y)=>page.locator('#paper').evaluate((c,[x,y])=>c.getContext('2d').getImageData(x,y,1,1).data[3],[x,y])
-    const drag=async (x,y,dx,dy)=>{
+    const drag=async (x,y,dx,dy,checkPreview=false)=>{
       const r=await page.locator('#paper').boundingBox()
       const x0=r.x+x*r.width/1920,y0=r.y+y*r.height/1080
       await page.mouse.move(x0,y0)
       await page.mouse.down()
       await page.mouse.move(x0+dx*r.width/1920,y0+dy*r.height/1080,{steps:10})
+      // Let the pending preview draw before comparing it with committed art.
+      if(checkPreview)await page.evaluate(()=>new Promise(requestAnimationFrame))
+      const preview=checkPreview?await pixels():undefined
       await page.mouse.up()
+      if(checkPreview)assert.ok(preview===await pixels(),'Live effect differed from saved mark')
     }
     await choose('onion')
     await slider('size',100)
@@ -33,14 +38,14 @@ async function checkEffects(){
     const ink=await pixels()
     await choose('blend')
     await page.selectOption('#fxPreset','marker')
-    await drag(570,500,0,160)
+    await drag(570,500,0,160,true)
     assert.notEqual(await pixels(),ink,'Blend should pull ink onto clear paper')
     await choose('undo')
     assert.equal(await pixels(),ink)
     await choose('erase')
     await choose('soft')
     await slider('fxSize',80)
-    await drag(520,500,50,0)
+    await drag(520,500,50,0,true)
     assert.ok(await opacity(545,500)<16)
     const edge=await opacity(545,525)
     assert.ok(edge>16&&edge<250)
@@ -51,26 +56,43 @@ async function checkEffects(){
     await choose('erase')
     assert.equal(await page.getAttribute('#soft','aria-pressed'),'true')
     assert.equal(await page.inputValue('#fxSize'),'80')
-    await choose('magic')
-    await slider('fxCount',4)
-    for(const kind of ['trail','living','pulse']){
-      await page.selectOption('#fxEffect',kind)
-      await drag(900,450,170,65)
-      const start=await pixels()
-      assert.notEqual(start,ink)
-      await page.keyboard.press('ArrowRight')
-      assert.notEqual(await pixels(),start,'Effect should animate '+kind)
-      if(kind==='living'){
-        await choose('save')
-        const [file]=await Promise.all([page.waitForEvent('download'),choose('projectFile')])
-        const saved=JSON.parse(await readFile(await file.path(),'utf8'))
-        assert.equal(saved.frames.length,4)
-        assert.ok(saved.assets.every(op=>op.points),'Living lines remain editable')
-      }
-      await choose('undo')
-      assert.equal(await pixels(),ink,'One undo removes all generated marks')
-    }
-    console.log('Blend, soft eraser and all three Magic Brush effects passed')
+    assert.equal(await page.locator('#magic,#pencil,#fxEffect,#fxCount,#sketchOptions').count(),0)
+    assert.equal(await page.locator('#magicStamp').count(),1)
+    await page.keyboard.press('w')
+    await page.keyboard.press('p')
+    assert.equal(await page.getAttribute('#erase','aria-pressed'),'true')
+    // Erasing across a selection must leave the surrounding ink intact.
+    await choose('select')
+    await drag(540,440,80,120)
+    await choose('erase')
+    await drag(480,500,200,0,true)
+    assert.ok(await opacity(520,500)>240)
+    assert.ok(await opacity(575,500)<16)
+    assert.ok(await opacity(640,500)>240)
+    await page.keyboard.press('Escape')
+    await choose('undo')
+    assert.ok(await pixels()===ink)
+    // A styled cel uses a different scratch surface. Test both tools and
+    // the saved artwork after all preview caches have been discarded.
+    await choose('editLayer')
+    await page.selectOption('#layerBlend','multiply')
+    await page.locator('#layerPanel').getByRole('button',{name:'Done'}).tap()
+    await choose('blend')
+    await drag(570,500,0,160,true)
+    await choose('erase')
+    await drag(520,500,50,0,true)
+    const combined=await pixels()
+    await choose('undo')
+    assert.ok(await pixels()!==combined)
+    await choose('redo')
+    assert.ok(await pixels()===combined)
+    await choose('save')
+    const [file]=await Promise.all([page.waitForEvent('download'),choose('projectFile')])
+    const [picker]=await Promise.all([page.waitForEvent('filechooser'),choose('openFile')])
+    await picker.setFiles({name:'Effects.animancy',mimeType:'application/octet-stream',buffer:await readFile(await file.path())})
+    await page.getByText('Effects.animancy',{exact:true}).waitFor({state:'attached'})
+    assert.ok(await pixels()===combined,'Undo cache and reopened project must match')
+    console.log('Blend, Soft, preview, compositing, undo, reopening and removed shortcuts passed')
   }finally{await browser.close()}
 }
 checkEffects().catch(error=>{console.error(error);process.exitCode=1})

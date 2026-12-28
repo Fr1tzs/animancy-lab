@@ -1,7 +1,5 @@
-import {continueDrawing} from './project.ts'
-import type {Nib,Patch,Rect,Sample,State,Stroke} from './project.ts'
+import type {Nib,Patch,Rect,Sample,Stroke} from './project.ts'
 import {pixelPayload} from './selection.ts'
-import {nibPoint} from './strokes.ts'
 
 // Carry a little of the previous dab into the next, picking up local colour
 // at each stop. Only changed pixels enter the overlay. A transparent region
@@ -13,17 +11,27 @@ export function makeStump(source:Uint8ClampedArray,width:number,height:number,
   let red=0,green=0,blue=0,load=0
   let previous:Sample|undefined
   const {size,nib}=tip
+  // The nib stays fixed for this gesture. Project its elliptical bounds once
+  // and invert rotation directly inside the loop, using the nibPoint transform.
+  // Calling sin/cos or allocating an object for every pixel stalls large tips.
+  const angle=nib?.angle??0,aspect=nib?.aspect??1
+  const c=Math.cos(angle),s=Math.sin(angle)
+  const extentX=Math.hypot(c,s*aspect),extentY=Math.hypot(s,c*aspect)
+  const step=Math.max(1,size*aspect*.15)
   function dab(x:number,y:number,pressure:number,travel:number){
     const radius=Math.max(1,size*(.12+.88*pressure)*.5)
-    const x0=Math.max(0,Math.floor(x-radius)),x1=Math.min(width,Math.ceil(x+radius))
-    const y0=Math.max(0,Math.floor(y-radius)),y1=Math.min(height,Math.ceil(y+radius))
+    const rx=radius*extentX,ry=radius*extentY
+    const x0=Math.max(0,Math.floor(x-rx)),x1=Math.min(width,Math.ceil(x+rx))
+    const y0=Math.max(0,Math.floor(y-ry)),y1=Math.min(height,Math.ceil(y+ry))
+    const r=Math.round(red),g=Math.round(green),b=Math.round(blue)
+    const distanceFactor=Math.min(1,travel/radius)
     let sumR=0,sumG=0,sumB=0,weight=0,area=0
     for(let j=y0;j<y1;j++)for(let i=x0;i<x1;i++){
       const pixel=j*width+i
       if(mask&&!mask[pixel])continue
       const dx=i+.5-x,dy=j+.5-y
-      const q=nib?nibPoint(dx,dy,nib):{x:dx,y:dy}
-      const falloff=1-(q.x*q.x+q.y*q.y)/(radius*radius)
+      const u=c*dx+s*dy,v=(c*dy-s*dx)/aspect
+      const falloff=1-(u*u+v*v)/(radius*radius)
       if(falloff<=0)continue
       const offset=pixel*4
       const a=source[offset+3]/255
@@ -34,10 +42,10 @@ export function makeStump(source:Uint8ClampedArray,width:number,height:number,
       weight+=pickup
       area+=falloff
       if(load<.004||!travel)continue
-      if(a===1&&Math.round(red)===source[offset]&&Math.round(green)===source[offset+1]&&Math.round(blue)===source[offset+2])continue
+      if(a===1&&r===source[offset]&&g===source[offset+1]&&b===source[offset+2])continue
       // Composite successive dabs in an independent layer. Saving only the
       // overlay avoids replacing editable ink inside the stroke's bounds.
-      const alpha=load*falloff*strength*Math.min(1,travel/radius)
+      const alpha=load*falloff*strength*distanceFactor
       if(alpha*255<.5)continue
       const kept=paint[offset+3]/255*(1-alpha),total=alpha+kept
       paint[offset]=(red*alpha+paint[offset]*kept)/total
@@ -60,7 +68,6 @@ export function makeStump(source:Uint8ClampedArray,width:number,height:number,
     const a=previous??p
     previous=p
     const distance=Math.hypot(p.x-a.x,p.y-a.y)
-    const step=Math.max(1,size*(nib?.aspect??1)*.15)
     const steps=Math.max(1,Math.ceil(distance/step))
     for(let i=1;i<=steps;i++){
       const k=i/steps
@@ -111,60 +118,4 @@ export function fxClip(mask:Uint8Array,width:number){
     else spans.push({x,y,w,h:1})
   }
   return spans
-}
-
-export type MagicKind='trail'|'living'|'pulse'
-
-// Draw a moving streak or a looping variation of a line. Every generated
-// stroke is a standard editable object, including the selected nib and clip.
-export function magicStroke(line:Stroke,style:'trail'|'living',phase:number):Stroke{
-  const points=line.points
-  if(style==='living'){
-    const wave=phase*2*Math.PI
-    const amount=Math.min(24,Math.max(3,line.size*.45))
-    return {...line,points:points.map(p=>({
-      ...p,x:p.x+amount*Math.cos(p.y*.04+wave),y:p.y+amount*Math.sin(p.x*.04+wave)
-    }))}
-  }
-  const end=Math.min(points.length,Math.floor(points.length*phase)+1)
-  const start=Math.max(0,end-Math.ceil(points.length*.4))
-  const trail=points.slice(start,end)
-  return {...line,points:trail.map((p,i)=>({...p,pressure:p.pressure*(i+1)/trail.length}))}
-}
-
-// Preserve the connected region and animate only its colour. Dense masks
-// stay dense, while a full page of flat colour stays a two-number run.
-export function pulseFill(patch:Patch,color:string,phase:number):Patch{
-  const rgb=parseInt(color.slice(1),16)
-  const r=rgb>>16,g=rgb>>8&255,b=rgb&255
-  const target=r*.3+g*.59+b*.11<128?255:0
-  const weight=.24*(1-Math.cos(phase*Math.PI*2))
-  const tint=(channel:number)=>Math.round(channel+(target-channel)*weight)
-  const packed=(tint(r)<<24|tint(g)<<16|tint(b)<<8|255)>>>0
-  if(patch.runs)return {...patch,runs:patch.runs.map((value,i)=>i%2&&value?packed:value)}
-  const rgba=patch.rgba!.slice()
-  for(let i=0;i<rgba.length;i+=4)if(rgba[i+3]){
-    rgba[i]=packed>>>24
-    rgba[i+1]=packed>>>16&255
-    rgba[i+2]=packed>>>8&255
-  }
-  return {...patch,rgba}
-}
-
-// Apply the effect over existing drawings, extending only beyond the end
-// with copies of the original last pose. Never copy a generated mark forward.
-export function animateMarks(state:State,count:number,make:(index:number)=>Stroke|Patch):State|undefined{
-  const {project,layer,frame}=state
-  if(count<2||frame+count>1000)return
-  const frames=project.frames.slice()
-  let formatVersion=project.formatVersion
-  for(let i=0;i<count;i++){
-    const target=project.frames[frame+i]??continueDrawing(project)
-    const cels=target.cels.slice()
-    const mark=make(i)
-    if('kind' in mark)formatVersion=2
-    cels[layer]=[...cels[layer],mark]
-    frames[frame+i]={...target,cels}
-  }
-  return {...state,project:{...project,frames,formatVersion}}
 }

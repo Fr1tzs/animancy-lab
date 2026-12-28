@@ -4,6 +4,10 @@ See [GitHub Pages setup](PAGES.md) for automatic tests and deployment. Open the 
 
 Track acceptance checks in the [development board](ROADMAP.md). See the [feature guide](FEATURES.md) for the current tools, controls, workflows and limitations. Use the [UI terminology glossary](UI-GLOSSARY.md) to name controls in mock-ups, feedback, bug reports and code reviews.
 
+Try **Pose** on the right toolbar. Drag the mannequin's joints, choose **Brush** on the left to draw over it, then choose **Done** for flat editing. See [Drawing in a room](FEATURES.md#drawing-in-a-room) for objects, lighting, camera and animation.
+
+**Older projects** keep sketches on ordinary layers with their saved visibility. Hide a sketch layer with its eye before exporting clean ink.
+
 ## Tablet controls and recovery
 
 - Draw with a pen or one finger. Under View → Pen and touch, adjust Pressure Sensitivity using the test pad. Optionally enable pen tilt to orient Ink and Marker at contact. Pen-only mode turns a single finger into a pan tool. Mouse input stays available. Palm filtering is approximate, so enable pen-only mode if you see stray marks.
@@ -15,7 +19,7 @@ Track acceptance checks in the [development board](ROADMAP.md). See the [feature
 
 ## Illustration checks
 
-The [feature guide](FEATURES.md) covers the two-column drawing tools and opt-in sketch export. After building the standalone editor run the drawing, art, fx and reshape checks in scripts using Node and Chrome. Test with a rough, ink on another layer, a reference fill and a caption. Check undo, reopen and exports both with and without the rough layer.
+After building the standalone editor, run the drawing, art, fx and reshape checks in scripts using Node and Chrome. Test a sketch with ink on a separate layer, a reference fill and a caption. Check undo, reopen and exports with the sketch layer visible and hidden.
 
 ## Controls
 
@@ -97,7 +101,7 @@ After `node offline.mjs`, run `node scripts/ink-check.cjs` and `node scripts/pla
 
 ## Room checks
 
-Run the room, plane and stage-panel browser checks after building Animancy.html. Test an angled World drawing and a keyed run with Final selected, then compare with Guide. On a physical tablet, compare both preview detail settings and confirm that the Pencil tip tracks the projected brush.
+After building Animancy.html, run the room, plane, rig and stage-panel browser checks. Drag a prop and pose the doll. Verify undo, switch to Brush and confirm that drawing leaves the pose intact. Test an angled World drawing and a keyed run. Compare Final and Guide only exports and check that neither shows editing handles. On a physical tablet, compare both preview detail settings and confirm that the Pencil tip tracks the projected brush.
 
 ## Studio checks
 

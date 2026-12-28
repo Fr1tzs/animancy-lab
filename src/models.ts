@@ -1,3 +1,4 @@
+import {figureJoints,figureMesh} from './mannequin.ts'
 import type {Vec3,StagePose,Stage} from './stage.ts'
 import {projectPoint} from './space.ts'
 
@@ -39,23 +40,90 @@ export function faceLight(a:Vec3,b:Vec3,c:Vec3,pose:StagePose,power:number){
   return .28+power/100*(.35+.85*Math.max(0,cosine))
 }
 
+export const poseJoints=figureJoints
 
-// Each pair of rigid segments rotates around a hip or shoulder. Keeping the
-// in-plane angle independent of the camera makes keyframes survive fly view.
-export function poseJoints(pose:StagePose){
-  const base=pose.doll
-  const joint=(x:number,y:number,z=0)=>({x:base.x+x,y:base.y+y,z:base.z+z})
-  function limb(side:number,arm:boolean,angle:number){
-    const root=arm?joint(.26*side,1.62):joint(.13*side,1.04)
-    const turn=angle*Math.PI/180
-    const length=arm ? .395 : .475
-    const bend=arm?-.09:.055
-    const mid={x:root.x+length*Math.sin(turn),y:root.y-length*Math.cos(turn),z:root.z+bend}
-    const end={x:mid.x+length*Math.sin(turn),y:mid.y-length*Math.cos(turn),z:root.z+bend*2}
-    return {root,mid,end,arm}
+type FigureSample={x:number,y:number,depth:number,shade:number}
+type FigureTile={surface:CanvasRenderingContext2D,image:ImageData,depth:Float32Array}
+
+// Give the mannequin its own bounded depth buffer. This keeps crossing
+// limbs in order without drawing thousands of tiny paths on the main canvas.
+function paintTriangle(tile:FigureTile,a:FigureSample,b:FigureSample,c:FigureSample){
+  const u=b.x-a.x,v=b.y-a.y,r=c.x-a.x,s=c.y-a.y
+  const det=u*s-r*v
+  if(det<=0||Math.min(a.depth,b.depth,c.depth)<.05)return
+  const {data,width,height}=tile.image
+  const left=Math.max(0,Math.ceil(Math.min(a.x,b.x,c.x)))
+  const right=Math.min(width-1,Math.floor(Math.max(a.x,b.x,c.x)))
+  const top=Math.max(0,Math.ceil(Math.min(a.y,b.y,c.y)))
+  const bottom=Math.min(height-1,Math.floor(Math.max(a.y,b.y,c.y)))
+  const za=1/a.depth,zb=1/b.depth-za,zc=1/c.depth-za
+  const sb=b.shade-a.shade,sc=c.shade-a.shade
+  for(let y=top;y<=bottom;y++){
+    let m=(left-a.x)*s-(y-a.y)*r,n=(y-a.y)*u-(left-a.x)*v
+    for(let x=left;x<=right;x++,m+=s,n-=v){
+      if(m<0||n<0||m+n>det)continue
+      const i=y*width+x,z=za+(m*zb+n*zc)/det
+      if(z<=tile.depth[i])continue
+      tile.depth[i]=z
+      const light=a.shade+(m*sb+n*sc)/det
+      data[4*i]=26+177*light
+      data[4*i+1]=49+174*light
+      data[4*i+2]=84+157*light
+      data[4*i+3]=255
+    }
   }
-  return {head:joint(0,1.98),neck:joint(0,1.75),chest:joint(0,1.53),hip:joint(0,1.04),
-    limbs:[limb(-1,false,pose.leftLeg),limb(1,false,pose.rightLeg),limb(-1,true,pose.leftArm),limb(1,true,pose.rightArm)]}
+}
+
+let figureTile:FigureTile|undefined
+let lastFigure:{key:string,x:number,y:number,w:number,h:number,ratio:number}|undefined
+function drawFigure(ctx:CanvasRenderingContext2D,joints:ReturnType<typeof poseJoints>,pose:StagePose,light:number,low:boolean){
+  const {width,height}=ctx.canvas
+  const {camera,doll}=pose
+  // Drawing and editing props do not invalidate a stationary figure.
+  const key=[width,height,low,light,camera.x,camera.y,camera.z,pose.yaw,pose.pitch,
+    doll.x,doll.y,doll.z,pose.leftArm,pose.rightArm,pose.leftLeg,pose.rightLeg,
+    pose.leftElbow,pose.rightElbow,pose.leftKnee,pose.rightKnee].join(',')
+  if(lastFigure?.key!==key){
+    const {vertices,indices}=figureMesh(joints,low)
+    let x=width,y=height,right=0,bottom=0
+    const points=vertices.map(v=>{
+      const p=projectPoint(v,pose,width,height)
+      if(p.depth>.05){
+        x=Math.min(x,p.x)
+        y=Math.min(y,p.y)
+        right=Math.max(right,p.x)
+        bottom=Math.max(bottom,p.y)
+      }
+      return {...p,shade:v.shade*(.26+.01*light)}
+    })
+    x=Math.max(0,Math.floor(x)-1)
+    y=Math.max(0,Math.floor(y)-1)
+    const w=Math.min(width,Math.ceil(right)+1)-x,h=Math.min(height,Math.ceil(bottom)+1)-y
+    if(w<=0||h<=0)return
+    // Supersample small silhouettes only. Grow the workspace in steps so
+    // dragging a wrist by one pixel never reallocates a full-size buffer.
+    const ratio=low||w*h>250000?1:2
+    if(!figureTile||figureTile.image.width<w*ratio||figureTile.image.height<h*ratio){
+      const surface=document.createElement('canvas').getContext('2d')!
+      const cols=surface.canvas.width=Math.ceil(w*ratio/128)*128
+      const rows=surface.canvas.height=Math.ceil(h*ratio/128)*128
+      figureTile={surface,image:surface.createImageData(cols,rows),depth:new Float32Array(cols*rows)}
+    }
+    for(const p of points){
+      p.x=(p.x-x)*ratio-.5
+      p.y=(p.y-y)*ratio-.5
+    }
+    const tile=figureTile
+    tile.image.data.fill(0)
+    tile.depth.fill(0)
+    for(let i=0;i<indices.length;i+=3){
+      paintTriangle(tile,points[indices[i]],points[indices[i+1]],points[indices[i+2]])
+    }
+    tile.surface.putImageData(tile.image,0,0,0,0,w*ratio,h*ratio)
+    lastFigure={key,x,y,w,h,ratio}
+  }
+  const {x,y,w,h,ratio}=lastFigure
+  ctx.drawImage(figureTile!.surface.canvas,0,0,w*ratio,h*ratio,x,y,w,h)
 }
 
 export function drawObjects(ctx:CanvasRenderingContext2D,stage:Stage,pose:StagePose,low:boolean){
@@ -111,64 +179,7 @@ export function drawObjects(ctx:CanvasRenderingContext2D,stage:Stage,pose:StageP
   }
 
   function drawDoll(){
-    if(!joints)return
-    const brightness=.45+.0075*stage.light
-    const tint=(shade:number)=>stageTint('#a0c2dc',brightness*shade)
-    const radius=(depth:number,size:number)=>height*6*size/(3.6*depth)
-    function sphere(center:Vec3,size:number,shade=1){
-      const p=project(center)
-      if(p.depth<=.05)return
-      const r=radius(p.depth,size)
-      ctx.beginPath()
-      ctx.arc(p.x,p.y,r,0,2*Math.PI)
-      if(low)ctx.fillStyle=tint(shade)
-      else{
-        const gradient=ctx.createRadialGradient(p.x-.3*r,p.y-.42*r,.02*r,p.x,p.y,r)
-        gradient.addColorStop(0,tint(shade*1.38))
-        gradient.addColorStop(.56,tint(shade))
-        gradient.addColorStop(1,tint(shade*.68))
-        ctx.fillStyle=gradient
-      }
-      ctx.fill()
-      ctx.lineWidth=Math.max(1,r*.035)
-      ctx.strokeStyle=tint(.48)
-      ctx.stroke()
-    }
-    function bone(from:Vec3,to:Vec3,size:number){
-      const a=project(from),b=project(to)
-      if(Math.min(a.depth,b.depth)<=.05)return
-      const r=radius((a.depth+b.depth)/2,size)
-      const turn=Math.atan2(b.y-a.y,b.x-a.x)
-      const x=Math.sin(turn)*r,y=-Math.cos(turn)*r
-      ctx.beginPath()
-      ctx.moveTo(a.x,a.y)
-      ctx.lineTo(b.x,b.y)
-      if(!low){
-        ctx.lineWidth=2*r+2
-        ctx.strokeStyle=tint(.5)
-        ctx.stroke()
-        const gradient=ctx.createLinearGradient(a.x-x,a.y-y,a.x+x,a.y+y)
-        gradient.addColorStop(0,tint(.7))
-        gradient.addColorStop(.68,tint(1.12))
-        gradient.addColorStop(1,tint(.8))
-        ctx.strokeStyle=gradient
-      }else ctx.strokeStyle=tint(.95)
-      ctx.lineWidth=2*r
-      ctx.stroke()
-    }
-    bone(joints.chest,joints.neck,.10)
-    bone(joints.hip,joints.chest,.175)
-    sphere(joints.hip,.19)
-    sphere(joints.chest,.245)
-    sphere(joints.head,.185,1.05)
-    for(const {root,mid,end,arm} of joints.limbs){
-      const r=arm ? .074 : .094
-      bone(root,mid,r)
-      bone(mid,end,r*.87)
-      sphere(root,r*1.17)
-      sphere(mid,r,.81)
-      sphere(end,r)
-    }
+    if(joints)drawFigure(ctx,joints,pose,stage.light,low)
   }
   // Depth order between models follows the camera, including sideways views.
   if(project(pose.object).depth>project(pose.doll).depth){drawMesh();drawDoll()}

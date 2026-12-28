@@ -1,9 +1,10 @@
+main:has(#stagePanel:not([hidden])) { grid-template-columns:auto minmax(0,1fr) auto auto }
 #stagePanel {
-  position:fixed;
-  right:clamp(6px,5vw,78px);
-  top:clamp(78px,13dvh,130px);
-  width:min(348px,96vw);
-  max-height:74dvh;
+  width:clamp(273px,23vw,334px);
+  min-height:0;
+  margin:6px 8px 6px 0;
+  align-self:start;
+  max-height:calc(100% - 12px);
   padding:10px;
   overflow:auto;
   overscroll-behavior:contain;
@@ -22,14 +23,37 @@
 #stagePanel input[type=color] { width:64px }
 #stagePanel .stageSlider { display:grid; grid-template-columns:77px minmax(0,1fr) 46px }
 #stagePanel .stageSlider span { font-variant-numeric:tabular-nums; text-align:right }
-#stagePanel #stageTabs { padding-block:6px; box-shadow:var(--divider) }
+#stagePanel #stageLabel { color:var(--navy); font-size:17px }
+#stagePanel .stageShared { margin-top:10px; padding-top:8px; border-top:1px solid #afc7da }
+#stagePanel #stageDirect { margin:9px 0; padding:9px; border-radius:9px; background:#d9effb }
+#stageHint { margin:0 0 8px; line-height:1.35 }
+#stageDraw { width:100% }
+#stagePanel summary { cursor:pointer; margin:8px 0; padding:5px 0; font-weight:600; color:var(--navy) }
+.history-rail { min-height:0; overflow-y:auto; overflow-x:hidden }
+#stageTabs { display:flex; flex-direction:column; align-items:center; gap:4px; margin-bottom:auto; color:var(--navy) }
+.history-rail #stageTabs button { font:600 13px "Segoe UI",sans-serif; height:auto; min-height:0; gap:1px; padding:4px 0 }
+.history-rail #stageTabs .art { width:min(calc(var(--rail) - 22px),5.3dvh) }
+#rigHandles { position:absolute; inset:0; pointer-events:none }
+#rigHandles span {
+  position:absolute; transform:translate(-50%,-50%); pointer-events:auto; cursor:grab; touch-action:none;
+  color:#fff; background:#135e93; border:2px solid white; border-radius:14px;
+  font:600 14px/1.35 "Segoe UI",sans-serif; padding:2px 9px;
+  box-shadow:0 1px 5px #122e4e73; user-select:none;
+}
+#rigHandles span:active { cursor:grabbing }
+#rigHandles span:empty { width:15px; height:15px; padding:0; background:#007498 }
+#rigHandles span:is([data-rig$=Ankle],[data-rig$=Wrist]) { background:#c65615 }
+#rigHandles span::before { content:""; position:absolute; inset:-6px; border-radius:16px }
+#rigHandles span:hover { box-shadow:0 0 0 3px #53eaf7,0 1px 8px #21324b87 }
+@media(max-height:740px){
+  #stageTabs { gap:1px }
+  .history-rail #stageTabs button { padding:2px 0 }
+  .history-rail .art { width:min(calc(var(--rail) - 24px),5dvh) }
+}
 #stageTabs button[aria-pressed=true] { background:var(--pressed); box-shadow:var(--active) }
 #stageFly { width:100%; touch-action:none; cursor:grab }
 #stageFly:active { cursor:grabbing }
 #stagePanel small { font-size:14px; overflow-wrap:anywhere }
-@media (max-width:760px){
-  #stagePanel { right:6px }
-}
 
 #stageTrack::before { content:'▸' }
 #stageTrack[aria-expanded=true]::before { content:'▾' }

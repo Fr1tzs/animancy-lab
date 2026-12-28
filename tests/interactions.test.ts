@@ -2,16 +2,12 @@ import {test} from 'vitest'
 import assert from 'node:assert/strict'
 import {fresh,editFrame,changeCel,type Stroke,type Patch} from '../src/project.ts'
 import {splitDrawing} from '../src/scenes.ts'
-import {animateMarks} from '../src/fxMath.ts'
 import {stampSequence,captionAt,type CaptionPatch} from '../src/artGeometry.ts'
-import {addSketch,sketchTarget} from '../src/sketch.ts'
-import {placeReferences} from '../src/references.ts'
 import {newStage} from '../src/stage.ts'
 import {defaultShot} from '../src/keyframes.ts'
 import {objectSweep} from '../src/objects.ts'
 import {startReshape} from '../src/reshape.ts'
 import {prismEdit} from '../src/prism.ts'
-import {projectBlob,readProject} from '../src/storage.ts'
 
 const center={x:100,y:100}
 const stroke:Stroke={points:[{...center,pressure:1,time:1,tiltX:0,tiltY:0}],erase:false,size:20,color:'#ff0000',opacity:1}
@@ -27,21 +23,7 @@ test('splits and generated tails leave stage keys, camera keys and notes on the 
   second.project.frames[1].tag='last'
   const start={...second,frame:0}
   const appended=stampSequence(start,[patch],[4],24,1,false)!
-  const magic=animateMarks(start,3,()=>patch)!
-  for(const result of [appended,magic]){
-    assert.deepEqual(result.project.frames[2],{hold:1,scene:'Finish',cels:[[patch]]})
-  }
-})
-test('blue pencil always draws over references and respects locked transparency after reopening',async()=>{
-  const s=placeReferences(fresh(),[patch],'frame')
-  const ink=addSketch(s,sketchTarget(s)!,stroke)
-  assert.equal(ink.layer,2)
-  assert.equal(ink.project.layers[1].sketch,true)
-  ink.project.layers[1].alphaLock=true
-  const next=addSketch(ink,sketchTarget(ink)!,stroke)
-  const p=await readProject(projectBlob(next.project))
-  assert.equal(p.frames[0].cels[1][1].atop,true)
-  assert.equal(p.layers[0].reference,true)
+  assert.deepEqual(appended.project.frames[2],{hold:1,scene:'Finish',cels:[[patch]]})
 })
 test('object erasing hits visible ink before Behind and respects a later cut',()=>{
   const back={...stroke,behind:true,color:'#0000ff'}

@@ -10,7 +10,7 @@ export type Rect = {x:number,y:number,w:number,h:number}
 // A missing pixel stream clears a rectangle. Otherwise pairs encode count and RGBA.
 export type Patch = Rect & {kind:'patch',atop?:boolean,behind?:boolean,runs?:number[],rgba?:Uint8ClampedArray}
 export type Cel = (Stroke|Patch)[]
-export type Layer = {folder?:string,locked?:boolean,name:string,visible:boolean,reference?:boolean,sketch?:boolean,clipBelow?:boolean,alphaLock?:boolean,blend?:'normal'|'multiply'|'screen'|'overlay'}
+export type Layer = {folder?:string,locked?:boolean,name:string,visible:boolean,reference?:boolean,clipBelow?:boolean,alphaLock?:boolean,blend?:'normal'|'multiply'|'screen'|'overlay'}
 export type Frame = {note?:string,stageKey?:StagePose,key?:ShotKey,scene?:string,tag?:string,hold:number,cels:Cel[]}
 export type Project = {sounds?:SoundClip[],brushes?:MadeBrush[],stickers?:Patch[],stage?:Stage,audio?:SoundClip[],formatVersion:1|2,width:number,height:number,fps:number,layers:Layer[],frames:Frame[]}
 export type State = {project:Project,frame:number,layer:number}

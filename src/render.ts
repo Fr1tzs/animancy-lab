@@ -20,22 +20,32 @@ export function tipDiameter(size:number,pressure:number){
 }
 
 // Build one opaque mask per stroke so overlap doesn't increase opacity.
-export function segment(a:Sample,b:Sample,line:Stroke,mask=ink){
-  const width=(p:Sample)=>tipDiameter(line.size,p.pressure)
+function maskPath(mask:CanvasRenderingContext2D,line:Stroke,first:Sample,points:Sample[]){
+  const {nib}=line
   mask.strokeStyle=mask.fillStyle=line.color
   mask.lineCap='round'
-  mask.lineWidth=(width(a)+width(b))/2
-  const {nib}=line
-  const from=nib?nibPoint(a.x,a.y,nib):a
-  const to=nib?nibPoint(b.x,b.y,nib):b
   if(nib){
     mask.save()
     mask.rotate(nib.angle)
     mask.scale(1,nib.aspect)
   }
-  mask.beginPath();mask.moveTo(from.x,from.y);mask.lineTo(to.x,to.y);mask.stroke()
-  mask.beginPath();mask.arc(to.x,to.y,width(b)/2,0,2*Math.PI);mask.fill()
+  // Replay a complete stroke with one nib transform. Keep the individual
+  // fills so that pressure, round caps and anti-aliased joins remain identical.
+  let from=nib?nibPoint(first.x,first.y,nib):first
+  let width=tipDiameter(line.size,first.pressure)
+  for(const b of points){
+    const to=nib?nibPoint(b.x,b.y,nib):b
+    const next=tipDiameter(line.size,b.pressure)
+    mask.lineWidth=(width+next)/2
+    mask.beginPath();mask.moveTo(from.x,from.y);mask.lineTo(to.x,to.y);mask.stroke()
+    mask.beginPath();mask.arc(to.x,to.y,next/2,0,2*Math.PI);mask.fill()
+    from=to
+    width=next
+  }
   if(nib)mask.restore()
+}
+export function segment(a:Sample,b:Sample,line:Stroke,mask=ink){
+  maskPath(mask,line,a,[b])
 }
 export function startMask(){ink.clearRect(0,0,ink.canvas.width,ink.canvas.height)}
 const clipPaths=new WeakMap<Rect[],Path2D>()
@@ -77,11 +87,19 @@ function strokeBounds(line:Stroke){
   return area
 }
 const thumbLayer=buffer(160,90),thumbMask=buffer(160,90)
+// Borrow the last uncached playback surface until the next raster call.
+// A playhead thumbnail must not request a second, full-quality render.
+let playingFrame:{frame:Frame,layers:Project['layers'],surface:HTMLCanvasElement}|undefined
+
 // Vector previews use small masks and never displace a playback frame.
 // Pixel patches need native sampling, so use the regular compositor for them.
 export function drawThumbnail(ctx:CanvasRenderingContext2D,p:Project,index:number,current:boolean){
   const frame=p.frames[index]
   ctx.clearRect(0,0,160,90)
+  if(current&&playingFrame?.frame===frame&&playingFrame.layers===p.layers){
+    ctx.drawImage(playingFrame.surface,0,0,160,90)
+    return
+  }
   if(current||needsComposition(p.layers)||frame.cels.some(cel=>cel.some(op=>'kind' in op))){
     ctx.drawImage(raster(p,index),0,0,160,90)
     return
@@ -104,6 +122,11 @@ function drawLayer(out:CanvasRenderingContext2D,cel:Cel,layerBuffer=fullLayer,re
 }
 function renderCel(cel:Cel,layerBuffer:CanvasRenderingContext2D,replay:CanvasRenderingContext2D,scale=1){
     layerBuffer.clearRect(0,0,layerBuffer.canvas.width/scale,layerBuffer.canvas.height/scale)
+    appendMarks(cel,layerBuffer,replay,scale)
+}
+// Blend and Soft only add operations to a cel. Replay these in isolation
+// so the cost of a drag doesn't scale with every existing stroke.
+function appendMarks(cel:Cel,layerBuffer:CanvasRenderingContext2D,replay:CanvasRenderingContext2D,scale=1){
     for(const line of cel){
       if('kind' in line){
         const {x,y,w,h,runs,rgba}=line
@@ -123,7 +146,7 @@ function renderCel(cel:Cel,layerBuffer:CanvasRenderingContext2D,replay:CanvasRen
         if(area.w<=0||area.h<=0)continue
         replay.clearRect(area.x,area.y,area.w,area.h)
       }else replay.clearRect(0,0,replay.canvas.width/scale,replay.canvas.height/scale)
-      line.points.forEach((b,j)=>segment(line.points[j-1]??b,b,line,replay))
+      if(line.points.length)maskPath(replay,line,line.points[0],line.points)
       stamp(line,layerBuffer,replay,scale,area)
     }
 }
@@ -173,12 +196,16 @@ export function fillSource(p:Project,index:number,layer:number,visible:boolean){
   return ink.getImageData(0,0,p.width,p.height).data
 }
 export function copyRegion(cel:Cel,r:Rect,lasso?:Lasso):Patch|undefined{
-  const out=buffer(layerBuffer.canvas.width,layerBuffer.canvas.height)
+  if(!cel.length)return
+  // Limit readback to the selection and keep it off the live drawing canvas.
+  const out=buffer(r.w,r.h)
+  out.translate(-Math.trunc(r.x),-Math.trunc(r.y))
   drawLayer(out,cel)
-  const data=out.getImageData(r.x,r.y,r.w,r.h).data
+  const data=out.getImageData(0,0,r.w,r.h).data
   if(lasso)maskSelection(data,lasso)
-  if(!data.some((a,i)=>i%4===3&&a))return
-  return {kind:'patch',x:r.x,y:r.y,w:r.w,h:r.h,...pixelPayload(data)}
+  for(let i=3;i<data.length;i+=4){
+    if(data[i])return {kind:'patch',x:r.x,y:r.y,w:r.w,h:r.h,...pixelPayload(data)}
+  }
 }
 const spare:HTMLCanvasElement[]=[]
 function ensureResolution(p:Project){
@@ -191,8 +218,31 @@ function ensureResolution(p:Project){
     for(const c of [active,below,above,ink,ghosts]){c.canvas.width=1;c.canvas.height=1}
   }
 }
-// Borrowed until eviction. Callers draw immediately or take a PNG snapshot.
-export function raster(p:Project,index:number){
+// During playback a fixed-width round stroke can use a single round-join
+// path. Only edge antialiasing at joins can differ. Keep the precise mask
+// for pressure, clips, erasers, blend modes, and every still/export.
+function playRoundLines(out:CanvasRenderingContext2D,cel:Cel){
+  if(!cel.every((op):op is Stroke=>!('kind' in op)&&!op.nib&&!op.clip&&!op.behind&&!op.atop&&!op.erase&&
+    op.points.length>1&&op.points.every(pt=>pt.pressure===op.points[0].pressure)))return false
+  out.save()
+  out.lineCap=out.lineJoin='round'
+  for(const line of cel){
+    const first=line.points[0]
+    out.lineWidth=tipDiameter(line.size,first.pressure)
+    out.strokeStyle=line.color
+    out.globalAlpha=line.opacity
+    out.beginPath()
+    out.moveTo(first.x,first.y)
+    for(const pt of line.points)out.lineTo(pt.x,pt.y)
+    out.stroke()
+  }
+  out.restore()
+  return true
+}
+
+// Borrowed until the next call. Copy before yielding to another job.
+export function raster(p:Project,index:number,playing=false){
+  playingFrame=undefined
   ensureResolution(p)
   if(viewLayers!==p.layers){
     spare.push(...cache.values())
@@ -239,6 +289,19 @@ export function raster(p:Project,index:number){
     visible[lower.length]===preparedCel&&lower.every((c,i)=>visible[i]===c)&&
     upper.every((c,i)=>visible[i+lower.length+1]===c)){
     for(const part of [below,active,above])out.drawImage(part.canvas,0,0)
+  }else if(playing&&visible.some(cel=>cel.length>=64)){
+    let simplified=false
+    for(const cel of visible){
+      if(playRoundLines(out,cel))simplified=true
+      else drawLayer(out,cel)
+    }
+    // Never let preview pixels enter an export, eyedropper or onion skin.
+    // Reuse a spare surface within the same three-canvas memory limit.
+    if(simplified){
+      playingFrame={frame,layers:p.layers,surface:out.canvas}
+      spare.push(out.canvas)
+      return out.canvas
+    }
   }else for(const cel of visible)drawLayer(out,cel)
   cache.set(frame,out.canvas)
   return out.canvas
@@ -303,11 +366,47 @@ export function prepare(p:Project,index:number,layer:number,onion:OnionRange){
   if(current!==preparedCel){
     active.globalAlpha=1;active.globalCompositeOperation='source-over'
     active.clearRect(0,0,p.width,p.height)
-    drawLayer(active,current)
+    // A single unstyled visible layer is already the exact frame. Copy
+    // those pixels on first contact instead of replaying a dense drawing.
+    const frame=p.frames[index]
+    const single=!styledPreview&&viewLayers===p.layers&&p.layers.length===1&&p.layers[layer].visible
+    const ready=single&&cache.get(frame)
+    if(ready)active.drawImage(ready,0,0)
+    else drawLayer(active,current)
     preparedCel=current
   }
   startMask()
 }
+// Sampling the prepared cel prevents a second full replay when blending
+// in a multi-layer drawing. The composite may include unrelated colors.
+export function preparedPixels(){
+  return active.getImageData(0,0,active.canvas.width,active.canvas.height).data
+}
+
+// The prepared layer is immutable during preview. In a styled stack the
+// compositor expects the replacement layer in below, not in layerBuffer.
+export function previewAdditions(ctx:CanvasRenderingContext2D,marks:Cel){
+  const surface=styledPreview?below:layerBuffer
+  surface.globalAlpha=1
+  surface.globalCompositeOperation='copy'
+  surface.drawImage(active.canvas,0,0)
+  surface.globalCompositeOperation='source-over'
+  appendMarks(marks,surface,replay)
+  if(styledPreview)return compositePreview(ctx)
+  ctx.clearRect(0,0,ctx.canvas.width,ctx.canvas.height)
+  if(previewGhosts)drawGhostLayer(ctx)
+  for(const part of [below,surface,above])ctx.drawImage(part.canvas,0,0)
+}
+
+// Only a successful append may advance the cache. Guard against a selection
+// move or alpha-lock rewrite taking ownership of the active layer meanwhile.
+export function finishAdditions(previous:Cel,next:Cel){
+  if(previous!==preparedCel||previewLocked||next.length<=previous.length)return
+  if(!previous.every((mark,i)=>mark===next[i]))return
+  appendMarks(next.slice(previous.length),active,replay)
+  preparedCel=next
+}
+
 // The temporary cel is never cached or saved. Only pointer-up commits it.
 export function previewObjects(ctx:CanvasRenderingContext2D,cel:Cel){
   if(styledPreview){

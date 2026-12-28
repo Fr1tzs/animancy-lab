@@ -10,6 +10,8 @@ This guide covers the shipped browser editor. Use the [UI glossary](UI-GLOSSARY.
 - **Export** a transparent current frame through File → Export current frame as PNG. For the whole animation, use Save project and select looping GIF or MP4 with optional sound. Both render visible layers on white at project resolution. MP4 requires H.264 encoding in the browser and AAC encoding when audio is present. GIF reduces colors and rounds timing. Guides and onion skins stay out of exports.
 - **Recover project** offers up to two local revisions per session. Recovery saves after a short pause or periodically during ongoing edits. Copies are tied to the browser and website, can be cleared and do not sync. Keep downloaded project files as backups.
 
+> **Opening an older project?** Sketches now use ordinary layers and keep their saved visibility. Visible sketches will appear in rendered exports. Click the eye beside a sketch layer to hide it before exporting. The editable project keeps the artwork either way.
+
 ## Draw and color
 
 | Tool | What you can do |
@@ -24,20 +26,18 @@ Use the rainbow ring or current color to open **Edit colors**. Choose a hue, dra
 
 ### Illustration tools
 
-- **Blue pencil (P)** draws on a separate bottom layer. Erase or select roughs by choosing that layer. Hide sketches toggles visibility. Fade to opacity applies the current opacity to existing sketch strokes across drawings. Editable saves keep everything. For PNG, GIF and video, Save project offers an unchecked **Include Blue pencil** option that includes even hidden roughs. Quick PNG always excludes roughs.
 - **Blend (U)** pulls pigment across the active layer. Choose Round, Ink or Marker, size and strength. **Soft** in Eraser feathers the edge and remembers its own size and opacity. Pressure changes the tip width.
 - **Eyedropper (I)** samples the visible drawing and returns to Brush. Bucket can take boundaries from a particular named layer while filling the active layer.
 - **Text (T)** lets you type one line, choose a font, size and optional balloon, then tap the page. Tap the caption again and choose Apply to revise it. Raster transformations can flatten captions into pixels. Available typefaces depend on the device.
 - **Shapes (S)** draws a line, rectangle, ellipse or regular polygon with 3–16 sides. Drag to set its bounds. Choose outline, fill or both.
 - **Stamp (D)** places a star, heart or flower. Capture uses the selection or active layer. Change size and rotation above the drawing.
-- **Magic Brush (W)** draws a Trail or Living line across 2–12 drawings. Pulse fill animates color inside the original boundary. Newly generated strokes remain editable. One undo reverses the sequence.
-- **Magic Stamp (A)** spins or pulses a stamp. Import a project or a sequence of PNG, WebP or JPEG images (up to 48 images, 32 MB combined, scaled to 384 px). Adjust speed and loop through the timeline. The source stays in this tab. Placed pixels are saved on each affected frame. Both magic tools extend the timeline if needed.
+- **Magic Stamp (A)** spins or pulses a stamp. Import a project or a sequence of PNG, WebP or JPEG images (up to 48 images, 32 MB combined, scaled to 384 px). Adjust speed and loop through the timeline. The source stays in this tab. Placed pixels are saved on each affected frame. Magic Stamp extends the timeline if needed.
 - **Zoom (Z)** zooms in on tap. Shift-click zooms out. The + and - keys also work.
 
 ## Select and edit
 
 - Add to, subtract from or invert a selection. The brush, erasers and bucket respect the outline. Use Deselect or Escape to release it.
-- Copy and paste artwork across layers and frames within the same tab. Delete clears selected artwork. Undo and redo are available on the right rail, in Edit and by keyboard.
+- Copy and paste artwork across layers and frames within the same tab. Delete clears selected artwork. Undo and redo are available on the right toolbar, in Edit and by keyboard.
 - **Cut** (Ctrl/Cmd+X) copies and clears a selection. **Warp** pulls a local patch inside the outline. **Line adjust** bends just the editable line under your pointer. Tap the active option again to move normally.
 - Transform moves, rotates, flips and proportionally scales selected artwork. Drag the corners to resize or the round handle to rotate. Done commits one edit. Cancel discards the preview. Artwork beyond the canvas is cropped when applied.
 
@@ -77,12 +77,15 @@ Tap or drag the toolbox and timeline grips to collapse or restore those panels. 
 
 ## Drawing in a room
 
-Choose **Animation > 3D Set**. Draw with Brush, Blue pencil or Pixel eraser. Collapse the panel for space. **Done** returns to flat editing. The **3D Set** entry on the timeline brings the room back. Other flat editing tools work on the original artwork. Undo also restores a removed set.
+Choose **Pose** on the right toolbar to bring a mannequin into the room. Drag its body to move it. Drag an elbow or knee to swing the limb, or a wrist or ankle to bend it. Drag **Depth** up to move farther away. **Reset pose** returns the mannequin to its starting position and straightens the joints. Limbs bend in a vertical plane, so you can change the viewing angle with Camera.
 
+- **Objects** adds a box if the room has no prop. Drag the prop to move it. Drag **Turn** to rotate, **Size** to resize, **Stretch** to change its height or **Depth** to move it closer or farther away. **Reset object** restores the starting position, rotation and proportions. **Fine adjustments** provides optional sliders for both Objects and Pose.
+- Choose **Model** to switch between a box, a pyramid and one imported OBJ. To import, confirm your rights and choose a geometry-only file up to 2 MiB with at most 4,096 vertices and 4,096 faces. The project saves the geometry, name and license choice. Check any credit requirements.
 - **Camera** lets you look around by dragging. Focus the look pad to move with WASD and Q/E, or use the position and angle sliders on touch screens. The whole drawing and its onion skins share one invisible plane. Camera faces you by default, World stays in the room and Object follows the prop. Depth moves the plane and Snap rounds depth to quarter units. Object placement keeps the paper flat.
-- In **Pose Doll**, position the figure and swing its arms and legs. **Objects** offers one box, pyramid or locally imported OBJ. Move, turn, resize, squash and stretch the prop. Use a small geometry-only OBJ (up to 2 MiB, 4,096 vertices and faces). Declare your rights before importing. The project stores the geometry, name and license choice. You are responsible for checking permission and any credit requirements.
-- Adjust colors, light and drawing shadows in **Environment**. Guide keeps the room out of the rendered movie. Final includes it. Both project the drawing. The editable file keeps the set either way. This lightweight room draws the paper over the set. Overlapping geometry can show imperfect depth ordering.
-- Choose **Add key**, advance to another drawing and adjust the pose or camera. Keys group the camera, figure and prop, with adjustable easing within a scene. Play previews the result. **Low detail** simplifies previews on slower devices. Export always uses full detail.
+- **Light** changes the room color, brightness and drawing shadows. Choose **Guide only** to export projected artwork by itself or **Final** to include the room and visible models. The editable file keeps the set either way. Drawings appear in front of the set. Overlapping models can show imperfect depth ordering.
+- Choose **Add key**, advance to another drawing and adjust the pose or camera. Keys group the camera, figure and prop, with adjustable easing within a scene. Play previews the result. **Low detail** simplifies previews on slower devices. While dragging, some details and projected ink shadows temporarily drop out. They return on release. Export always uses full detail.
+
+Choose **Brush** on the left or **Draw on set** to draw over the model. Use Brush or Pixel eraser in the room. **Collapse** frees space. **Done** returns to flat editing. Reopen the set from the right toolbar, **Animation > 3D Set** or the **3D Set** timeline entry. Undo can restore a removed set.
 
 ## Studio extras
 
@@ -100,4 +103,4 @@ Open **Studio** or search **Tools & help** by name. Edits use the usual Undo and
 | Flipbook | Swipe, tap either side, use arrow keys, scrub or play. Edit drawing returns to the selected page. | A silent review of existing drawings. Manual page turns skip repeated hold ticks. |
 | Process replay | Play or scrub the current drawing at 2, 6 or 12 steps per second. Save a GIF or add a separate scene at the end. | Reconstructs visible marks from the bottom layer up in drawing order. It groups dense drawings into at most 120 steps and omits discarded edits and real-time pauses. Adding a scene keeps the source drawing and can be undone. |
 
-Storyboard, GIF maker and replay offer a separate choice to include Blue pencil sketches. A replay added as a scene uses the project's frame rate and layer visibility. The standard Save project controls still govern sketch inclusion on final export.
+Storyboard, GIF maker and replay follow layer visibility. A replay added as a scene uses the project's frame rate.

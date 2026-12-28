@@ -9,7 +9,7 @@ test('replay shares the original marks and appends a separate undoable scene',as
   const book=new History()
   const s=changeCel(book.current,()=>[dot,{...dot,x:40}])
   book.commit(s)
-  const replay=replayDrawing(s,false,6)
+  const replay=replayDrawing(s,6)
   assert.equal(replay.frames.length,3)
   assert.deepEqual(replay.frames.map(f=>f.cels[0].length),[0,1,2])
   assert.equal(replay.frames[1].cels[0][0],dot)
@@ -21,15 +21,13 @@ test('replay shares the original marks and appends a separate undoable scene',as
   book.undo()
   assert.equal(book.current,s)
 })
-test('empty, hidden, sketch and dense layers are handled explicitly',()=>{
+test('empty, hidden and dense layers are handled explicitly',()=>{
   const s=new History().current
-  assert.throws(()=>replayDrawing(s,false,6))
+  assert.throws(()=>replayDrawing(s,6))
   const withArt=changeCel(editLayer(s,'add'),()=>Array(500).fill(dot))
-  withArt.project.layers[1].sketch=true
-  assert.throws(()=>replayDrawing(withArt,false,6))
-  const replay=replayDrawing(withArt,true,6)
+  const replay=replayDrawing(withArt,6)
   assert.equal(replay.frames.length,121)
   assert.equal(replay.frames[120].cels[1].length,500)
   withArt.project.layers[1]={name:'hidden',visible:false}
-  assert.throws(()=>replayDrawing(withArt,true,6))
+  assert.throws(()=>replayDrawing(withArt,6))
 })

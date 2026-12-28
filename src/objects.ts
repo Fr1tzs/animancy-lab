@@ -4,7 +4,7 @@ import type {Cel,Stroke,Patch} from './project.ts'
 
 type XY={x:number,y:number}
 const bounds=new WeakMap<Stroke,number[]>()
-function touches(line:Stroke,x:number,y:number){
+function touchBounds(line:Stroke){
   let box=bounds.get(line)
   if(!box){
     let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity
@@ -15,6 +15,10 @@ function touches(line:Stroke,x:number,y:number){
     box=[left-line.size,top-line.size,right+line.size,bottom+line.size]
     bounds.set(line,box)
   }
+  return box
+}
+function touches(line:Stroke,x:number,y:number){
+  const box=touchBounds(line)
   if(x<box[0]||y<box[1]||x>box[2]||y>box[3])return false
   if(line.clip&&!line.clip.some(r=>x>=r.x&&x<r.x+r.w&&y>=r.y&&y<r.y+r.h))return false
   const {nib}=line
@@ -59,12 +63,12 @@ function covers(p:Patch,x:number,y:number){
 }
 // Hit the visible stroke at the original location. An erased gap must not
 // remove distant ink, and a second pass over the same spot must not dig deeper.
-function front(cel:Cel,x:number,y:number,size:typeof defaultSize){
-  if(x<0||y<0||x>=size.width||y>=size.height)return -1
+function front(cel:Cel,x:number,y:number,nearby?:number[]){
   // Destination-over puts each new Behind mark below everything present
   // at that instant. An opaque cut ends the search for earlier artwork.
   let behind=-1
-  for(let i=cel.length-1;i>=0;i--){
+  for(let j=(nearby??cel).length-1;j>=0;j--){
+    const i=nearby?nearby[j]:j
     const op=cel[i]
     if('kind' in op){
       if(!covers(op,x,y))continue
@@ -80,16 +84,42 @@ function front(cel:Cel,x:number,y:number,size:typeof defaultSize){
 }
 export function objectSweep(cel:Cel,mask?:Uint8Array,remainder?:(line:Stroke)=>Stroke|undefined,size=defaultSize){
   const removed=new Set<number>()
+  // Cache only the current neighborhood for the duration of this drag.
+  // Keep original indices and order so strokes hidden by a cut, eraser or
+  // foreground patch stay hidden even as the sweep crosses a tile boundary.
+  const tile=64
+  let left=-tile,top=-tile
+  const nearby:number[]=[]
+  function candidates(x:number,y:number){
+    if(x>=left&&x<left+tile&&y>=top&&y<top+tile)return nearby
+    left=Math.floor(x/tile)*tile
+    top=Math.floor(y/tile)*tile
+    nearby.length=0
+    for(let i=0;i<cel.length;i++){
+      const op=cel[i]
+      if('kind' in op){
+        if(op.x>=left+tile||op.x+op.w<=left||op.y>=top+tile||op.y+op.h<=top)continue
+      }else{
+        const b=touchBounds(op)
+        if(b[0]>=left+tile||b[2]<left||b[1]>=top+tile||b[3]<top)continue
+      }
+      nearby.push(i)
+    }
+    return nearby
+  }
   let last:XY|undefined
   function visit(p:XY){
     const a=last??p
+    const first=!last
     last=p
     const count=Math.max(1,Math.ceil(Math.hypot(p.x-a.x,p.y-a.y)))
     const before=removed.size
     for(let i=1;i<=count;i++){
       const x=a.x+(p.x-a.x)*i/count,y=a.y+(p.y-a.y)*i/count
+      if(x<0||y<0||x>=size.width||y>=size.height)continue
       if(mask&&!mask[Math.floor(y)*size.width+Math.floor(x)])continue
-      const hit=front(cel,x,y,size)
+      // A tap (also used by Line adjust) needs just one reverse hit test.
+      const hit=front(cel,x,y,first||cel.length<24?undefined:candidates(x,y))
       if(hit>=0)removed.add(hit)
     }
     return before!==removed.size

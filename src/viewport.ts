@@ -17,27 +17,37 @@ function planeSurface(p:Project,surface?:CanvasRenderingContext2D){
   ctx.clearRect(0,0,p.width,p.height)
   return ctx
 }
+// A known frame raster cannot contain pigment if every visible cel is
+// empty. Don't read back the canvas just to discover a transparent texture.
+function hasMarks(p:Project,i:number){
+  return p.frames[i].cels.some((cel,layer)=>cel.length>0&&p.layers[layer].visible)
+}
+
 export function stageOutput(p:Project,i:number,source:HTMLCanvasElement,preview=false){
   if(!p.stage)return source
   const out=output3d=planeSurface(p,output3d)
   const pose=stageAt(p,i)
-  if(p.stage.final)drawRoom(out,p.stage,pose,source,preview)
-  else drawPlane(out,p.stage,pose,source)
+  const ink=hasMarks(p,i)?source:undefined
+  if(p.stage.final)drawRoom(out,p.stage,pose,ink,preview)
+  else if(ink)drawPlane(out,p.stage,pose,ink)
   return out.canvas
 }
 
-export function previewStage(ctx:CanvasRenderingContext2D,s:State,ink:HTMLCanvasElement){
+export function previewStage(ctx:CanvasRenderingContext2D,s:State,ink:HTMLCanvasElement,dragging=false){
   const {project:p,frame}=s
   if(!p.stage)return
   // A preview can arrive in the display canvas itself. Copy it before
   // painting the room so the room cannot leak into the texture.
+  // The display may contain unsaved strokes or onion skins even when
+  // the current cel is empty. Only skip an empty committed frame raster.
+  const visible=ink===ctx.canvas||hasMarks(p,frame)
   if(ink===ctx.canvas){
     const texture=input3d=planeSurface(p,input3d)
     texture.drawImage(ink,0,0)
     ink=texture.canvas
   }
   ctx.clearRect(0,0,p.width,p.height)
-  drawRoom(ctx,p.stage,stageAt(p,frame),ink,true)
+  drawRoom(ctx,p.stage,stageAt(p,frame),visible?ink:undefined,true,dragging)
 }
 
 export function planeContact(point:Point,s:State){

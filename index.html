@@ -35,10 +35,6 @@
           <button id="under" aria-pressed="false" title="Fill behind existing ink on this layer">Under ink</button>
         </div>
         <div id="artOptions" class="extraOptions" hidden></div>
-        <div id="sketchOptions" class="extraOptions" hidden>
-          <button id="sketchToggle">Hide sketches</button>
-          <button id="fadeSketch" title="Set existing sketch strokes to the current opacity">Fade to opacity</button>
-        </div>
         <div id="brushStyles" role="group" aria-label="Brush style" hidden></div>
         <div id="brushMode">
           <select id="inkMode" aria-label="Brush mode"><option>Normal</option><option>Behind</option></select>
@@ -104,7 +100,14 @@
         <canvas id="paper" width="1920" height="1080" aria-label="Drawing surface"></canvas>
       </div>
     </div>
-    <div class="history-rail" role="group" aria-label="History">
+    <div class="history-rail" role="group" aria-label="3D tools and history">
+      <div id="stageTabs" role="group" aria-label="3D tools">
+        <strong>3D</strong>
+        <button id="stageObjects" title="Add or move a 3D object"><span class="art art-prop" aria-hidden="true"></span>Objects</button>
+        <button id="stageDoll" title="Pose the doll"><span class="art art-doll" aria-hidden="true"></span>Pose</button>
+        <button id="stageCamera" title="Position the 3D camera"><span class="art art-camera" aria-hidden="true"></span>Camera</button>
+        <button id="stageEnvironment" title="Adjust lighting and room"><span class="art art-light" aria-hidden="true"></span>Light</button>
+      </div>
         <button id="undo" title="Undo (Ctrl+Z)"><span class="art art-undo"></span>Undo</button>
         <button id="redo" title="Redo (Ctrl+Shift+Z)"><span class="art art-redo"></span>Redo</button>
     </div>
@@ -172,7 +175,6 @@
     <h2 id="saveTitle">Save project</h2>
     <div class="save-options">
       <p id="summary"></p>
-      <label id="sketchExport" hidden><input type="checkbox" id="includeSketch"> Include Blue pencil in PNG, GIF and video (even if hidden)</label>
       <button type="button" id="savePng">Current frame PNG</button>
       <button id="projectFile"><strong>Editable project</strong><small>Keep layers and timeline</small><b>.animancy</b></button>
       <button id="videoFile"><strong>MP4 video</strong><small>Play or share your animation</small><b>.mp4</b></button>

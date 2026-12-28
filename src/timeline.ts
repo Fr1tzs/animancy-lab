@@ -81,6 +81,7 @@ export function setupTimeline(actions: TimelineActions) {
   const pending=new Set<HTMLButtonElement>()
   let painted:Frame|undefined
   let running=false,queued=false
+  let handleState=''
   function schedule(){
     if(queued||running||!pending.size)return
     queued=true
@@ -226,6 +227,7 @@ export function setupTimeline(actions: TimelineActions) {
 
   // position runs after the visible frame has been painted.
   function position({project, frame}: State, playing: boolean) {
+    const playbackChanged=running!==playing
     running=playing
     const current=frameList.children[frame] as HTMLButtonElement
     const changed=painted!==project.frames[frame]
@@ -233,31 +235,47 @@ export function setupTimeline(actions: TimelineActions) {
     if(current&&(pending.delete(current)||changed||!current.querySelector('canvas')))thumbnail(current)
     schedule()
     const length = project.frames.length
-    const label = playing ? 'Stop' : 'Play'
-    play.title = label
-    play.setAttribute('aria-label', label)
-    play.setAttribute('aria-pressed', String(playing))
-    playLabel.textContent = label
-    counter.textContent = 'Frame ' + (frame + 1) + ' / ' + length
-    hold.value = String(project.frames[frame].hold)
-    button('left').disabled = frame === 0
-    button('right').disabled = frame === length - 1
-    if (activeFrame !== frameList.children[frame]) {
+    if(playbackChanged||!activeFrame){
+      const label = playing ? 'Stop' : 'Play'
+      play.title = label
+      play.setAttribute('aria-label', label)
+      play.setAttribute('aria-pressed', String(playing))
+      playLabel.textContent = label
+    }
+    const positionLabel='Frame ' + (frame + 1) + ' / ' + length
+    if(counter.textContent!==positionLabel){
+      counter.textContent=positionLabel
+      button('left').disabled = frame === 0
+      button('right').disabled = frame === length - 1
+    }
+    const duration=String(project.frames[frame].hold)
+    if(hold.value!==duration)hold.value=duration
+    if (activeFrame !== current) {
       activeFrame?.setAttribute('aria-pressed', 'false')
-      activeFrame = frameList.children[frame]
+      activeFrame = current
       activeFrame.setAttribute('aria-pressed', 'true')
       if(!scrubbing)activeFrame.scrollIntoView({block:'nearest', inline:'nearest'})
     }
-    button('onion').setAttribute('aria-pressed', String(actions.onion.enabled))
-    showHandles(frame,playing)
+    // Handle positioning measures the filmstrip. Reuse its layout when
+    // editing a stroke on the same drawing. Scroll and resize events update
+    // actual geometry independently in setupHandles.
+    const {enabled,before,after}=actions.onion
+    const next=[frame,length,playing,enabled,before,after,frameList.style.getPropertyValue('--film-width')].join(':')
+    if(handleState!==next){
+      handleState=next
+      button('onion').setAttribute('aria-pressed',String(enabled))
+      showHandles(frame,playing)
+    }
   }
 
   function refresh(state: State) {
-    renderLayers(state)
+    if(layers!==state.project.layers||selectedLayer!==state.layer)renderLayers(state)
+    if(displayed.length!==state.project.frames.length){
+      button('remove').disabled = state.project.frames.length === 1
+      button('blank').disabled = button('copy').disabled = state.project.frames.length >= 1000
+    }
     renderFrames(state)
-    fps.value = String(state.project.fps)
-    button('remove').disabled = state.project.frames.length === 1
-    button('blank').disabled = button('copy').disabled = state.project.frames.length >= 1000
+    if(fps.value!==String(state.project.fps))fps.value=String(state.project.fps)
   }
 
   return {refresh, position}

@@ -24,16 +24,16 @@ test('storyboard notes follow their drawing across moves, save, undo and redo',a
 test('storyboard pages count held drawings once and half opacity affects export only',()=>{
   let state=editFrame(fresh(),'hold',5)
   for(let i=1;i<7;i++)state=editFrame(state,'copy')
-  const project={...state.project,layers:[{...state.project.layers[0],sketch:true}]}
+  const project=state.project
   assert.match(boardSheet(fresh().project,0)[0].title,/1 tick$/)
   assert.match(boardSheet(project,0)[0].title,/5 ticks$/)
   assert.equal(boardSheet(project,0).length,6)
   assert.deepEqual(boardSheet(project,1).map(panel=>panel.index),[6])
-  const sheet=boardExport(project,false,true)
+  const sheet=boardExport(project,true)
   assert.equal(sheet.opacity,.5)
-  assert.equal(sheet.project.layers[0].visible,false)
+  assert.equal(sheet.project.layers[0].visible,true)
   assert.equal(project.layers[0].visible,true)
-  assert.equal(boardExport(project,true,false).opacity,1)
+  assert.equal(boardExport(project,false).opacity,1)
   assert.deepEqual(boardLines('one two     longer',4,s=>s.length),['one','two','long','er'])
 })
 
@@ -41,15 +41,15 @@ test('GIF maker isolates a range and speed without losing offscreen camera keys 
   const first=setShotKey(fresh(),defaultShot)
   const second=editFrame(editFrame(first,'blank'),'hold',3)
   const {project}=setShotKey(editFrame(second,'blank'),{...defaultShot,x:200})
-  const result=gifRange(project,2,2,.5,false)
+  const result=gifRange(project,2,2,.5)
   assert.equal(result.frames.length,1)
   assert.equal(result.frames[0].key?.x,50)
   assert.equal(result.frames[0].hold,3)
   assert.equal(result.fps,project.fps/2)
   assert.equal(project.frames.length,3)
   assert.equal(project.frames[1].key,undefined)
-  for(const [a,b] of [[0,2],[1,4],[1,1.5],[3,1]])assert.throws(()=>gifRange(project,a,b,1,false))
-  assert.throws(()=>gifRange({...project,fps:60},1,2,2,false))
+  for(const [a,b] of [[0,2],[1,4],[1,1.5],[3,1]])assert.throws(()=>gifRange(project,a,b,1))
+  assert.throws(()=>gifRange({...project,fps:60},1,2,2))
 })
 
 test('flipbook turns one page per swipe or tap and wraps at the ends',()=>{

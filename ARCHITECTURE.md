@@ -44,7 +44,7 @@ For a future Tauri build, select an implementation at that same import. Reuse th
 
 ## Studio artwork
 
-The original PNG sheets supply the brush, eraser, bucket, arrow, hand, undo, redo and layer artwork. The rainbow brand mark is a separate recreation. The small WebP strips in ui/sprites.css embed only the used cells at 112 pixels each. Use square icon boxes to preserve their aspect ratio. Keep the same assets available to the Vite and standalone builds. The toolbar and Pen and touch share one stabilization preference.
+The original PNG sheets supply the brush, eraser, bucket, arrow, hand, undo, redo, layer and four right toolbar 3D icons. The rainbow brand mark is a separate recreation. The small WebP strips in ui/sprites.css embed only the used cells at 112 pixels each. Use square icon boxes to preserve their aspect ratio. Keep the same assets available to the Vite and standalone builds. The toolbar and Pen and touch share one stabilization preference.
 
 ## UI design principles
 
@@ -81,11 +81,13 @@ Keep drawing coordinates independent of the chrome. Place borders outside `#desk
 
 ## Illustration modules
 
-Keep tool gestures disposable until release. The input dispatcher in main.ts routes gestures to artTools.ts, fxTools.ts or reshape.ts. The geometry in artGeometry.ts, pixel kernels in fxMath.ts and sketch rules in sketch.ts can be tested apart from the browser. Caption patches carry optional editing metadata. Older projects have no sketch flag, so their layers remain ordinary ink. A sketch is a normal editable layer excluded by the export snapshot unless requested. New marks reuse the archive format.
+Keep tool gestures disposable until release. The input dispatcher in main.ts routes gestures to artTools.ts, fxTools.ts or reshape.ts. Test geometry in artGeometry.ts, pixel kernels in fxMath.ts and sampling, fill references and zoom in sketch.ts independently of the browser. Caption patches carry optional editing metadata. New marks reuse the archive format.
 
-## Future boundary
+On load, storage.ts strips the legacy sketch flag while preserving layer names, visibility and artwork. Use the same layer visibility rules for previews and rendered exports. Editable saves retain hidden art. Test an old file with both visible and hidden sketches.
 
-A future 3D plane can display the transparent frame raster and map intersections into drawing coordinates. Keep the plane transform outside the stroke. First verify a single plane and pen alignment. Avoid adding a renderer, backend or second language until a measured need justifies it.
+## Drawing plane boundary
+
+Keep the plane transform outside strokes. Project the transparent frame raster and map pointer intersections back into drawing coordinates. Verify pen alignment before changing either path. Add a renderer, backend or second language only when measurements justify it.
 
 ## Evidence behind the workflow
 
@@ -116,6 +118,8 @@ scenes.ts groups consecutive scene names. Unmarked drawings default to Scene 1. 
 ## Room projection
 
 Stage data and interpolation live in stage.ts. Keep mesh validation separate from file selection. space.ts computes projection and its inverse from the same pose. viewport.ts isolates transient onions and preview buffers from full-quality shot output. room.ts and models.ts draw the geometry. Never bake the camera into saved strokes. The scene shares one drawing plane, so a change of placement also moves existing ink. Test an angled plane in both directions before changing projection.
+
+The right toolbar opens stagePanel.ts. Objects and Pose reveal their subjects on entry. Keep handle previews separate from the rendered room. Commit a complete drag as one undo step. In mannequin.ts the same joints drive the handles and procedural mesh. Elbow and knee bends are relative to the upper segments and default to zero for older poses. The limbs swing in the room's XY plane. models.ts shades the figure in a bounded depth buffer. [Quaternius Universal Base Characters](https://quaternius.com/packs/universalbasecharacters) provided a visual reference for proportions. All mannequin geometry is generated locally.
 
 ## Studio extras
 

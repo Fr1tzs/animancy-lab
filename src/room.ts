@@ -140,11 +140,13 @@ function shadeSurface(width:number,height:number){
   shade.clearRect(0,0,width,height)
   return shade
 }
-export function drawRoom(ctx:RoomContext,stage:Stage,pose:StagePose,ink:HTMLCanvasElement,preview:boolean){
+export function drawRoom(ctx:RoomContext,stage:Stage,pose:StagePose,ink:HTMLCanvasElement|undefined,preview:boolean,dragging=false){
   const low=preview&&stage.low
   ctx.save()
   const base=roomWalls(ctx,stage,pose,low)
-  if(stage.shadow&&!low&&stage.light>0){
+  // Projected ink shadows cost hundreds of clipped blits even on a blank
+  // drawing. Defer them while dragging and restore full quality on release.
+  if(ink&&stage.shadow&&!low&&!dragging&&stage.light>0){
     const {width,height}=ctx.canvas
     const shade=shadeSurface(width,height)
     mapInk(shade,stage,pose,ink,false,true)
@@ -157,7 +159,10 @@ export function drawRoom(ctx:RoomContext,stage:Stage,pose:StagePose,ink:HTMLCanv
     ctx.drawImage(shade.canvas,0,0)
     ctx.restore()
   }
-  drawObjects(ctx,stage,pose,low)
-  mapInk(ctx,stage,pose,ink,low)
+  // An imported model must not turn into a proxy box under the pointer.
+  // Keep its geometry and all joint positions, even during quick edits.
+  const quick=dragging&&stage.model!=='mesh'
+  drawObjects(ctx,stage,pose,low||quick)
+  if(ink)mapInk(ctx,stage,pose,ink,low||dragging)
   ctx.restore()
 }

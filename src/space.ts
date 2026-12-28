@@ -48,13 +48,26 @@ export function planePoint(pt:ScreenPoint,plane:Plane,pose:StagePose,width:numbe
   return offset3D(row,right,(pt.x/width-.5)*6.4*sx)
 }
 
+function cameraRay(pt:ScreenPoint,pose:StagePose,width:number,height:number){
+  const axes=cameraAxes(pose.yaw,pose.pitch)
+  const row=offset3D(axes.forward,axes.up,(.5-pt.y/height)*3.6/6)
+  return offset3D(row,axes.right,(pt.x/width-.5)*6.4/6)
+}
+
+// Object and limb drags stay at their original world depth, even after
+// the camera has turned. Drawing planes can have a different orientation.
+export function pointAtZ(pt:ScreenPoint,pose:StagePose,z:number,width:number,height:number){
+  const ray=cameraRay(pt,pose,width,height)
+  const distance=(z-pose.camera.z)/ray.z
+  if(!Number.isFinite(distance)||distance<.05)return
+  return offset3D(pose.camera,ray,distance)
+}
+
 // Intersect the camera ray with the very same work plane used for display.
 // Ignore parallel rays or intersections behind the camera to keep stored
 // stroke coordinates finite when the plane is viewed edge-on.
 export function unprojectPlane(pt:ScreenPoint,plane:Plane,pose:StagePose,width:number,height:number):ScreenPoint|undefined{
-  const axes=cameraAxes(pose.yaw,pose.pitch)
-  const row=offset3D(axes.forward,axes.up,(.5-pt.y/height)*3.6/6)
-  const ray=offset3D(row,axes.right,(pt.x/width-.5)*6.4/6)
+  const ray=cameraRay(pt,pose,width,height)
   const {origin,right,up,forward,sx,sy}=drawingAxes(plane,pose)
   const divisor=dot3D(ray,forward)
   if(Math.abs(divisor)<1e-6)return

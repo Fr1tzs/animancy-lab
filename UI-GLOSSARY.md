@@ -4,7 +4,7 @@ Use the **preferred name** in design notes, bug reports and development requests
 
 > “In the **color toolbar**, enlarge the **active color swatch**. Keep the **palette icon button** and the **preset swatches** the same size.”
 
-[Menus](#title-bar-and-menus) · [Colors](#color-toolbar) · [Color picker](#color-picker-dialog) · [Tool options](#tool-options-and-project-actions) · [Toolbox](#left-toolbox) · [Canvas](#canvas-and-status-bar) · [Timeline](#animation-timeline) · [Onion skin](#onion-skin) · [Pen](#pen-and-touch-dialog) · [Files](#saving-and-recovery)
+[Menus](#title-bar-and-menus) · [Colors](#color-toolbar) · [Color picker](#color-picker-dialog) · [Tool options](#tool-options-and-project-actions) · [Toolbox](#left-toolbox) · [3D Set](#3d-set) · [Canvas](#canvas-and-status-bar) · [Timeline](#animation-timeline) · [Onion skin](#onion-skin) · [Pen](#pen-and-touch-dialog) · [Files](#saving-and-recovery)
 
 ## Naming basics
 
@@ -102,8 +102,8 @@ See [main.ts](src/main.ts) and [workspace.css](ui/workspace.css). The **tool opt
 | Stabilizer shortcut | Wide-screen Brush control linked to Stroke stabilization in Pen and touch | `#brushSteady` |
 | Project actions | Button group at the right of the main toolbar | `.project-actions` |
 | Open project button | Document with green arrow. Opens the same file picker as File > Open project. | `#openFile` |
-| History rail | Right-side panel for Undo and Redo | `.history-rail` |
-| Undo button / Redo button | Reverse or reapply an edit on the history rail | `#undo`, `#redo` |
+| Right toolbar | 3D tools above Undo and Redo | `.history-rail`, `#stageTabs` |
+| Undo button / Redo button | Reverse or reapply an edit on the right toolbar | `#undo`, `#redo` |
 | Save project button | Blue disk at the top right | `#save` |
 
 ## Left toolbox
@@ -241,15 +241,12 @@ Use the same name across desktop and tablet layouts, even when a label is shorte
 
 | Preferred name | Action | Controls |
 | --- | --- | --- |
-| Blue pencil | Draw on a separate rough layer. Hide or fade earlier roughs. | #pencil, #sketchOptions |
-| Include Blue pencil | Add sketches to a rendered export | #sketchExport |
 | Blend | Pull pigment with a brush tip | #blend, #fxPreset, #fxStrength |
 | Soft eraser | Feather an erased edge | #soft |
 | Fill reference | Read another layer's boundaries | #referenceLayer |
 | Eyedropper | Sample the drawing | #dropper |
 | Text and Shapes | Set type, balloon, sides, paint or line width above the canvas | #text, #shapes, #artOptions |
 | Stamp and Magic Stamp | Place static or animated designs | #stamp, #magicStamp |
-| Magic Brush | Trail, Living line or Pulse fill | #magic, #fxEffect |
 | Warp, Line adjust and Cut | Visible with a selection | #reshapeOptions |
 | Zoom tool | Magnify the view | #zoom |
 
@@ -284,7 +281,19 @@ Small screens scroll scene tabs horizontally. Return to My View exits the camera
 
 ## 3D Set
 
-**3D Set** is both the Animation command and the grouped timeline entry for the room. **Camera**, **Pose Doll**, **Objects** and **Environment** are tabs in its floating panel. **Collapse** keeps drawing available on narrow screens. **Done** closes the panel. The **drawing plane** holds the layered artwork and onion skins. **Guide** and **Final** control room visibility in output. A **set key** records camera, prop and doll together, independently of the 2D camera.
+The **right toolbar** opens the 3D tools. **Animation > 3D Set** and the **3D Set** timeline entry also open the panel. **Collapse** makes space. **Done** returns to flat editing.
+
+| Preferred name | What it does | Code |
+| --- | --- | --- |
+| Objects | Show a prop. Drag it to move it or use the Turn, Size, Stretch and Depth handles. | `#stageObjects` |
+| Pose | Show the mannequin. Drag the body to move it or drag elbow, knee, wrist and ankle dots to pose it. | `#stageDoll` |
+| Camera | Move and aim the 3D camera. The 2D camera has separate controls. | `#stageCamera` |
+| Light | Set room color, lighting and shadows. | `#stageEnvironment` |
+| Fine adjustments | Optional sliders for the selected prop or doll. | `#objectFine`, `#dollFine` |
+| Draw on set | Switch between drawing and editing the model in the viewport. | `#stageDraw` |
+| Drawing plane | Position all drawings and onion skins with Draw on, Depth and Snap. | `#stagePlane`, `#stageSnap` |
+| Set key | Record the camera, prop and figure together on a drawing. | `#stageKey` |
+| 3D output | Guide only excludes the room and models from export. Final includes them. | `#stageFinal` |
 
 ## Studio menu
 
@@ -298,6 +307,6 @@ Small screens scroll scene tabs horizontally. Return to My View exits the camera
 | Sticker book | Grid of saved cutouts, save selection or layer artwork, place and remove |
 | Soundboard | Listen, Add here, Save sound, Remove and Sound and recording |
 | Storyboard | Drawing cards, notes, Earlier and Later, page controls, Add drawing, 50% artwork opacity and PNG export |
-| GIF maker | First and last drawing, speed, sketch inclusion and export |
+| GIF maker | First and last drawing, speed and export |
 | Flipbook | Review page, scrubber, previous, next, play and Edit drawing |
 | Process replay | Drawing preview, step slider, speed, Save GIF and Add as new scene |

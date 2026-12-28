@@ -4,7 +4,7 @@ import {matchCommand,updateLayer} from '../src/studio.ts'
 import {fresh,editLayer} from '../src/project.ts'
 import {projectBlob,readProject} from '../src/storage.ts'
 test('search matches hints and shortcuts regardless of word order',()=>{
-  assert.equal(matchCommand(' sketch blue ','Blue pencil (P) — sketch below ink'),true)
+  assert.equal(matchCommand(' pose doll ','3D Pose Doll'),true)
   assert.equal(matchCommand('ink','Shapes'),false)
 })
 test('layer options persist without affecting adjacent layers',async()=>{

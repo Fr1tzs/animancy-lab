@@ -62,7 +62,6 @@ export function setupBoards(current:()=>State,commit:(s:State)=>void,select:(i:n
     <div id="boardCards"></div>
     <div class="boardRow">
       <label><input id="boardHalf" type="checkbox" checked> 50% artwork opacity</label>
-      <label><input id="boardSketch" type="checkbox"> Include sketches</label>
       <button id="boardExport"></button>
       <output id="boardInfo" role="status"></output>
     </div>`)
@@ -82,11 +81,6 @@ export function setupBoards(current:()=>State,commit:(s:State)=>void,select:(i:n
   board.addEventListener('cancel',finishNote)
   let page=0
   const pages=()=>Math.ceil(current().project.frames.length/boardsPerPage)
-  function includeSketch(id:string){
-    const checkbox=field(id)
-    checkbox.checked=false
-    checkbox.parentElement!.hidden=!current().project.layers.some(l=>l.sketch)
-  }
   function displayPage(){
     const {project}=current()
     byId('boardPage').textContent='Page '+(page+1)+' of '+pages()
@@ -130,7 +124,6 @@ export function setupBoards(current:()=>State,commit:(s:State)=>void,select:(i:n
   button('storyboard').onclick=()=>{
     page=Math.floor(current().frame/boardsPerPage)
     byId('boardInfo').textContent=''
-    includeSketch('boardSketch')
     displayPage()
     board.showModal()
   }
@@ -177,7 +170,7 @@ export function setupBoards(current:()=>State,commit:(s:State)=>void,select:(i:n
     }
   }
   exporter(board,'boardExport','boardDone','boardInfo','Storyboard',(signal,progress)=>{
-    const {project,opacity}=boardExport(current().project,field('boardSketch').checked,field('boardHalf').checked)
+    const {project,opacity}=boardExport(current().project,field('boardHalf').checked)
     return renderBoards(project,opacity,signal,n=>progress('Rendering page '+n))
   })
 
@@ -191,7 +184,6 @@ export function setupBoards(current:()=>State,commit:(s:State)=>void,select:(i:n
         <option value=".25">25%</option><option value=".5">50%</option><option value="1" selected>100%</option>
         <option value="1.5">150%</option><option value="2">200%</option>
       </select></label>
-      <label><input id="gifSketch" type="checkbox"> Include sketches</label>
     </div>
     <p>Loops on white without sound. Timing is rounded to hundredths of a second.</p>
     <div class="boardRow"><button id="gifDownload">Export GIF</button><button id="gifDone">Done</button></div>
@@ -202,12 +194,11 @@ export function setupBoards(current:()=>State,commit:(s:State)=>void,select:(i:n
     field('gifFirst').value='1'
     field('gifLast').value=count
     byId('gifInfo').textContent=''
-    includeSketch('gifSketch')
     gif.showModal()
   }
   exporter(gif,'gifDownload','gifDone','gifInfo','Animation',(signal,progress)=>{
     const project=gifRange(current().project,field('gifFirst').valueAsNumber,field('gifLast').valueAsNumber,
-      Number(field('gifSpeed').value),field('gifSketch').checked)
+      Number(field('gifSpeed').value))
     return platform.animation(project,'gif',n=>progress('Rendering '+n+' of '+project.frames.length),signal)
   })
 

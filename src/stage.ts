@@ -7,6 +7,8 @@ export type StagePose={
   camera:Vec3,yaw:number,pitch:number,
   object:Vec3,turn:number,scale:number,stretch:number,
   doll:Vec3,leftArm:number,rightArm:number,leftLeg:number,rightLeg:number,
+  // Relative to the upper limb. Older files used only straight limbs.
+  leftElbow?:number,rightElbow?:number,leftKnee?:number,rightKnee?:number,
   ease:number
 }
 export type Mesh={vertices:Vec3[],faces:number[][],name:string,license:string}
@@ -16,11 +18,13 @@ export type Stage={
   pose:StagePose
 }
 
+const bendKeys=['leftElbow','rightElbow','leftKnee','rightKnee'] as const
+
 export function newStage():Stage{
   return {plane:{mode:'camera',depth:0},final:false,low:false,light:75,shadow:true,wall:'#c3dae9',
     model:'none',material:'#eda45a',dollVisible:false,
-    pose:{camera:{x:0,y:2,z:-6},yaw:0,pitch:0,object:{x:0,y:2,z:1},turn:0,scale:1,stretch:1,
-      doll:{x:-1.5,y:0,z:1},leftArm:-20,rightArm:20,leftLeg:-10,rightLeg:10,ease:50}}
+    pose:{camera:{x:0,y:2,z:-6},yaw:0,pitch:0,object:{x:1.2,y:1.4,z:1.8},turn:-25,scale:1,stretch:1,
+      doll:{x:-.85,y:0,z:1.2},leftArm:-20,rightArm:20,leftLeg:-10,rightLeg:10,ease:50}}
 }
 
 function bounded(n:number,min:number,max:number){
@@ -33,6 +37,7 @@ export function validPose(pose:StagePose){
     bounded(pose.yaw,-40,40)&&bounded(pose.pitch,-25,25)&&
     [pose.object,pose.doll].every(v=>bounded(v.x,-4,4)&&bounded(v.y,0,5)&&bounded(v.z,-2,5))&&
     [pose.turn,pose.leftArm,pose.rightArm,pose.leftLeg,pose.rightLeg].every(v=>bounded(v,-180,180))&&
+    bendKeys.every(k=>pose[k]===undefined||bounded(pose[k],-180,180))&&
     bounded(pose.scale,.25,3)&&bounded(pose.stretch,.25,3)&&bounded(pose.ease,0,100)
 }
 export function validStage(stage:Stage){
@@ -77,5 +82,8 @@ export function stageAt(p:Project,index:number):StagePose{
   const vector=(a:Vec3,b:Vec3)=>({x:mix(a.x,b.x),y:mix(a.y,b.y),z:mix(a.z,b.z)})
   const pose={...left,camera:vector(left.camera,right.camera),object:vector(left.object,right.object),doll:vector(left.doll,right.doll)}
   for(const k of ['yaw','pitch','turn','scale','stretch','leftArm','rightArm','leftLeg','rightLeg'] as const)pose[k]=mix(left[k],right[k])
+  for(const k of bendKeys){
+    if(left[k]!==undefined||right[k]!==undefined)pose[k]=mix(left[k]??0,right[k]??0)
+  }
   return pose
 }

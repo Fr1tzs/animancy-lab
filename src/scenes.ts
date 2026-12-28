@@ -54,6 +54,8 @@ export function setupScenes(current:()=>State,commit:(s:State)=>void,select:(i:n
     get('frames').classList.add('resized')
     prefs.set('animancy-strip',size.value)
     document.querySelector('#frames [aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'})
+    // The playhead may already be in view, so no native scroll event fires.
+    get('frames').dispatchEvent(new Event('scroll'))
   }
   size.value=prefs.get('animancy-strip')??'110'
   if(prefs.get('animancy-strip'))resize()

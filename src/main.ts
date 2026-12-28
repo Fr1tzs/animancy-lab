@@ -4,6 +4,7 @@ import {setupBoards} from './boardsPanel.ts'
 import {setupStickers} from './stickerPanel.ts'
 import {setupReferences} from './referencePanel.ts'
 import {setupPrism} from './prismPanel.ts'
+import {setupRig} from './rigControls.ts'
 import {setupStagePanel} from './stagePanel.ts'
 import {previewStage,planeContact} from './viewport.ts'
 import {setupAudio} from './audio.ts'
@@ -15,7 +16,7 @@ import {setupGuides} from './guides.ts'
 import {setupArtTools} from './artTools.ts'
 import {setupReshape,cutSelection} from './reshape.ts'
 import {setupFxTools} from './fxTools.ts'
-import {sampleInk,bucketReference,stepZoom,sketchTarget,addSketch,fadeSketch} from './sketch.ts'
+import {sampleInk,bucketReference,stepZoom} from './sketch.ts'
 import {setupPanels} from './panels.ts'
 import {initialPose,dragPose,poseMatrix,warp,type Pose} from './transform.ts'
 import {lift,translateLift,clipped,type Lift} from './lift.ts'
@@ -74,7 +75,7 @@ const timeline = setupTimeline({
     commit(editLayer({...book.current,layer:index},op))
   }
 })
-const colors = setupColors(platform.preferences,()=>{if(!['bucket','text','shapes','stamp','magic','magicStamp'].includes(tool))setTool('brush')})
+const colors = setupColors(platform.preferences,()=>{if(!['bucket','text','shapes','stamp','magicStamp'].includes(tool))setTool('brush')})
 setupMenus()
 el('openFile').onclick=()=>button('open').click()
 const actions=document.createElement('section')
@@ -83,8 +84,13 @@ for(const id of ['transformArea','copyArt','pasteArt','deleteArea','clearBox'])a
 el('menus').append(actions)
 for(const id of ['audio','scenes','shot','layerSettings'])el(id).addEventListener('click',stop)
 const scenes=setupScenes(()=>book.current,commit,select,platform.preferences)
-const stagePanel=setupStagePanel(()=>book.current,commit,paint,s=>previewStage(ctx,s,raster(s.project,s.frame)))
-for(const id of ['openStage','stageTrack']){
+const rig=setupRig(paper)
+const stagePanel=setupStagePanel(()=>book.current,commit,paint,previewRig,view)
+function previewRig(s:State){
+  previewStage(ctx,s,raster(s.project,s.frame),true)
+  rig.show(s,stagePanel.mode())
+}
+for(const id of ['openStage','stageTrack','stageObjects','stageDoll','stageCamera','stageEnvironment']){
   el(id).addEventListener('click',()=>{
     stop()
     if(id==='stageTrack'&&stagePanel.active())return
@@ -129,10 +135,9 @@ const reshape=setupReshape(el('reshapeOptions'),()=>book.current,currentArea,com
 })
 // Each tool owns a disposable preview. Only its completed gesture may enter history.
 let session:typeof art|typeof fx|typeof reshape|undefined
-let rough:State|undefined
 const reference=el('referenceLayer') as HTMLSelectElement
 const fxMode=()=>tool==='erase'&&toolbox.soft()?'soft':tool
-const usingFx=()=>['blend','soft','magic'].includes(fxMode())
+const usingFx=()=>['blend','soft'].includes(fxMode())
 const prefs=penPreferences(platform.preferences)
 const initialProject=saved
 const recovery=setupRecovery(platform.openDrafts,(state,name)=>{
@@ -177,6 +182,11 @@ function activeTip(e:PointerEvent){
   return brushTip(style,+field('size').value,direction)
 }
 function updateTip(){
+  if(stagePanel.mode()){
+    paper.style.cursor=rig.active()?'grabbing':'grab'
+    tip.hidden=true
+    return
+  }
   const panning=tool==='pan'||space||(pointer!==-1&&drag)
   const crosshair=['bucket','shapes','text','stamp','magicStamp','dropper','zoom'].includes(tool)||(tool==='erase'&&toolbox.whole())
   paper.style.cursor=panning?'grab':crosshair?'crosshair':tool==='select'?(box&&hover&&insideSelection(coords(hover))?'move':'crosshair'):'none'
@@ -197,7 +207,8 @@ function updateTip(){
 }
 desk.onpointerleave=()=>{hover=undefined;updateTip();el('coordinates').textContent=''}
 function setTool(name:ToolId){
-  if(stagePanel.active()&&!['brush','erase','pencil','dropper','zoom','pan'].includes(name)){
+  stagePanel.draw()
+  if(stagePanel.active()&&!['brush','erase','dropper','zoom','pan'].includes(name)){
     button('closeStage').click()
     status('Returned to 2D. Open 3D Set to see your changes.')
   }
@@ -486,6 +497,7 @@ function endSelection(e:PointerEvent){
 function view(){
   scale=Math.max(.01,Math.min((desk.clientWidth-26)/paper.width,(desk.clientHeight-26)/paper.height))*zoom
   paper.style.transform='translate(-50%,-50%) translate('+dx+'px,'+dy+'px) rotate('+angle+'rad) scale('+scale*flip+','+scale+')'
+  rig.show(book.current,playing||shot.inCamera()?undefined:stagePanel.mode(),{zoom:scale,angle,flip,dx,dy,width:desk.clientWidth,height:desk.clientHeight})
   guides.view(scale)
   shot.view(playing)
   outline()
@@ -509,22 +521,26 @@ function paint(){
   stagePanel.refresh()
   const camera=playing||shot.inCamera()
   shot.view(playing)
-  if(onion.enabled&&!camera){
+  if(camera)ctx.drawImage(shotRaster(p,i,undefined,playing?'playback':true),0,0)
+  else{
     const offset=shot.ghostOffset()
     Object.assign(onion,{offsetX:offset.x,offsetY:offset.y})
-    ghost(ctx,p,i,onion)
+    const hasGhosts=onion.enabled&&ghost(ctx,p,i,onion)
+    const source=raster(p,i)
+    if(hasGhosts||!stagePanel.active())ctx.drawImage(source,0,0)
+    if(stagePanel.active())previewStage(ctx,book.current,hasGhosts?paper:source)
   }
-  ctx.drawImage(camera?shotRaster(p,i,undefined,true):raster(p,i),0,0)
-  if(!camera&&stagePanel.active())previewStage(ctx,book.current,paper)
+  rig.show(book.current,camera?undefined:stagePanel.mode())
+  if(!playing)updateTip()
   scenes.position(book.current)
   timeline.position(book.current,playing)
 }
 
+let listedLayers:State['project']['layers']|undefined
 function updateLayers(){
   const {layers}=book.current.project
-  const i=layers.findIndex(l=>l.sketch)
-  button('sketchToggle').disabled=button('fadeSketch').disabled=i<0
-  button('sketchToggle').textContent=layers[i]?.visible?'Hide sketches':'Show sketches'
+  if(layers===listedLayers)return
+  listedLayers=layers
   const value=reference.value
   reference.replaceChildren(new Option('Active layer',''))
   for(const l of layers)reference.add(new Option(l.name,l.name))
@@ -535,14 +551,6 @@ reference.onchange=()=>{
   if(reference.value&&toolbox.bucket.visible)button('visible').click()
 }
 button('visible').addEventListener('click',()=>{if(toolbox.bucket.visible)reference.value=''})
-el('sketchToggle').onclick=()=>{
-  const s=book.current,layer=s.project.layers.findIndex(l=>l.sketch)
-  if(layer>=0)commit({...editLayer({...s,layer},'toggle'),layer:s.layer})
-}
-el('fadeSketch').onclick=()=>{
-  if(book.current.project.layers.some(l=>l.sketch&&l.locked))return status('Unlock Blue pencil first')
-  commit(fadeSketch(book.current,+field('opacity').value/100))
-}
 function refresh(keep=false){
   updateLayers()
   if(!keep)clearSelection()
@@ -613,7 +621,7 @@ function coords(e:PointerEvent){
 }
 function liveInk(stroke:Stroke){
   preview(ctx,stroke)
-  if(stagePanel.active())previewStage(ctx,book.current,paper)
+  if(stagePanel.active())previewStage(ctx,book.current,paper,true)
 }
 function sample(e:PointerEvent){
   if(!line)return
@@ -632,7 +640,7 @@ function fillAt(point:{x:number,y:number}){
   const options=toolbox.bucket
   const target=bucketReference(p,layer,reference.value)
   const source=fillSource(p,frame,target,options.visible)
-  const patch=bucketPatch(source,p.width,p.height,point.x,point.y,colors.value,options,box?maskBytes({box,shape},paper):undefined)
+  const patch=bucketPatch(source,p.width,p.height,point.x,point.y,colors.value,target===layer?options:{...options,visible:true},box?maskBytes({box,shape},paper):undefined)
   if(patch)commitArt(changeCel(book.current,cel=>[...cel,patch]),true)
   else status(options.gaps?'No fill. Try turning off Close gaps.':'No change')
 }
@@ -650,32 +658,33 @@ function removeObjects(e:PointerEvent){
 let previewRequest=0
 function startInput(e:PointerEvent,pan:boolean){
   stop()
-  drag=pan||tool==='pan'||space||e.button===1
-  if(!drag){
+  const mode=stagePanel.mode()
+  drag=pan||(!mode&&tool==='pan')||space||e.button===1
+  if(!drag&&mode&&!shot.inCamera()){
+    if(!rig.begin(book.current,mode,coords(e),e.target as HTMLElement)){
+      status(mode==='doll'?'Drag the body or a joint to pose. Choose Brush to draw.':'Drag the object or a label. Choose Brush to draw.')
+      return false
+    }
+  }else if(!drag){
     if(e.target!==paper&&!transform)return false
     const {project:p,layer,frame}=book.current
     if(tool==='zoom'){magnify(e.shiftKey ? .8 : 1.25);return false}
     if(tool==='dropper'){pickInk(e);return false}
     if(shot.inCamera()){status('Switch to My View to draw');return false}
     if(stagePanel.active()){
-      if(tool!=='brush'&&tool!=='pencil'&&!(tool==='erase'&&!toolbox.soft()&&!toolbox.whole())){
-        status('Use Brush, Blue pencil or Pixel eraser here. Close 3D Set for other tools.')
+      if(tool!=='brush'&&!(tool==='erase'&&!toolbox.soft()&&!toolbox.whole())){
+        status('Use Brush or Pixel eraser here. Close 3D Set for other tools.')
         return false
       }
       if(!planeContact(coords(e),book.current)){status('Start inside the drawing plane');return false}
     }
-    if(tool!=='pencil'&&protectedLayer())return false
+    if(protectedLayer())return false
     if((tool==='erase'||tool==='select'||tool==='blend')&&lockedAlpha())return false
-    if(tool==='pencil'){
-      rough=sketchTarget(book.current)
-      if(rough?.project.layers[rough.layer].locked){rough=undefined;status('Unlock Blue pencil to draw');return false}
-      if(!rough){status('Show the sketch layer or make room for it first');return false}
-    }
-    if(!rough&&!p.layers[layer].visible){status('Show the selected layer to draw');return false}
+    if(!p.layers[layer].visible){status('Show the selected layer to draw');return false}
     if(transform)transform.drag={point:coords(e),handle:(e.target as HTMLElement).dataset.handle??'',start:transform.pose}
     else if(tool==='bucket')fillPoint=coords(e)
     else if(usingFx()){
-      if(!fx.begin(fxMode(),coords(e),book.current,colors.value,box?maskBytes({box,shape},paper):undefined))return false
+      if(!fx.begin(fxMode(),coords(e),book.current,box?maskBytes({box,shape},paper):undefined))return false
       session=fx
     }else if(['text','shapes','stamp','magicStamp'].includes(tool)){
       if(!art.begin(tool,coords(e),book.current,colors.value))return false
@@ -685,7 +694,7 @@ function startInput(e:PointerEvent,pan:boolean){
       else startSelection(e)
     }
     else{
-      prepare(rough?.project??p,frame,rough?.layer??layer,onion)
+      prepare(p,frame,layer,onion)
       if(tool==='erase'&&toolbox.whole()){
         const mask=box?maskBytes({box,shape},paper):undefined
         sweep=objectSweep(p.frames[frame].cels[layer],mask,mask?line=>clipped(line,mask,true,paper):undefined,paper)
@@ -694,7 +703,7 @@ function startInput(e:PointerEvent,pan:boolean){
         // Freeze the preset for the entire gesture, including its final sample.
         const strokeStyle=tool==='brush'?toolbox.brush():'round'
         const opacity=+field('opacity').value/100
-        line={...(tool==='brush'&&studio.behind()?{behind:true}:{}),...(stencil?{clip:stencil}:{}),points:[],color:rough?'#2467dc':colors.value,...activeTip(e),
+        line={...(tool==='brush'&&studio.behind()?{behind:true}:{}),...(stencil?{clip:stencil}:{}),points:[],color:colors.value,...activeTip(e),
           opacity:strokeStyle==='marker'?opacity*.4:opacity,erase:tool==='erase'}
         sample(e);liveInk(line)
       }
@@ -712,6 +721,14 @@ function moveInput(e:PointerEvent,deltaX:number,deltaY:number){
   if(pointer!==e.pointerId)return
   hover=e
   if(drag){dx+=deltaX;dy+=deltaY;view()}
+  else if(rig.active()){
+    // One render per display refresh, regardless of stylus sample rate.
+    if(!previewRequest)previewRequest=requestAnimationFrame(()=>{
+      previewRequest=0
+      const draft=hover&&rig.change(book.current,coords(hover))
+      if(draft)previewRig(draft)
+    })
+  }
   else if(transform?.drag){
     const {start,point,handle}=transform.drag
     transform.pose=dragPose(start,point,{x,y},handle)
@@ -734,6 +751,13 @@ function endInput(e:PointerEvent){
   previewRequest=0
   if(e.pointerId!==pointer)return
   pointer=-1
+  if(rig.active()){
+    const next=rig.change(book.current,coords(e))
+    rig.cancel()
+    if(next&&next!==book.current)commit(next)
+    else paint()
+    return
+  }
   if(transform?.drag){
     const {start,point,handle}=transform.drag
     transform.pose=dragPose(start,point,coords(e),handle)
@@ -777,13 +801,10 @@ function endInput(e:PointerEvent){
   const stroke=line;line=undefined
   hover=e.type==='pointerup'&&e.pointerType!=='touch'?e:undefined
   updateTip()
-  const target=rough
-  rough=undefined
   if(stroke&&stencil&&!clipped(stroke,maskBytes({box:box!,shape},paper),false,paper)){
     paint()
     return
   }
-  if(stroke&&target)return commit(addSketch(book.current,target,stroke),true)
   if(stroke)commitArt(changeCel(book.current,cel=>{
     const copies=tool==='brush'?guides.mirrors(stroke):[]
     const next=[...cel,stroke,...copies]
@@ -797,9 +818,10 @@ const interacting=setupInput(desk,{
     cancelAnimationFrame(previewRequest)
     previewRequest=0
     pointer=-1
+    rig.cancel()
     sweep=undefined
     session?.cancel()
-    session=rough=undefined
+    session=undefined
     fillPoint=undefined
     line=hover=lastRaw=undefined
     if(transform){
@@ -821,7 +843,7 @@ const interacting=setupInput(desk,{
   transform(state){zoom=state.zoom;angle=state.angle;dx=state.dx;dy=state.dy;view()},
   penOnly:prefs.penOnly,
   history(redo){if(!transform)button(redo?'redo':'undo').click()},
-  canPick:()=>tool==='brush'&&!drag,
+  canPick:()=>tool==='brush'&&!drag&&!stagePanel.mode(),
   pick:pickInk
 })
 function pickInk(e:PointerEvent){

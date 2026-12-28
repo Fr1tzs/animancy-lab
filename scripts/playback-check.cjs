@@ -4,7 +4,39 @@ const b=await chromium.launch({channel:'chrome'})
 try{
 const p=await b.newPage({viewport:{width:1133,height:744},hasTouch:true,isMobile:true})
 p.on('pageerror',e=>{throw e})
-await p.goto(require('url').pathToFileURL(process.cwd()+'/Animancy.html').href)
+// Verify that a cheaper playback preview can never be reused for editing,
+// sampling, or export. Only this in-memory copy exposes the probes.
+const url=require('url').pathToFileURL(process.cwd()+'/Animancy.html').href
+const html=require('node:fs').readFileSync('Animancy.html','utf8').replace('</script>',
+  ';window.probe={raster,shotRaster,drawThumbnail,fresh}</script>')
+await p.route(url,route=>route.fulfill({contentType:'text/html',body:html}))
+await p.goto(url)
+const pixels=await p.evaluate(()=>{
+  const {raster,shotRaster,drawThumbnail,fresh}=window.probe
+  const {project}=fresh()
+  const marks=project.frames[0].cels[0]
+  for(let i=0;i<72;i++){
+    const y=15+i*14
+    marks.push({size:8,color:'#4060a0',opacity:.7,erase:false,
+      points:[{x:55,y,pressure:.8},{x:90,y:y+5,pressure:.8},{x:135,y,pressure:.8}]})
+  }
+  const read=canvas=>canvas.getContext('2d').getImageData(0,0,160,1080).data
+  const preview=read(shotRaster(project,0,undefined,'playback'))
+  const thumbnail=document.createElement('canvas')
+  thumbnail.width=160
+  thumbnail.height=90
+  drawThumbnail(thumbnail.getContext('2d'),project,0,true)
+  const exported=read(shotRaster(project,0))
+  const independent=read(raster({...project,layers:project.layers.slice()},0))
+  let ink=0,error=0
+  for(let i=3;i<preview.length;i+=4){
+    ink+=independent[i]
+    error+=Math.abs(preview[i]-independent[i])
+  }
+  return {match:exported.every((v,i)=>v===independent[i]),ink,error:error/ink,
+    hasThumb:thumbnail.getContext('2d').getImageData(0,0,160,90).data.some(v=>v>0)}
+})
+assert(pixels.match&&pixels.ink>0&&pixels.hasThumb&&pixels.error<.05,JSON.stringify(pixels))
 const result=await p.evaluate(()=>{
  const paper=document.querySelector('#paper')
  const rect=paper.getBoundingClientRect()

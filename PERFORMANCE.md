@@ -26,6 +26,56 @@ The script instruments only an in-memory copy of the standalone build. No benchm
 - Heap growth compares Chrome's used JavaScript heap after forced garbage collection before and after loading. Canvas MiB estimates four bytes per pixel for the drawing surface, composition buffers, cached and spare frames, and attached thumbnails. These separate measures do not capture peak process memory, GPU copies or actual resident memory.
 - Encoding creates an editable project Blob. Decoding reads and validates it. Neither includes file picker time or disk I/O. Refresh excludes deferred thumbnails. The bucket test fills a transparent 1080p surface with and without Close gaps, excluding canvas readback and history.
 
+## Desktop drawing and 3D editing, December 28, 2026
+
+Windows Chrome 159.0.8154.113. The standard run used the same seven fixtures before and after. The baseline is GitHub commit `e479a97`. Each value below is the median of three trials. Latency is in milliseconds. Higher is better for playhead changes per second only.
+
+| Standard fixture | Before | After |
+| --- | ---: | ---: |
+| Light playback, changes/s | 23.93 | 23.92 |
+| Shared playback, changes/s | 23.94 | 23.96 |
+| Unique playback, changes/s | 23.92 | 23.95 |
+| Dense 1080p playback, changes/s | 13.23 | 23.98 |
+| Dense 720p playback, changes/s | 17.34 | 23.48 |
+| Dense 540p playback, changes/s | 12.84 | 23.94 |
+| Dense 1080p playback without thumbnails, changes/s | 14.54 | 23.97 |
+| Dense 1080p playback gap p95 | 88.3 | 45.0 |
+| Dense 1080p full-quality reverse raster | 19.2 | 21.5 |
+| Dense 1080p first press | 20.0 | 20.1 |
+| Dense 1080p move p95 | 0.5 | 0.5 |
+| Dense 1080p release | 2.3 | 1.5 |
+| Half-page fill | 28.7 | 5.5 |
+| Half-page fill with Close gaps | 67.4 | 12.6 |
+
+The thumbnail control exposed duplicate work. Drawing a cheaper preview alone took dense playback to 18.49 changes/s, while disabling thumbnail generation reached 23.96. Reusing the active preview for that thumbnail closed the gap. For dense frames, unstyled layers of uniform-pressure round lines can play as one path per stroke. Antialiasing may differ slightly around joins during playback. The regular raster cache never stores those preview pixels. The playback check compares exported pixels with an independent full render. Pressure-varying strokes, masks, patches and complex layers still use precise replay. The measured slowdown on uncached full renders deserves further profiling, especially on dense pen drawings.
+
+### Targeted checks
+
+Build each revision separately and keep copies of the standalone HTML files. Pass the earlier build first to `node scripts/fx-performance.cjs before.html Animancy.html`. It measures 24 movements per trial, three trials, 240 existing strokes, an 80 px tip and a forced pixel read after each preview.
+
+| 1080p Chrome, median ms unless stated | Before | After |
+| --- | ---: | ---: |
+| Soft eraser first press | 70.8 | 14.3 |
+| Soft eraser move | 26.2 | 16.7 |
+| Soft eraser move p95 | 41.4 | 22.9 |
+| Marker Blend first press | 47.3 | 22.7 |
+| Marker Blend move | 37.8 | 17.7 |
+| Marker Blend move p95 | 52.5 | 25.5 |
+| Marker Blend release | 44.1 | 27.2 |
+
+An isolated object eraser sweep of 60 moves over 1,000 strokes fell from 14.50 to 1.40 ms in Node 24. Randomized comparisons matched the previous implementation for 400 sweeps and 40,000 fills. In a separate Chrome comparison, full-page selection capture fell from 55.2 to 20.4 ms. These measure the individual operations and exclude input and display latency.
+
+Run `node scripts/room-performance.cjs before.html Animancy.html` with two builds using the **same articulated model**. This comparison isolates preview changes after adding the new model. The older release used a different doll and lacked direct manipulation. The script tests 12 movements at 1080p and forces a readback. The default deterministic software canvas checks matching pixels at rest and export. Set `ROOM_DEFAULT_CANVAS=1` to run with the browser's normal graphics settings.
+
+| 3D editing, median ms | Browser before | Browser after | Software before | Software after |
+| --- | ---: | ---: | ---: | ---: |
+| Pose and box, no ink | 32.2 | 29.2 | 53.6 | 8.9 |
+| Camera-facing ink | 36.4 | 29.8 | 50.6 | 11.4 |
+| Angled world plane | 39.4 | 31.9 | 110.8 | 48.9 |
+| Live drawing | 29.5 | 28.4 | 44.3 | 9.2 |
+
+Projected ink shadows return on release. Oblique texture mapping remains the slowest 3D operation. Browser readback can change the graphics backend. Treat these values as comparisons within a run. They do not predict device frame rates.
+
 ## Phase 2 measurements, December 27, 2026
 
 Windows Chrome 159.0.8154.113, 1133 by 744 viewport, three trials per fixture per step. Each row includes all preceding changes. Read times in milliseconds. Playback and drawing use the dense 1080p scene. Bucket times use a uniform transparent 1080p surface. Canvas storage is sampled after playback, before pen contact. Encode times measure the synchronous codec for comparison across all builds.

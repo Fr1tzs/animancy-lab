@@ -7,7 +7,7 @@
 | 1. First-time artist | Name tools where space allows so unfamiliar icons make sense. Show a short action hint when a tool is selected so beginners know what to do next. |
 | 2. Animator | Keep shortcuts and direct dragging to reduce repeated taps. Preserve established timing when opening a file so existing work still plays as intended. |
 | 3. Tablet designer | Put tools in two columns so the common choices fit at a usable size. Show only the active tool's settings to leave the canvas steady when changing tools. |
-| 4. Artwork preservation | Keep sketches separate so erasing a rough need not touch ink. Compare reopened documents with originals so a successful download alone cannot hide data loss. |
+| 4. Artwork preservation | Keep sketches on a separate layer so erasing roughs leaves ink intact. Hide the sketch layer with its eye before exporting. Check reopened files for both saved visibility and artwork. |
 | 5. Performance engineer | Keep costly maths separate from controls so it can move to another language. Reuse unchanged drawings and measure demanding cases to avoid slowing down ordinary pen strokes. |
 
 ## Where the proposals conflict
@@ -18,7 +18,7 @@ The preservation reviewer challenges the engineer's reuse of drawings because an
 
 ## Decisions
 
-Use the supplied artwork, two columns and contextual top controls. Favor visible verbs and reversible steps. Keep advanced options alongside the selected tool or in a named workspace, never in a chain of menus. Start with ordinary 2D drawing. Only expose 3D controls when an artist chooses to work in 3D. Check keyboard, touch, file preservation and frame timing at phase boundaries.
+Use the supplied artwork, two drawing columns and contextual top controls. Keep 2D drawing as the starting point. Label the four 3D tools on the right so a beginner can find them immediately. Show the selected prop or doll on entry and let artists drag it in the canvas. Keep sliders under Fine adjustments. Choosing Brush returns to drawing. Check keyboard, touch, file preservation and frame timing at phase boundaries.
 
 ## Checks against the finished workspace
 

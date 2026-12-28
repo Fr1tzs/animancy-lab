@@ -23,7 +23,7 @@ function validateProject(p:Project,binary=false){
   if(p.audio!==undefined)check(validAudio(p.audio))
   check(Array.isArray(p.layers)&&range(p.layers.length,1,24))
   for(const l of p.layers)check(label(l.folder)&&(l.reference===undefined||typeof l.reference==='boolean')&&(l.locked===undefined||typeof l.locked==='boolean')&&(l.blend===undefined||['normal','multiply','screen','overlay'].includes(l.blend))&&
-    (l.clipBelow===undefined||typeof l.clipBelow==='boolean')&&(l.alphaLock===undefined||typeof l.alphaLock==='boolean')&&(l.sketch===undefined||typeof l.sketch==='boolean')&&typeof l.visible==='boolean'&&typeof l.name==='string'&&l.name.length<=64)
+    (l.clipBelow===undefined||typeof l.clipBelow==='boolean')&&(l.alphaLock===undefined||typeof l.alphaLock==='boolean')&&typeof l.visible==='boolean'&&typeof l.name==='string'&&l.name.length<=64)
   check(Array.isArray(p.frames)&&range(p.frames.length,1,1000))
   if(p.brushes!==undefined)check(validBrushes(p.brushes))
   if(p.stickers!==undefined){
@@ -78,6 +78,14 @@ function validateProject(p:Project,binary=false){
         for(const a of s.points)check([a.x,a.y,a.pressure,a.time,a.tiltX,a.tiltY].every(Number.isFinite)&&a.pressure>=0&&a.pressure<=1)
       }
     }
+  }
+  // Legacy roughs become ordinary layers. Keep names, visibility and every mark.
+  if(p.layers.some(layer=>'sketch' in layer)){
+    const layers=p.layers.map(layer=>{
+      const {sketch,...ordinary}=layer as typeof layer & {sketch?:boolean}
+      return ordinary
+    })
+    return {...p,layers}
   }
   return p
 }

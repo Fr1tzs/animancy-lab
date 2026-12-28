@@ -7,8 +7,8 @@ let shotBuffer:CanvasRenderingContext2D|undefined
 
 // The camera samples a finished frame. Stroke coordinates and the editor's
 // pan/zoom never change. As with raster(), copy before yielding to another job.
-export function shotRaster(p:Project,i:number,key=shotAt(p,i),preview=false):HTMLCanvasElement{
-  const source=stageOutput(p,i,raster(p,i),preview)
+export function shotRaster(p:Project,i:number,key=shotAt(p,i),preview:boolean|'playback'=false):HTMLCanvasElement{
+  const source=stageOutput(p,i,raster(p,i,preview==='playback'),!!preview)
   if(key.x===0&&key.y===0&&key.zoom===100&&key.rotation===0)return source
   const out=shotBuffer??=document.createElement('canvas').getContext('2d')!
   if(out.canvas.width!==p.width||out.canvas.height!==p.height){
