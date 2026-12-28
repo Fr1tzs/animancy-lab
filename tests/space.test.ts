@@ -1,7 +1,7 @@
 import {test} from 'vitest'
 import {strict as assert} from 'node:assert'
 import {newStage,type StagePose,type Plane} from '../src/stage.ts'
-import {projectPoint,planePoint,unprojectPlane} from '../src/space.ts'
+import {createProjector,pointAtDepth,pointAtZ,projectPoint,planePoint,unprojectPlane} from '../src/space.ts'
 
 function roundTrip(plane:Plane,pose:StagePose){
   const w=1920,h=1080
@@ -18,7 +18,7 @@ function roundTrip(plane:Plane,pose:StagePose){
 test('Room prototype aligns camera-facing ink and pen input at every tested camera angle',()=>{
   const {plane,pose}=newStage()
   assert.deepEqual(planePoint({x:480,y:270},plane,pose,960,540),{x:0,y:2,z:0})
-  for(const yaw of [-40,0,40])for(const pitch of [-25,0,25])for(const depth of [-2,0,2]){
+  for(const yaw of [-180,-90,-40,0,40,90,180])for(const pitch of [-80,-25,0,25,80])for(const depth of [-2,0,2]){
     roundTrip({...plane,depth},{...pose,yaw,pitch,camera:{x:-2,y:4,z:-8}})
   }
 })
@@ -35,4 +35,21 @@ test('Ignore rays parallel to or pointing away from the plane',()=>{
   const {pose}=newStage(),pt={x:480,y:270},object={mode:'object' as const,depth:0}
   assert.equal(unprojectPlane(pt,object,{...pose,turn:90},960,540),undefined)
   assert.equal(unprojectPlane(pt,object,{...pose,object:{x:0,y:2,z:-2},scale:3,camera:{x:0,y:2,z:-4}},960,540),undefined)
+})
+
+test('view-depth dragging inverts perspective from the side, behind and overhead',()=>{
+  const w=1360,h=800
+  const {pose}=newStage()
+  for(const yaw of [-180,-90,0,90,180])for(const pitch of [-80,0,80]){
+    const camera={...pose,yaw,pitch,camera:{x:2,y:3.7,z:5.6}}
+    const project=createProjector(camera,w,h)
+    for(const depth of [.1,1.5,8]){
+      const pt={x:115.5,y:541.125}
+      const world=pointAtDepth(pt,camera,depth,w,h)
+      const back=project(world)
+      assert.deepEqual(back,projectPoint(world,camera,w,h))
+      assert.ok(Math.hypot(pt.x-back.x,pt.y-back.y,depth-back.depth)<1e-8)
+    }
+    if(Math.abs(yaw)===90)assert.equal(pointAtZ({x:w/2,y:h/2},camera,2,w,h),undefined)
+  }
 })

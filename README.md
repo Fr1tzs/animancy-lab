@@ -4,7 +4,7 @@ See [GitHub Pages setup](PAGES.md) for automatic tests and deployment. Open the 
 
 Track acceptance checks in the [development board](ROADMAP.md). See the [feature guide](FEATURES.md) for the current tools, controls, workflows and limitations. Use the [UI terminology glossary](UI-GLOSSARY.md) to name controls in mock-ups, feedback, bug reports and code reviews.
 
-Try **Pose** on the right toolbar. Drag the mannequin's joints, choose **Brush** on the left to draw over it, then choose **Done** for flat editing. See [Drawing in a room](FEATURES.md#drawing-in-a-room) for objects, lighting, camera and animation.
+Try **Pose** on the right toolbar. Drag a dot to pose the mannequin. Choose **Depth** or hold **Shift** and drag up to push away or down to pull closer. Drag empty space to orbit. **Frame doll** centers the view. Choose **Brush** on the left to draw over it, then **Done** for flat editing. See [Drawing in a room](FEATURES.md#drawing-in-a-room) for objects, lighting, camera and animation.
 
 **Older projects** keep sketches on ordinary layers with their saved visibility. Hide a sketch layer with its eye before exporting clean ink.
 
@@ -101,7 +101,7 @@ After `node offline.mjs`, run `node scripts/ink-check.cjs` and `node scripts/pla
 
 ## Room checks
 
-After building Animancy.html, run the room, plane, rig and stage-panel browser checks. Drag a prop and pose the doll. Verify undo, switch to Brush and confirm that drawing leaves the pose intact. Test an angled World drawing and a keyed run. Compare Final and Guide only exports and check that neither shows editing handles. On a physical tablet, compare both preview detail settings and confirm that the Pencil tip tracks the projected brush.
+After building Animancy.html, run the room, plane, rig and stage-panel browser checks. Run `node scripts/orbit-check.cjs` with Node 24 and Playwright to test viewport drags, keyboard orbit, side-view picking, undo, project reopening and a return to drawing. See [performance checks](PERFORMANCE.md) for rendering benchmarks. Drag a prop and pose the doll. Orbit to the side and rear, try Move and Depth, and center the doll again. Verify undo, switch to Brush and confirm that drawing leaves the pose intact. Test an angled World drawing and a keyed run. Compare Final and Guide only exports and check that neither shows editing handles. On a physical tablet, compare both preview detail settings and confirm that the Pencil tip tracks the projected brush.
 
 ## Studio checks
 

@@ -1,4 +1,4 @@
-import {newStage,setStage,keyStage,stageAt,type Stage,type StagePose} from './stage.ts'
+import {newStage,setStage,keyStage,stageAt,frameDoll,orbitDoll,defaultInclination,type BoneKey,type Stage,type StagePose} from './stage.ts'
 import type {State} from './project.ts'
 import {parseMesh} from './mesh.ts'
 
@@ -11,10 +11,14 @@ function stageClamp(value:number,low:number,high:number){
 export function flyStage(pose:StagePose,side:number,lift:number,forward:number):StagePose{
   const yaw=pose.yaw*Math.PI/180,pitch=pose.pitch*Math.PI/180
   const along=forward*Math.cos(pitch),{x,y,z}=pose.camera
+  // Retain the original front-room limits for old camera shots. A free
+  // camera moved behind the set must not jump to the front on a keypress.
+  const free=pose.orbit||x< -3||x>3||y<.5||y>4.5||z< -10||z> -4
+  const limit=(n:number,low:number,high:number)=>free?stageClamp(n,-32,32):stageClamp(n,low,high)
   return {...pose,camera:{
-    x:stageClamp(x+side*Math.cos(yaw)+along*Math.sin(yaw),-3,3),
-    y:stageClamp(y+lift+forward*Math.sin(pitch),.5,4.5),
-    z:stageClamp(z-side*Math.sin(yaw)+along*Math.cos(yaw),-10,-4)
+    x:limit(x+side*Math.cos(yaw)+along*Math.sin(yaw),-3,3),
+    y:limit(y+lift+forward*Math.sin(pitch),.5,4.5),
+    z:limit(z-side*Math.sin(yaw)+along*Math.cos(yaw),-10,-4)
   }}
 }
 
@@ -56,13 +60,19 @@ export function setupStagePanel(current:()=>State,commit:(s:State)=>void,paint:(
     </div>
     <div id="stageTools">
       <div id="stageDirect" hidden>
+        <div id="dollDrag" role="group" aria-label="Drag direction">
+          <button id="dragAcross" aria-pressed="true">Move</button>
+          <button id="dragDepth" aria-pressed="false" title="Drag up to move away, down to bring closer (Shift-drag)">Depth</button>
+        </div>
         <p id="stageHint"></p>
-        <button id="stageDraw">Draw</button>
+        <div class="stageRow">
+          <button id="frameDoll" title="Center the camera on the doll. Use arrow keys to orbit, Shift for smaller steps.">Frame doll</button>
+          <button id="stageDraw">Draw</button>
+        </div>
       </div>
       <div id="cameraControls">
         <button id="stageFly" title="Drag to look around. Use W A S D to fly and Q E to lower or lift.">Drag to look · WASD to fly · Q/E to lift</button>
         <div id="cameraSliders"></div>
-        <button id="resetCamera">Reset camera</button>
       </div>
       <div id="dollControls" hidden>
         <label><input type="checkbox" id="stageDollVisible"> Show pose doll</label>
@@ -101,6 +111,7 @@ export function setupStagePanel(current:()=>State,commit:(s:State)=>void,paint:(
         <button id="removeStage">Remove set</button>
       </div>
       <div class="stageShared">
+        <button id="resetCamera">Reset camera</button>
       <div class="stageRow">
         <button id="stageKey"></button>
         <select id="stageFinal" aria-label="3D output">
@@ -128,13 +139,26 @@ export function setupStagePanel(current:()=>State,commit:(s:State)=>void,paint:(
   const update=(patch:Partial<Stage>)=>commit(setStage(current(),{...stage(),...patch}))
   const sync:((room:Stage,p:StagePose)=>void)[]=[]
   const tabs=['Camera','Doll','Objects','Environment']
-  let selected='Camera',editing=false
+  let selected='Camera',editing=false,depthDrag=false
   function mode(){
     const room=current().project.stage
     if(panel.hidden||!editing||!room)return
     if(selected==='Doll'&&room.dollVisible)return 'doll'
+    if(selected==='Camera'&&room.dollVisible)return 'orbit'
     if(selected==='Objects'&&room.model!=='none')return 'object'
   }
+  function setDepth(value:boolean){
+    depthDrag=value
+    byId('dragAcross').setAttribute('aria-pressed',String(!value))
+    byId('dragDepth').setAttribute('aria-pressed',String(value))
+    byId('stageHint').textContent=selected==='Camera'?'Drag in the view to orbit around the doll.':
+      selected==='Objects'?'Drag the object to move it. Drag its labels to change the shape or distance.':
+      value?'Drag a joint or the body up to push it away, down to bring it closer. Drag empty space to orbit.':
+      'Drag a dot to pose. Drag the head to look around or the body to move. Drag empty space to orbit.'
+  }
+  byId('dragAcross').onclick=()=>setDepth(false)
+  byId('dragDepth').onclick=()=>setDepth(true)
+  byId('frameDoll').onclick=()=>commit(editStagePose(current(),frameDoll(pose())))
   function draw(){
     if(!editing)return
     editing=false
@@ -148,9 +172,7 @@ export function setupStagePanel(current:()=>State,commit:(s:State)=>void,paint:(
   function showTab(name:string){
     selected=name
     byId('stageLabel').textContent=name==='Doll'?'Pose doll':name==='Environment'?'Lighting':name
-    byId('stageHint').textContent=name==='Doll'?
-      'Drag the body to move it. Drag the dots to pose arms and legs.':
-      'Drag the object to move it. Drag its labels to change the shape or distance.'
+    setDepth(false)
     for(const tab of tabs){
       const control=byId('stage'+tab)
       const pane=byId(tab.toLowerCase()+'Controls')
@@ -159,7 +181,7 @@ export function setupStagePanel(current:()=>State,commit:(s:State)=>void,paint:(
       control.setAttribute('aria-controls',pane.id)
     }
   }
-  for(const tab of tabs)byId('stage'+tab).onclick=()=>open(tab)
+  for(const tab of tabs)byId('stage'+tab).onclick=()=>open(tab,true)
   showTab('Camera')
   const active=()=>!panel.hidden&&!!current().project.stage
   let lastState:State|undefined,lastTab='',lastEditing=false
@@ -178,8 +200,13 @@ export function setupStagePanel(current:()=>State,commit:(s:State)=>void,paint:(
     }
     if(!lastState)resize()
     lastState=state;lastTab=selected;lastEditing=editing
-    byId('stageDirect').hidden=!(selected==='Doll'&&room.dollVisible||selected==='Objects'&&room.model!=='none')
-    byId('stageDraw').textContent=mode()?'Draw on set':selected==='Doll'?'Pose in view':'Edit in view'
+    const withDoll=(selected==='Camera'||selected==='Doll')&&room.dollVisible
+    byId('stageDirect').hidden=!(withDoll||selected==='Objects'&&room.model!=='none')
+    byId('frameDoll').hidden=!withDoll
+    byId('dollDrag').hidden=mode()!=='doll'
+    byId('resetCamera').hidden=selected!=='Camera'&&selected!=='Doll'
+    byId('stageDraw').textContent=mode()?'Draw on set':
+      selected==='Camera'?'Orbit doll':selected==='Doll'?'Pose in view':'Edit in view'
     byId('stageHint').hidden=!mode()
     byId('resetDoll').hidden=!room.dollVisible
     byId('stageKey').textContent=state.project.frames[state.frame].stageKey?'Remove key':'Add key'
@@ -199,12 +226,12 @@ export function setupStagePanel(current:()=>State,commit:(s:State)=>void,paint:(
     const p=pose()
     for(const callback of sync)callback(room,p)
   }
-  function open(tab='Camera'){
+  function open(tab='Camera',direct=false){
     if(document.getElementById('shotControls')?.hidden===false)document.getElementById('closeShot')?.click()
     panel.hidden=false
     if(byId('stageTools').hidden)byId('foldStage').click()
     showTab(tab)
-    editing=tab==='Doll'||tab==='Objects'
+    editing=direct&&tab!=='Environment'
     // Opening a tool creates its subject only if absent. The first click
     // stays a single undo, including when it creates the set as well.
     const state=current()
@@ -305,7 +332,7 @@ export function setupStagePanel(current:()=>State,commit:(s:State)=>void,paint:(
   slider('planeControls','Depth','Depth',-2,2,.01,room=>room.plane.depth,depth=>
     setStage(current(),{...stage(),plane:{...stage().plane,depth}}))
   function positionSliders(target:'camera'|'object'|'doll',parent:string){
-    const limits=target==='camera'?[[-3,3],[.5,4.5],[-10,-4]]:[[-4,4],[0,5],[-2,5]]
+    const limits=target==='camera'?[[-32,32],[-32,32],[-32,32]]:[[-4,4],[0,5],[-2,5]]
     const axes=['x','y','z'] as const
     axes.forEach((axis,i)=>{
       const [min,max]=limits[i]
@@ -316,17 +343,20 @@ export function setupStagePanel(current:()=>State,commit:(s:State)=>void,paint:(
       })
     })
   }
-  function poseSlider(parent:string,property:Exclude<keyof StagePose,'camera'|'object'|'doll'>,
+  function poseSlider(parent:string,property:Exclude<keyof StagePose,'camera'|'object'|'doll'|'depthAngles'|'orbit'>,
     label:string,min=-180,max=180,step=1){
     const id=property[0].toUpperCase()+property.slice(1)
     slider(parent,id,label,min,max,step,(_,p)=>p[property]??0,value=>editStagePose(current(),{...pose(),[property]:value}))
   }
   positionSliders('camera','cameraSliders')
-  poseSlider('cameraSliders','yaw','Turn',-40,40)
-  poseSlider('cameraSliders','pitch','Tilt',-25,25)
+  poseSlider('cameraSliders','yaw','Turn',-180,180)
+  poseSlider('cameraSliders','pitch','Tilt',-80,80)
   poseSlider('cameraSliders','ease','Easing',0,100)
-  byId('resetCamera').onclick=()=>commit(editStagePose(current(),{...pose(),camera:newStage().pose.camera,yaw:0,pitch:0}))
+  byId('resetCamera').onclick=()=>commit(editStagePose(current(),{...pose(),camera:newStage().pose.camera,yaw:0,pitch:0,orbit:false}))
   positionSliders('doll','dollSliders')
+  poseSlider('dollSliders','bodyTurn','Turn body')
+  poseSlider('dollSliders','headTurn','Look',-90,90)
+  poseSlider('dollSliders','headTilt','Nod',-60,60)
   poseSlider('dollSliders','leftArm','Left arm')
   poseSlider('dollSliders','rightArm','Right arm')
   poseSlider('dollSliders','leftLeg','Left leg')
@@ -335,9 +365,21 @@ export function setupStagePanel(current:()=>State,commit:(s:State)=>void,paint:(
   poseSlider('dollSliders','rightElbow','R elbow')
   poseSlider('dollSliders','leftKnee','L knee')
   poseSlider('dollSliders','rightKnee','R knee')
+  // Keyboard-accessible equivalents of the direct depth gestures.
+  const depths:[BoneKey,string][]=[['leftArm','L arm'],['rightArm','R arm'],['leftElbow','L forearm'],['rightElbow','R forearm'],
+    ['leftLeg','L thigh'],['rightLeg','R thigh'],['leftKnee','L shin'],['rightKnee','R shin']]
+  const depthLabel=document.createElement('strong')
+  depthLabel.textContent='Bend in depth'
+  byId('dollSliders').append(depthLabel)
+  for(const [key,label] of depths){
+    slider('dollSliders','Depth'+key,label,-90,90,1,(_,p)=>p.depthAngles?.[key]??defaultInclination(key),value=>{
+      const p=pose()
+      return editStagePose(current(),{...p,depthAngles:{...p.depthAngles,[key]:value}})
+    })
+  }
   byId('resetDoll').onclick=()=>{
     const {doll,leftArm,rightArm,leftLeg,rightLeg}=newStage().pose
-    commit(editStagePose(current(),{...pose(),doll,leftArm,rightArm,leftLeg,rightLeg,
+    commit(editStagePose(current(),{...pose(),doll,bodyTurn:0,headTurn:0,headTilt:0,depthAngles:{},leftArm,rightArm,leftLeg,rightLeg,
       leftElbow:0,rightElbow:0,leftKnee:0,rightKnee:0}))
   }
   byId('resetObject').onclick=()=>{
@@ -357,8 +399,8 @@ export function setupStagePanel(current:()=>State,commit:(s:State)=>void,paint:(
   const aim=(e:PointerEvent)=>{
     if(!origin||origin.id!==e.pointerId||origin.state!==current())return
     return editStagePose(origin.state,{...origin.pose,
-      yaw:stageClamp(origin.pose.yaw+(e.clientX-origin.x)*.35,-40,40),
-      pitch:stageClamp(origin.pose.pitch-(e.clientY-origin.y)*.35,-25,25)})
+      yaw:stageClamp(origin.pose.yaw+(e.clientX-origin.x)*.35,-180,180),
+      pitch:stageClamp(origin.pose.pitch-(e.clientY-origin.y)*.35,-80,80)})
   }
   fly.onpointerdown=e=>{
     if(origin)return
@@ -383,6 +425,14 @@ export function setupStagePanel(current:()=>State,commit:(s:State)=>void,paint:(
     if(e.ctrlKey||e.metaKey||e.altKey)return
     e.stopPropagation()
     if(e.key==='Escape'){close();return}
+    if(e.target===byId('frameDoll')&&e.key.startsWith('Arrow')){
+      e.preventDefault()
+      const step=e.shiftKey?1:10
+      const dx=e.key==='ArrowRight'?step:e.key==='ArrowLeft'?-step:0
+      const dy=e.key==='ArrowUp'?step:e.key==='ArrowDown'?-step:0
+      commit(editStagePose(current(),orbitDoll(pose(),dx,dy)))
+      return
+    }
     if(e.target!==fly)return
     const key=e.key.toLowerCase()
     if(!['w','a','s','d','q','e'].includes(key))return
@@ -390,5 +440,5 @@ export function setupStagePanel(current:()=>State,commit:(s:State)=>void,paint:(
     const delta=(a:string,b:string)=>key===a ? .2 : key===b ? -.2 : 0
     commit(editStagePose(current(),flyStage(pose(),delta('d','a'),delta('e','q'),delta('w','s'))))
   }
-  return {active,refresh,mode,draw}
+  return {active,refresh,mode,draw,depth:()=>depthDrag}
 }

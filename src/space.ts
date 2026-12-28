@@ -2,14 +2,14 @@ import type {Plane,StagePose,Vec3} from './stage.ts'
 
 type ScreenPoint={x:number,y:number}
 const radians3D=(degrees:number)=>degrees*Math.PI/180
-const dot3D=(a:Vec3,b:Vec3)=>a.x*b.x+a.y*b.y+a.z*b.z
-const offset3D=(a:Vec3,b:Vec3,distance:number)=>({
+export const dot3D=(a:Vec3,b:Vec3)=>a.x*b.x+a.y*b.y+a.z*b.z
+export const offset3D=(a:Vec3,b:Vec3,distance:number)=>({
   x:a.x+b.x*distance,y:a.y+b.y*distance,z:a.z+b.z*distance
 })
 
 // Camera axes in world space. Positive yaw turns right and positive pitch
 // looks up. Only the final screen projection inverts Y.
-function cameraAxes(yaw:number,pitch:number){
+export function cameraAxes(yaw:number,pitch:number){
   const a=radians3D(yaw),b=radians3D(pitch)
   const c=Math.cos(a),s=Math.sin(a),u=Math.cos(b),v=Math.sin(b)
   return {
@@ -19,14 +19,23 @@ function cameraAxes(yaw:number,pitch:number){
   }
 }
 
+// Reuse a single camera basis when projecting a whole mesh or a row of
+// texture vertices. Capture the view, never the current editor or DOM.
+export function createProjector(pose:StagePose,width:number,height:number){
+  const {camera,yaw,pitch}=pose
+  const {forward,right,up}=cameraAxes(yaw,pitch)
+  return (pos:Vec3)=>{
+    const relative=offset3D(pos,camera,-1)
+    const depth=dot3D(relative,forward)
+    // The default lens covers 6.4 by 3.6 world units at a distance of six.
+    const magnification=6/Math.max(.01,depth)
+    return {x:width*(.5+dot3D(relative,right)*magnification/6.4),
+      y:height*(.5-dot3D(relative,up)*magnification/3.6),depth}
+  }
+}
+
 export function projectPoint(pos:Vec3,pose:StagePose,width:number,height:number){
-  const axes=cameraAxes(pose.yaw,pose.pitch)
-  const relative=offset3D(pos,pose.camera,-1)
-  const depth=dot3D(relative,axes.forward)
-  // The default lens covers 6.4 by 3.6 world units at a distance of six.
-  const magnification=6/Math.max(.01,depth)
-  return {x:width*(.5+dot3D(relative,axes.right)*magnification/6.4),
-    y:height*(.5-dot3D(relative,axes.up)*magnification/3.6),depth}
+  return createProjector(pose,width,height)(pos)
 }
 
 function drawingAxes(plane:Plane,pose:StagePose){
@@ -54,10 +63,16 @@ function cameraRay(pt:ScreenPoint,pose:StagePose,width:number,height:number){
   return offset3D(row,axes.right,(pt.x/width-.5)*6.4/6)
 }
 
-// Object and limb drags stay at their original world depth, even after
-// the camera has turned. Drawing planes can have a different orientation.
+// A ray has unit *forward* component. Scaling it by view depth keeps
+// a dragged joint on the same screen-facing plane, even from the side.
+export function pointAtDepth(pt:ScreenPoint,pose:StagePose,depth:number,width:number,height:number):Vec3{
+  return offset3D(pose.camera,cameraRay(pt,pose,width,height),depth)
+}
+
+// For tools constrained to a world Z plane, reject edge-on views.
 export function pointAtZ(pt:ScreenPoint,pose:StagePose,z:number,width:number,height:number){
   const ray=cameraRay(pt,pose,width,height)
+  if(Math.abs(ray.z)<1e-6)return
   const distance=(z-pose.camera.z)/ray.z
   if(!Number.isFinite(distance)||distance<.05)return
   return offset3D(pose.camera,ray,distance)

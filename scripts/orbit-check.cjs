@@ -1,0 +1,136 @@
+// Exercise real pointer capture, keyboard shortcuts, saved animation keys
+// and recovery from awkward camera angles. No test hook is shipped.
+const {chromium}=require('playwright')
+const assert=require('node:assert/strict')
+const {pathToFileURL}=require('node:url')
+const {resolve}=require('node:path')
+const {readFile}=require('node:fs/promises')
+const {poseJoints}=require('../src/models.ts')
+const {projectPoint}=require('../src/space.ts')
+
+async function test(){
+  const browser=await chromium.launch({channel:'chrome'})
+  try{
+    const p=await browser.newPage({viewport:{width:1440,height:900}})
+    const errors=[]
+    p.on('pageerror',e=>errors.push(e.message))
+    p.setDefaultTimeout(7500)
+    await p.goto(pathToFileURL(resolve('Animancy.html')).href)
+    const click=id=>p.click('#'+id)
+    const handle=name=>p.locator('[data-rig="'+name+'"]')
+    const paper=()=>p.locator('#paper').boundingBox()
+    const midpoint=async node=>{
+      const r=await node.boundingBox()
+      return {x:r.x+r.width/2,y:r.y+r.height/2}
+    }
+    const drag=async({x,y},dx,dy,steps=8)=>{
+      await p.mouse.move(x,y)
+      await p.mouse.down()
+      await p.mouse.move(x+dx,y+dy,{steps})
+      await p.mouse.up()
+    }
+    async function save(){
+      await click('save')
+      const [file]=await Promise.all([p.waitForEvent('download'),click('projectFile')])
+      return JSON.parse(await readFile(await file.path(),'utf8'))
+    }
+    const pose=async()=>(await save()).stage.pose
+    const project=async(q,v)=>{
+      const r=await paper()
+      const screen=projectPoint(v,q,r.width,r.height)
+      return {x:screen.x+r.x,y:screen.y+r.y}
+    }
+    await click('stageDoll')
+    await click('frameDoll')
+    await p.focus('#frameDoll')
+    await p.keyboard.press('ArrowRight')
+    await p.keyboard.press('Shift+ArrowUp')
+    const smallStep=await pose()
+    assert.equal(smallStep.yaw,10)
+    assert.equal(smallStep.pitch,1)
+    await p.focus('#frameDoll')
+    await p.keyboard.press('ArrowLeft')
+    await p.keyboard.press('Shift+ArrowDown')
+    const front=await pose()
+    assert.equal(front.yaw,0)
+    assert.equal(front.pitch,0)
+    const r=await paper()
+    const empty={x:r.x+.12*r.width,y:r.y+.2*r.height}
+    await drag(empty,r.width*.25,0)
+    const side=await pose()
+    assert(Math.abs(side.yaw-90)<1)
+    assert.deepEqual(poseJoints(front),poseJoints(side))
+    // Closely aligned hands must still be individually selectable.
+    for(const id of ['leftWrist','rightWrist','leftElbow','rightElbow','leftKnee','rightKnee','leftAnkle','rightAnkle']){
+      const point=await midpoint(handle(id))
+      assert.equal(await p.evaluate(({x,y})=>document.elementFromPoint(x,y)?.dataset.rig,point),id)
+    }
+    await drag(await midpoint(handle('leftWrist')),-65,-45)
+    const sidePose=await pose()
+    const wrist=q=>poseJoints(q).limbs[2].end
+    assert(Math.abs(wrist(sidePose).z-wrist(side).z)>.1)
+    await click('undo')
+    assert.deepEqual(await pose(),side)
+    await click('redo')
+    assert.deepEqual(await pose(),sidePose)
+    await click('dragDepth')
+    await drag(await midpoint(handle('leftWrist')),0,25)
+    const depth=await pose()
+    assert(wrist(depth).x<wrist(sidePose).x-.04)
+    await click('dragAcross')
+    await p.keyboard.down('Shift')
+    await drag(await midpoint(handle('leftWrist')),0,-20)
+    await p.keyboard.up('Shift')
+    const shifted=await pose()
+    assert(wrist(shifted).x>wrist(depth).x+.03)
+    await drag(await project(shifted,poseJoints(shifted).head),-34,-20)
+    const looked=await pose()
+    assert(looked.headTurn>0&&looked.headTilt>0)
+    await drag(await midpoint(handle('bodyTurn')),83,0)
+    const turned=await pose()
+    assert(turned.bodyTurn< -20)
+    await click('dragDepth')
+    await drag(await project(turned,poseJoints(turned).chest),0,32)
+    const moved=await pose()
+    assert(moved.doll.x<turned.doll.x-.1)
+    assert.deepEqual(moved.depthAngles,turned.depthAngles)
+    await click('undo')
+    assert.deepEqual(await pose(),turned)
+    await click('stageKey')
+    await click('stageCamera')
+    assert(await p.isHidden('#dollDrag'))
+    await drag(await midpoint(p.locator('#paper')),r.width*.25,r.height*.15)
+    const keyed=await save()
+    const key=keyed.frames[0].stageKey
+    assert(Math.abs(key.yaw)>176&&key.pitch< -20)
+    assert.deepEqual(keyed.stage.pose,turned)
+    assert.equal(keyed.assets.length,0)
+    await click('undo')
+    assert.deepEqual((await save()).frames[0].stageKey,turned)
+    await click('redo')
+    await click('stageDoll')
+    const source=await save()
+    await click('resetDoll')
+    await click('resetCamera')
+    const reset=(await save()).frames[0].stageKey
+    assert.deepEqual(reset.depthAngles,{})
+    assert.equal(reset.yaw,0)
+    assert.equal(reset.headTilt,0)
+    p.on('dialog',d=>d.accept())
+    const [open]=await Promise.all([p.waitForEvent('filechooser'),click('openFile')])
+    await open.setFiles({name:'Orbit.animancy',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(source))})
+    await p.waitForFunction(()=>document.querySelector('#documentName').textContent.includes('Orbit'))
+    assert.deepEqual((await save()).frames[0].stageKey,key)
+    await click('stageDoll')
+    await click('stageDraw')
+    assert(await p.isHidden('#rigHandles'))
+    const freshPaper=await paper()
+    await drag({x:freshPaper.x+80,y:freshPaper.y+80},42,20)
+    const drawn=await save()
+    assert(drawn.assets.length>0)
+    assert.deepEqual(drawn.frames[0].stageKey,key)
+    assert.deepEqual(errors,[])
+    console.log('Orbit, side picking, joint depth, Shift, head, turn, camera key, history, reset, reopening and drawing passed')
+  }finally{await browser.close()}
+}
+test().catch(e=>{console.error(e);process.exitCode=1})

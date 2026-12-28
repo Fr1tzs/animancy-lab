@@ -1,6 +1,6 @@
 import {figureJoints,figureMesh} from './mannequin.ts'
 import type {Vec3,StagePose,Stage} from './stage.ts'
-import {projectPoint} from './space.ts'
+import {createProjector} from './space.ts'
 
 const boxCorners=[
   {x:-1,y:-1,z:-1},{x:1,y:-1,z:-1},{x:1,y:-1,z:1},{x:-1,y:-1,z:1},
@@ -43,7 +43,7 @@ export function faceLight(a:Vec3,b:Vec3,c:Vec3,pose:StagePose,power:number){
 export const poseJoints=figureJoints
 
 type FigureSample={x:number,y:number,depth:number,shade:number}
-type FigureTile={surface:CanvasRenderingContext2D,image:ImageData,depth:Float32Array}
+type FigureTile={surface:CanvasRenderingContext2D,image:ImageData,depth:Float32Array,cols:number,rows:number}
 
 // Give the mannequin its own bounded depth buffer. This keeps crossing
 // limbs in order without drawing thousands of tiny paths on the main canvas.
@@ -51,11 +51,12 @@ function paintTriangle(tile:FigureTile,a:FigureSample,b:FigureSample,c:FigureSam
   const u=b.x-a.x,v=b.y-a.y,r=c.x-a.x,s=c.y-a.y
   const det=u*s-r*v
   if(det<=0||Math.min(a.depth,b.depth,c.depth)<.05)return
-  const {data,width,height}=tile.image
+  const {data,width}=tile.image
   const left=Math.max(0,Math.ceil(Math.min(a.x,b.x,c.x)))
-  const right=Math.min(width-1,Math.floor(Math.max(a.x,b.x,c.x)))
+  const right=Math.min(tile.cols-1,Math.floor(Math.max(a.x,b.x,c.x)))
   const top=Math.max(0,Math.ceil(Math.min(a.y,b.y,c.y)))
-  const bottom=Math.min(height-1,Math.floor(Math.max(a.y,b.y,c.y)))
+  const bottom=Math.min(tile.rows-1,Math.floor(Math.max(a.y,b.y,c.y)))
+  if(left>right||top>bottom)return
   const za=1/a.depth,zb=1/b.depth-za,zc=1/c.depth-za
   const sb=b.shade-a.shade,sc=c.shade-a.shade
   for(let y=top;y<=bottom;y++){
@@ -74,28 +75,59 @@ function paintTriangle(tile:FigureTile,a:FigureSample,b:FigureSample,c:FigureSam
   }
 }
 
+// Camera orbits reuse the posed mesh, normals and sample storage. The
+// second cache skips projection and shading when only the drawing changes.
+let posedFigure:{key:string,mesh:ReturnType<typeof figureMesh>,points:FigureSample[]}|undefined
 let figureTile:FigureTile|undefined
 let lastFigure:{key:string,x:number,y:number,w:number,h:number,ratio:number}|undefined
-function drawFigure(ctx:CanvasRenderingContext2D,joints:ReturnType<typeof poseJoints>,pose:StagePose,light:number,low:boolean){
+
+function clearFigureTile(tile:FigureTile,cols:number,rows:number){
+  tile.cols=cols
+  tile.rows=rows
+  const {data,width}=tile.image
+  if(cols*2>=width){
+    // A single bulk fill is faster for nearly full rows.
+    data.fill(0,0,rows*width*4)
+    tile.depth.fill(0,0,rows*width)
+  }else{
+    for(let y=0;y<rows;y++){
+      const start=y*width
+      data.fill(0,start*4,(start+cols)*4)
+      tile.depth.fill(0,start,start+cols)
+    }
+  }
+}
+
+function drawFigure(ctx:CanvasRenderingContext2D,pose:StagePose,light:number,low:boolean){
   const {width,height}=ctx.canvas
-  const {camera,doll}=pose
-  // Drawing and editing props do not invalidate a stationary figure.
-  const key=[width,height,low,light,camera.x,camera.y,camera.z,pose.yaw,pose.pitch,
-    doll.x,doll.y,doll.z,pose.leftArm,pose.rightArm,pose.leftLeg,pose.rightLeg,
-    pose.leftElbow,pose.rightElbow,pose.leftKnee,pose.rightKnee].join(',')
+  const {camera,doll,depthAngles:d}=pose
+  const meshKey=[low,doll.x,doll.y,doll.z,pose.bodyTurn,pose.headTurn,pose.headTilt,
+    pose.leftArm,pose.rightArm,pose.leftLeg,pose.rightLeg,pose.leftElbow,pose.rightElbow,pose.leftKnee,pose.rightKnee,
+    d?.leftArm,d?.rightArm,d?.leftLeg,d?.rightLeg,d?.leftElbow,d?.rightElbow,d?.leftKnee,d?.rightKnee].join(',')
+  const key=[meshKey,width,height,light,camera.x,camera.y,camera.z,pose.yaw,pose.pitch].join(',')
   if(lastFigure?.key!==key){
-    const {vertices,indices}=figureMesh(joints,low)
+    if(posedFigure?.key!==meshKey){
+      const mesh=figureMesh(poseJoints(pose),low)
+      const points=posedFigure?.points.length===mesh.vertices.length?posedFigure.points:
+        mesh.vertices.map(()=>({x:0,y:0,depth:0,shade:0}))
+      posedFigure={key:meshKey,mesh,points}
+    }
+    const {mesh:{vertices,indices},points}=posedFigure
+    const project=createProjector(pose,width,height)
     let x=width,y=height,right=0,bottom=0
-    const points=vertices.map(v=>{
-      const p=projectPoint(v,pose,width,height)
+    for(let i=0;i<vertices.length;i++){
+      const v=vertices[i],p=project(v),point=points[i]
+      point.x=p.x
+      point.y=p.y
+      point.depth=p.depth
+      point.shade=v.shade*(.26+.01*light)
       if(p.depth>.05){
         x=Math.min(x,p.x)
         y=Math.min(y,p.y)
         right=Math.max(right,p.x)
         bottom=Math.max(bottom,p.y)
       }
-      return {...p,shade:v.shade*(.26+.01*light)}
-    })
+    }
     x=Math.max(0,Math.floor(x)-1)
     y=Math.max(0,Math.floor(y)-1)
     const w=Math.min(width,Math.ceil(right)+1)-x,h=Math.min(height,Math.ceil(bottom)+1)-y
@@ -107,15 +139,14 @@ function drawFigure(ctx:CanvasRenderingContext2D,joints:ReturnType<typeof poseJo
       const surface=document.createElement('canvas').getContext('2d')!
       const cols=surface.canvas.width=Math.ceil(w*ratio/128)*128
       const rows=surface.canvas.height=Math.ceil(h*ratio/128)*128
-      figureTile={surface,image:surface.createImageData(cols,rows),depth:new Float32Array(cols*rows)}
+      figureTile={surface,image:surface.createImageData(cols,rows),depth:new Float32Array(cols*rows),cols,rows}
     }
     for(const p of points){
       p.x=(p.x-x)*ratio-.5
       p.y=(p.y-y)*ratio-.5
     }
     const tile=figureTile
-    tile.image.data.fill(0)
-    tile.depth.fill(0)
+    clearFigureTile(tile,w*ratio,h*ratio)
     for(let i=0;i<indices.length;i+=3){
       paintTriangle(tile,points[indices[i]],points[indices[i+1]],points[indices[i+2]])
     }
@@ -128,14 +159,13 @@ function drawFigure(ctx:CanvasRenderingContext2D,joints:ReturnType<typeof poseJo
 
 export function drawObjects(ctx:CanvasRenderingContext2D,stage:Stage,pose:StagePose,low:boolean){
   const {width,height}=ctx.canvas
-  const project=(p:Vec3)=>projectPoint(p,pose,width,height)
+  const project=createProjector(pose,width,height)
   const mesh=meshPose(stage,pose,low)
-  const joints=stage.dollVisible?poseJoints(pose):undefined
   ctx.save()
   ctx.lineJoin='round'
   ctx.lineCap='round'
 
-  function polygon(points:ReturnType<typeof projectPoint>[]){
+  function polygon(points:ReturnType<typeof project>[]){
     ctx.beginPath()
     for(const pt of points)ctx.lineTo(pt.x,pt.y)
     ctx.closePath()
@@ -152,7 +182,7 @@ export function drawObjects(ctx:CanvasRenderingContext2D,stage:Stage,pose:StageP
   }
   if(stage.shadow){
     if(mesh)shadow(pose.object,pose.scale*1.25,pose.scale)
-    if(joints)shadow(pose.doll,.56,.26)
+    if(stage.dollVisible)shadow(pose.doll,.56,.26)
   }
 
   function drawMesh(){
@@ -179,7 +209,7 @@ export function drawObjects(ctx:CanvasRenderingContext2D,stage:Stage,pose:StageP
   }
 
   function drawDoll(){
-    if(joints)drawFigure(ctx,joints,pose,stage.light,low)
+    if(stage.dollVisible)drawFigure(ctx,pose,stage.light,low)
   }
   // Depth order between models follows the camera, including sideways views.
   if(project(pose.object).depth>project(pose.doll).depth){drawMesh();drawDoll()}

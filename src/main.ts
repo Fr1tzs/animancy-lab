@@ -661,8 +661,8 @@ function startInput(e:PointerEvent,pan:boolean){
   const mode=stagePanel.mode()
   drag=pan||(!mode&&tool==='pan')||space||e.button===1
   if(!drag&&mode&&!shot.inCamera()){
-    if(!rig.begin(book.current,mode,coords(e),e.target as HTMLElement)){
-      status(mode==='doll'?'Drag the body or a joint to pose. Choose Brush to draw.':'Drag the object or a label. Choose Brush to draw.')
+    if(!rig.begin(book.current,mode,coords(e),e.target as HTMLElement,e.shiftKey||stagePanel.depth())){
+      status('Drag the object or a label. Choose Brush to draw.')
       return false
     }
   }else if(!drag){

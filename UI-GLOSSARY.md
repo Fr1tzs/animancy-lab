@@ -286,13 +286,17 @@ The **right toolbar** opens the 3D tools. **Animation > 3D Set** and the **3D Se
 | Preferred name | What it does | Code |
 | --- | --- | --- |
 | Objects | Show a prop. Drag it to move it or use the Turn, Size, Stretch and Depth handles. | `#stageObjects` |
-| Pose | Show the mannequin. Drag the body to move it or drag elbow, knee, wrist and ankle dots to pose it. | `#stageDoll` |
-| Camera | Move and aim the 3D camera. The 2D camera has separate controls. | `#stageCamera` |
+| Pose | Show the mannequin. Drag its torso to move, its head to look around or empty space to orbit. | `#stageDoll` |
+| Joint dots and Turn | Orange dots move wrists and ankles. Blue dots guide elbows and knees. Lines connect crowded dots to their joints. Turn rotates the body. | `#rigHandles`, `#rigLeaders` |
+| Move / Depth | Drag across the screen or drag up to push away and down to pull closer. Shift-drag also moves in depth. Only shown while posing. | `#dragAcross`, `#dragDepth`, `#stageHint` |
+| Frame doll | Center the doll in Pose or Camera. When focused, arrow keys orbit. Shift makes the steps smaller. | `#frameDoll` |
+| Reset pose / Reset camera | Restore the starting doll pose or the original camera independently. | `#resetDoll`, `#resetCamera` |
+| Camera | Drag anywhere in the view to orbit a visible doll. The look pad aims in place. The 2D camera has separate controls. | `#stageCamera`, `#stageFly` |
 | Light | Set room color, lighting and shadows. | `#stageEnvironment` |
 | Fine adjustments | Optional sliders for the selected prop or doll. | `#objectFine`, `#dollFine` |
-| Draw on set | Switch between drawing and editing the model in the viewport. | `#stageDraw` |
+| Draw on set | Return to drawing. The button changes to Pose in view, Orbit doll or Edit in view to resume editing. | `#stageDraw` |
 | Drawing plane | Position all drawings and onion skins with Draw on, Depth and Snap. | `#stagePlane`, `#stageSnap` |
-| Set key | Record the camera, prop and figure together on a drawing. | `#stageKey` |
+| Add key / Remove key | Record or remove the camera, prop and figure together on a drawing. | `#stageKey` |
 | 3D output | Guide only excludes the room and models from export. Final includes them. | `#stageFinal` |
 
 ## Studio menu

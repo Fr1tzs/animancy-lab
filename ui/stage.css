@@ -27,7 +27,16 @@ main:has(#stagePanel:not([hidden])) { grid-template-columns:auto minmax(0,1fr) a
 #stagePanel .stageShared { margin-top:10px; padding-top:8px; border-top:1px solid #afc7da }
 #stagePanel #stageDirect { margin:9px 0; padding:9px; border-radius:9px; background:#d9effb }
 #stageHint { margin:0 0 8px; line-height:1.35 }
-#stageDraw { width:100% }
+#stageDirect #stageDraw, #frameDoll { flex:1 0 auto }
+#dollDrag { display:flex; gap:4px; margin-bottom:8px }
+#dollDrag button { flex:1 }
+#dollDrag button[aria-pressed=true] { background:var(--pressed); box-shadow:var(--active); font-weight:600 }
+#stagePanel #resetCamera { width:100%; margin:1px 0 6px }
+#rigLeaders { position:absolute; inset:0; pointer-events:none }
+#rigLeaders i { position:absolute; height:2px; transform-origin:left center; background:#145371; box-shadow:0 0 0 1px #fff9 }
+#rigHandles[data-drag=orbit] span { opacity:.45 }
+main:has(#dragDepth[aria-pressed=true]) #rigHandles span:empty { cursor:ns-resize }
+#rigHandles span[data-rig=bodyTurn] { cursor:ew-resize }
 #stagePanel summary { cursor:pointer; margin:8px 0; padding:5px 0; font-weight:600; color:var(--navy) }
 .history-rail { min-height:0; overflow-y:auto; overflow-x:hidden }
 #stageTabs { display:flex; flex-direction:column; align-items:center; gap:4px; margin-bottom:auto; color:var(--navy) }
@@ -44,6 +53,7 @@ main:has(#stagePanel:not([hidden])) { grid-template-columns:auto minmax(0,1fr) a
 #rigHandles span:empty { width:15px; height:15px; padding:0; background:#007498 }
 #rigHandles span:is([data-rig$=Ankle],[data-rig$=Wrist]) { background:#c65615 }
 #rigHandles span::before { content:""; position:absolute; inset:-6px; border-radius:16px }
+#rigHandles span:empty::before { inset:-11px }
 #rigHandles span:hover { box-shadow:0 0 0 3px #53eaf7,0 1px 8px #21324b87 }
 @media(max-height:740px){
   #stageTabs { gap:1px }

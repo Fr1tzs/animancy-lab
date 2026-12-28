@@ -21,7 +21,7 @@ test('OBJ import validates license, geometry limits and untrusted saved models',
       {...mesh,vertices:[...mesh.vertices,{x:Infinity,y:0,z:0}]}])assert.equal(validMesh(broken),false)
 })
 
-import {newStage} from '../src/stage.ts'
+import {newStage,type Vec3} from '../src/stage.ts'
 import {meshPose,faceLight} from '../src/models.ts'
 test('box and imported geometry use the same object-space transforms as drawing planes',()=>{
   const stage=newStage()
@@ -57,7 +57,7 @@ test('doll limbs pivot about fixed joints and retain length independent of the c
   assert.ok(Math.abs(first.limbs[1].end.y-.09)<.0001)
 })
 
-import {figureMesh,limbLengths} from '../src/mannequin.ts'
+import {figureMesh,limbLengths,boneLengths} from '../src/mannequin.ts'
 
 test('relative bends change only the knee or elbow descendant and preserve limb lengths',()=>{
   const {pose}=newStage()
@@ -87,4 +87,79 @@ test('pose mesh has depth, bounded topology and finite smooth light at both deta
     assert.ok(vertices.some(v=>v.z<pose.doll.z-.1))
     assert.ok(vertices.some(v=>v.shade>.8))
   }
+})
+
+const distance3=(a:Vec3,b:Vec3)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)
+const almost=(actual:number,expected:number)=>assert.ok(Math.abs(actual-expected)<1e-10,actual+' != '+expected)
+
+test('old poses keep their precise wrist and ankle positions until depth is edited',()=>{
+  const pose={...newStage().pose,leftArm:31,rightLeg:-36,leftElbow:-54,rightKnee:71}
+  const joints=poseJoints(pose)
+  for(const [i,heading,bend] of [[1,-36,71],[2,31,-54]]){
+    const {root,mid,end,arm}=joints.limbs[i]
+    const a=heading*Math.PI/180,b=(heading+bend)*Math.PI/180
+    const upper=arm?.37:.49,lower=arm?.33:.46
+    assert.deepEqual(mid,{x:root.x+upper*Math.sin(a),y:root.y-upper*Math.cos(a),z:root.z-(arm?.04:.035)})
+    assert.deepEqual(end,{x:mid.x+lower*Math.sin(b),y:mid.y-lower*Math.cos(b),z:root.z-(arm?.08:0)})
+    const [first,second]=boneLengths(arm)
+    almost(distance3(root,mid),first)
+    almost(distance3(mid,end),second)
+  }
+  const flat=poseJoints({...pose,depthAngles:{leftArm:0,leftElbow:0}}).limbs[2]
+  assert.equal(flat.mid.z,flat.root.z)
+  assert.equal(flat.end.z,flat.root.z)
+})
+
+test('all eight segments have independent inclinations and retain 3D lengths at the poles',()=>{
+  const pose={...newStage().pose,leftElbow:85,rightKnee:-125}
+  const depthAngles={leftLeg:90,leftKnee:-90,rightLeg:45,rightKnee:37,leftArm:-90,leftElbow:90,rightArm:12,rightElbow:-43}
+  const joints=poseJoints({...pose,depthAngles})
+  const angles=[[90,-90],[45,37],[-90,90],[12,-43]]
+  for(const [i,{arm,mid,end,root}] of joints.limbs.entries()){
+    const [upper,lower]=boneLengths(arm)
+    almost(distance3(root,mid),upper)
+    almost(distance3(mid,end),lower)
+    almost(mid.z-root.z,upper*Math.sin(angles[i][0]*Math.PI/180))
+    almost(end.z-mid.z,lower*Math.sin(angles[i][1]*Math.PI/180))
+  }
+  const partial=poseJoints({...pose,depthAngles:{leftArm:-90}}).limbs[2]
+  almost(partial.end.z-partial.mid.z,-.04)
+  for(const low of [false,true]){
+    const mesh=figureMesh(joints,low)
+    for(const v of mesh.vertices){
+      assert.ok([v.x,v.y,v.z,v.shade].every(Number.isFinite))
+      almost(Math.hypot(v.nx,v.ny,v.nz),1)
+    }
+  }
+})
+
+test('body yaw rotates every profile and normal rigidly about the base',()=>{
+  const pose={...newStage().pose,depthAngles:{rightArm:90,leftLeg:37},headTilt:16}
+  const original=figureMesh(poseJoints(pose),false)
+  const turned=figureMesh(poseJoints({...pose,bodyTurn:90}),false)
+  const base=pose.doll
+  for(const [i,v] of turned.vertices.entries()){
+    const before=original.vertices[i]
+    almost(v.x,base.x+before.z-base.z)
+    almost(v.y,before.y)
+    almost(v.z,base.z-before.x+base.x)
+    almost(v.nx,before.nz)
+    almost(v.ny,before.ny)
+    almost(v.nz,-before.nx)
+  }
+})
+
+test('head yaw is relative to the body and a positive tilt lifts the face without moving arms',()=>{
+  const pose={...newStage().pose,bodyTurn:50}
+  const straight=poseJoints(pose)
+  const nod=poseJoints({...pose,headTurn:-50,headTilt:30})
+  assert.deepEqual(nod.limbs,straight.limbs)
+  assert.deepEqual(nod.neck,straight.neck)
+  almost(nod.face.back.x,0)
+  almost(-nod.face.back.y,.5)
+  almost(-nod.face.back.z,-Math.cos(Math.PI/6))
+  const headVertices=figureMesh(nod,false).vertices.filter(v=>distance3(v,nod.head)<.17)
+  const forward=(v:Vec3)=>.5*(v.y-nod.head.y)-Math.cos(Math.PI/6)*(v.z-nod.head.z)
+  const nose=headVertices.reduce((best,v)=>forward(v)>forward(best)?v:best)
+  assert.ok(nose.y>nod.head.y&&nose.z<nod.head.z)
 })

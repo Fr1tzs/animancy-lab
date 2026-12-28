@@ -26,6 +26,20 @@ The script instruments only an in-memory copy of the standalone build. No benchm
 - Heap growth compares Chrome's used JavaScript heap after forced garbage collection before and after loading. Canvas MiB estimates four bytes per pixel for the drawing surface, composition buffers, cached and spare frames, and attached thumbnails. These separate measures do not capture peak process memory, GPU copies or actual resident memory.
 - Encoding creates an editable project Blob. Decoding reads and validates it. Neither includes file picker time or disk I/O. Refresh excludes deferred thumbnails. The bucket test fills a transparent 1080p surface with and without Close gaps, excluding canvas readback and history.
 
+## Posing and orbiting, December 28, 2026
+
+Run `node offline.mjs` and then `node scripts/orbit-performance.cjs Animancy.html`. For comparison, pass the earlier standalone HTML as the first argument and the current HTML as the second. Run without other browser checks competing for time.
+
+Chrome 159.0.8154.113 on Windows, software Canvas at 1920 by 1080. Three trials of 24 views moved the camera, doll and box over twelve ink strokes. The test supplies the same camera path directly to both renderers. The previous build (`ea75177`) could not reach all these angles through its controls and ignores the new limb depths. Times include canvas readback. They exclude pointer delivery, controls and display refresh.
+
+| Drawing plane | Median drag, ms before / after | 95th percentile drag, ms before / after | Median release, ms before / after |
+| --- | ---: | ---: | ---: |
+| Camera | 11.8 / 4.5 | 13.6 / 6.5 | 25.2 / 8.3 |
+| World | 19.1 / 13.0 | 21.6 / 16.5 | 65.0 / 40.6 |
+| Object | 14.1 / 8.2 | 17.2 / 11.8 | 41.2 / 22.8 |
+
+Camera-facing ink at the default depth takes a single draw. During drags, oblique ink uses a projection up to 960 pixels wide. At normal detail the released images matched export pixel for pixel in the three test views. The check also covers wall and floor cutaways and near-edge-on projections. World remains the most expensive. Its 16.5 ms tail leaves little room for other work in a 60 Hz refresh, and the restored shadows and fine projection on release can take more than two refreshes. These times do not predict frame rate on a particular device.
+
 ## Desktop drawing and 3D editing, December 28, 2026
 
 Windows Chrome 159.0.8154.113. The standard run used the same seven fixtures before and after. The baseline is GitHub commit `e479a97`. Each value below is the median of three trials. Latency is in milliseconds. Higher is better for playhead changes per second only.

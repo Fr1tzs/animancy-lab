@@ -1,22 +1,59 @@
-import type {StagePose,Vec3} from './stage.ts'
+import {defaultInclination,type BoneKey,type StagePose,type Vec3} from './stage.ts'
 
-// The horizontal/vertical axes below are in the room, independent of the
-// camera. Moving a wrist bends its forearm relative to the upper arm.
+// Early files recorded projected lengths and a small depth offset. Retain
+// those endpoints exactly, including across a save with no depth edits.
 export const limbLengths={arm:[.37,.33],leg:[.49,.46]} as const
+const depthSteps={arm:[-.04,-.04],leg:[-.035,.035]} as const
+export function boneLengths(arm:boolean):[number,number]{
+  const kind=arm?'arm':'leg'
+  const [a,b]=limbLengths[kind],[z1,z2]=depthSteps[kind]
+  return [Math.hypot(a,z1),Math.hypot(b,z2)]
+}
+
+// Rotate a profile in its local XY plane, incline its downward axis into
+// depth, then turn the entire body about Y. Deriving the transverse axis
+// from heading keeps it well-defined even when a bone points straight at Z.
+function figureAxes(turn:number,heading=0,inclination=0){
+  const a=heading*Math.PI/180,b=inclination*Math.PI/180,t=turn*Math.PI/180
+  const c=Math.cos(a),s=Math.sin(a),u=Math.cos(b),v=Math.sin(b)
+  const cos=Math.cos(t),sin=Math.sin(t)
+  const rotate=(x:number,y:number,z:number)=>({x:x*cos+z*sin,y,z:z*cos-x*sin})
+  return {right:rotate(c,s,0),up:rotate(-s*u,c*u,-v),back:rotate(-s*v,c*v,u)}
+}
+
 export function figureJoints(pose:StagePose){
-  const base=pose.doll
-  const joint=(x:number,y:number,z=0)=>({x:base.x+x,y:base.y+y,z:base.z+z})
-  function limb(side:number,arm:boolean,angle:number,bend=0){
+  const base=pose.doll,turn=pose.bodyTurn??0
+  const body=figureAxes(turn)
+  // The face points along local -Z, so a positive nod lifts the chin.
+  const face=figureAxes(turn+(pose.headTurn??0),0,-(pose.headTilt??0))
+  const joint=(x:number,y:number,z=0)=>({
+    x:base.x+body.right.x*x+body.back.x*z,y:base.y+y,z:base.z+body.right.z*x+body.back.z*z
+  })
+  function limb(side:number,arm:boolean,upper:BoneKey,lower:BoneKey){
     const root=arm?joint(.255*side,1.69):joint(.115*side,1.04)
-    const [upper,lower]=arm?limbLengths.arm:limbLengths.leg
-    const a=angle*Math.PI/180,b=(angle+bend)*Math.PI/180
-    const mid={x:root.x+upper*Math.sin(a),y:root.y-upper*Math.cos(a),z:root.z-(arm?.04:.035)}
-    const end={x:mid.x+lower*Math.sin(b),y:mid.y-lower*Math.cos(b),z:root.z-(arm?.08:0)}
-    return {root,mid,end,arm,side}
+    const lengths=boneLengths(arm)
+    const angle=pose[upper]??0,bend=pose[lower]??0
+    function segment(from:Vec3,key:BoneKey,heading:number,index:0|1){
+      const depth=pose.depthAngles?.[key]
+      const axes=figureAxes(turn,heading,depth??defaultInclination(key))
+      if(depth===undefined&&!turn){
+        const kind=arm?'arm':'leg'
+        const a=heading*Math.PI/180,r=limbLengths[kind][index]
+        // Legacy wrist and ankle depth was measured from the root.
+        const z=index===1&&pose.depthAngles?.[upper]===undefined?
+          root.z-(arm?.08:0):from.z+depthSteps[kind][index]
+        return {axes,tip:{x:from.x+r*Math.sin(a),y:from.y-r*Math.cos(a),z}}
+      }
+      const length=lengths[index],{up}=axes
+      return {axes,tip:{x:from.x-length*up.x,y:from.y-length*up.y,z:from.z-length*up.z}}
+    }
+    const first=segment(root,upper,angle,0)
+    const second=segment(first.tip,lower,angle+bend,1)
+    return {root,mid:first.tip,end:second.tip,arm,side,upperAxes:first.axes,lowerAxes:second.axes}
   }
-  return {head:joint(0,1.98,-.015),neck:joint(0,1.79),chest:joint(0,1.53),hip:joint(0,1.04),
-    limbs:[limb(-1,false,pose.leftLeg,pose.leftKnee),limb(1,false,pose.rightLeg,pose.rightKnee),
-           limb(-1,true,pose.leftArm,pose.leftElbow),limb(1,true,pose.rightArm,pose.rightElbow)]}
+  return {body,face,head:joint(0,1.98,-.015),neck:joint(0,1.79),chest:joint(0,1.53),hip:joint(0,1.04),
+    limbs:[limb(-1,false,'leftLeg','leftKnee'),limb(1,false,'rightLeg','rightKnee'),
+           limb(-1,true,'leftArm','leftElbow'),limb(1,true,'rightArm','rightElbow')]}
 }
 
 // Each part is a stack of elliptical cross-sections in joint-local space.
@@ -125,23 +162,25 @@ function profileMesh(rings:Section[],sides:number){
 }
 
 export function figureMesh(joints:ReturnType<typeof figureJoints>,low:boolean){
-  const vertices:(Vec3 & {shade:number})[]=[],indices:number[]=[]
-  function part(profile:Section[],origin:Vec3,tone=1,side=1,from?:Vec3,to?:Vec3){
+  const vertices:(SurfaceVertex & {shade:number})[]=[],indices:number[]=[]
+  function part(profile:Section[],origin:Vec3,axes:ReturnType<typeof figureAxes>,tone=1,side=1){
     const mesh=profileMesh(profile,low?8:16)
-    const dx=from&&to?to.x-from.x:0,dy=from&&to?from.y-to.y:1
-    const length=Math.hypot(dx,dy),sin=dx/length,cos=dy/length
-    const slope=from&&to?(to.z-from.z)/length:0
+    const {right,up,back}=axes
     const start=vertices.length
     for(const v of mesh.vertices){
-      const x=origin.x+side*v.x*cos+v.y*sin
-      const y=origin.y+side*v.x*sin-v.y*cos
-      const z=origin.z+v.z+v.y*slope
-      const nx=side*v.nx*cos-v.ny*sin,ny=side*v.nx*sin+v.ny*cos
-      const key=Math.max(0,-.45*nx+.65*ny-.61*v.nz)
-      const rim=Math.max(0,.9*nx+.37*ny+.23*v.nz)
-      const sheen=Math.max(0,-.24*nx+.36*ny-.9*v.nz)
+      // Profiles measure distances down a bone, normals use positive Y up.
+      // A rigid basis transforms both without shearing the cross-sections.
+      const x=origin.x+side*v.x*right.x-v.y*up.x+v.z*back.x
+      const y=origin.y+side*v.x*right.y-v.y*up.y+v.z*back.y
+      const z=origin.z+side*v.x*right.z-v.y*up.z+v.z*back.z
+      const nx=side*v.nx*right.x+v.ny*up.x+v.nz*back.x
+      const ny=side*v.nx*right.y+v.ny*up.y+v.nz*back.y
+      const nz=side*v.nx*right.z+v.ny*up.z+v.nz*back.z
+      const key=Math.max(0,-.45*nx+.65*ny-.61*nz)
+      const rim=Math.max(0,.9*nx+.37*ny+.23*nz)
+      const sheen=Math.max(0,-.24*nx+.36*ny-.9*nz)
       const shade=tone*(.18+.68*key+.28*rim+.22*sheen**16)
-      vertices.push({x,y,z,shade})
+      vertices.push({x,y,z,nx,ny,nz,shade})
     }
     // Mirroring the sideways offset also reverses triangle winding.
     for(let i=0;i<mesh.indices.length;i+=3){
@@ -149,22 +188,23 @@ export function figureMesh(joints:ReturnType<typeof figureJoints>,low:boolean){
       indices.push(start+a,start+(side>0?b:c),start+(side>0?c:b))
     }
   }
-  part(skull,joints.head)
+  const {face,body}=joints
+  part(skull,joints.head,face)
   if(!low){
-    part(nose,joints.head)
-    part(ear,joints.head,.9,-1)
-    part(ear,joints.head,.9,1)
+    part(nose,joints.head,face)
+    part(ear,joints.head,face,.9,-1)
+    part(ear,joints.head,face,.9,1)
   }
-  part(throat,joints.neck,.84)
-  part(ribcage,joints.chest)
-  part(waist,joints.chest,.89)
-  part(pelvis,joints.hip)
-  for(const {root,mid,end,arm,side} of joints.limbs){
-    part(arm?upperArm:thigh,root,1,side,root,mid)
-    part(arm?elbowJoint:kneeJoint,mid,.71)
-    part(arm?forearm:shin,mid,1,side,mid,end)
-    part(arm?palm:foot,end,.91,side,mid,end)
-    if(arm&&!low)part(thumb,end,.86,side,mid,end)
+  part(throat,joints.neck,body,.84)
+  part(ribcage,joints.chest,body)
+  part(waist,joints.chest,body,.89)
+  part(pelvis,joints.hip,body)
+  for(const {root,mid,end,arm,side,upperAxes,lowerAxes} of joints.limbs){
+    part(arm?upperArm:thigh,root,upperAxes,1,side)
+    part(arm?elbowJoint:kneeJoint,mid,upperAxes,.71)
+    part(arm?forearm:shin,mid,lowerAxes,1,side)
+    part(arm?palm:foot,end,lowerAxes,.91,side)
+    if(arm&&!low)part(thumb,end,lowerAxes,.86,side)
   }
   return {vertices,indices}
 }
