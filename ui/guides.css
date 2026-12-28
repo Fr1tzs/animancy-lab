@@ -1,0 +1,27 @@
+#guideOverlay {
+  position:absolute;
+  left:50%;
+  top:50%;
+  overflow:hidden;
+  pointer-events:none;
+  fill:none;
+}
+#guideOverlay:empty { display:none }
+#gridLines { stroke:#538aae; stroke-opacity:.42 }
+#perspectiveLines { stroke:#ae6214; stroke-opacity:.58 }
+#mirrorLines { stroke:#ae2886; stroke-opacity:.82 }
+
+#guideSettings {
+  width:min(346px,95vw);
+  margin-right:clamp(8px,4vw,60px);
+  margin-left:auto;
+}
+#guideSettings::backdrop { background:#10254412 }
+#guideSettings form { display:grid; gap:6px; padding:12px }
+#guideSettings label, #guideSettings form > div:last-child { display:flex; gap:8px; min-height:42px; align-items:center }
+#guideSettings input[type=checkbox] { width:22px; height:22px }
+#guideSettings :is(select,button,input[type=range]) { font:inherit; min-height:40px; margin-left:auto }
+#guideSettings input[type=range] { width:50%; touch-action:none }
+#guideSettings select { padding-inline:4px; color:var(--dark) }
+#guideSettings button { flex:1 }
+#guideSettings p { line-height:1.4; margin:4px 0 8px }

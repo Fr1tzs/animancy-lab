@@ -1,3 +1,4 @@
+import {compositionPlan,needsComposition} from './compositing.ts'
 import {nibPoint} from './strokes.ts'
 import type {Project,Stroke,Sample,Frame,Cel,Rect,Patch} from './project.ts'
 import {pixelPayload,unpackPixels,maskSelection,selectionCuts,type Lasso} from './selection.ts'
@@ -49,7 +50,7 @@ function stamp(line:Stroke,target=layerBuffer,mask=ink,scale=1,area?:Rect){
     target.save();target.clip(path)
   }
   target.globalAlpha=line.opacity
-  target.globalCompositeOperation=line.erase?'destination-out':'source-over'
+  target.globalCompositeOperation=line.erase?'destination-out':line.atop?'source-atop':line.behind?'destination-over':'source-over'
   if(area){
     const {x,y,w,h}=area
     target.drawImage(mask.canvas,x,y,w,h,x,y,w,h)
@@ -81,7 +82,7 @@ const thumbLayer=buffer(160,90),thumbMask=buffer(160,90)
 export function drawThumbnail(ctx:CanvasRenderingContext2D,p:Project,index:number,current:boolean){
   const frame=p.frames[index]
   ctx.clearRect(0,0,160,90)
-  if(current||frame.cels.some(cel=>cel.some(op=>'kind' in op))){
+  if(current||needsComposition(p.layers)||frame.cels.some(cel=>cel.some(op=>'kind' in op))){
     ctx.drawImage(raster(p,index),0,0,160,90)
     return
   }
@@ -98,6 +99,10 @@ function drawLayer(out:CanvasRenderingContext2D,cel:Cel,layerBuffer=fullLayer,re
       out.drawImage(active.canvas,0,0)
       return
     }
+    renderCel(cel,layerBuffer,replay,scale)
+    out.drawImage(layerBuffer.canvas,0,0)
+}
+function renderCel(cel:Cel,layerBuffer:CanvasRenderingContext2D,replay:CanvasRenderingContext2D,scale=1){
     layerBuffer.clearRect(0,0,layerBuffer.canvas.width/scale,layerBuffer.canvas.height/scale)
     for(const line of cel){
       if('kind' in line){
@@ -108,7 +113,7 @@ function drawLayer(out:CanvasRenderingContext2D,cel:Cel,layerBuffer=fullLayer,re
           if(rgba)pixels.data.set(rgba)
           else unpackPixels(runs!,pixels.data)
           replay.putImageData(pixels,0,0)
-          layerBuffer.globalAlpha=1;layerBuffer.globalCompositeOperation=line.behind?'destination-over':'source-over'
+          layerBuffer.globalAlpha=1;layerBuffer.globalCompositeOperation=line.atop?'source-atop':line.behind?'destination-over':'source-over'
           layerBuffer.drawImage(replay.canvas,0,0,w,h,x,y,w,h)
         }
         continue
@@ -121,7 +126,43 @@ function drawLayer(out:CanvasRenderingContext2D,cel:Cel,layerBuffer=fullLayer,re
       line.points.forEach((b,j)=>segment(line.points[j-1]??b,b,line,replay))
       stamp(line,layerBuffer,replay,scale,area)
     }
+}
+
+// One scratch mask for the entire stack. A clipped parent passes on its
+// masked result. Never use the composite (which includes other layers) as
+// a mask, and never mutate an immutable cached cel such as active.canvas.
+const parentMask=buffer(1,1)
+function drawComposite(out:CanvasRenderingContext2D,p:Project,index:number,replace=-1){
+  const plan=compositionPlan(p.layers)
+  const cels=p.frames[index].cels
+  out.save()
+  out.globalAlpha=1
+  for(const [i,step] of plan.entries()){
+    const cel=cels[i]
+    if(!step.visible||(!cel.length&&i!==replace)){
+      if(step.saveMask)parentMask.clearRect(0,0,p.width,p.height)
+      continue
+    }
+    if(i===replace||cel===preparedCel){
+      layerBuffer.globalAlpha=1
+      layerBuffer.globalCompositeOperation='copy'
+      layerBuffer.drawImage(i===replace?below.canvas:active.canvas,0,0)
+    }else renderCel(cel,layerBuffer,replay)
+    if(step.clip){
+      allocate(parentMask,p)
+      layerBuffer.globalAlpha=1
+      layerBuffer.globalCompositeOperation='destination-in'
+      layerBuffer.drawImage(parentMask.canvas,0,0)
+    }
+    if(step.saveMask){
+      allocate(parentMask,p)
+      parentMask.globalCompositeOperation='copy'
+      parentMask.drawImage(layerBuffer.canvas,0,0)
+    }
+    out.globalCompositeOperation=step.mode
     out.drawImage(layerBuffer.canvas,0,0)
+  }
+  out.restore()
 }
 // Read artwork only. The display canvas includes onion skins and previews.
 export function fillSource(p:Project,index:number,layer:number,visible:boolean){
@@ -144,6 +185,7 @@ function ensureResolution(p:Project){
   if(layerBuffer.canvas.width!==p.width||layerBuffer.canvas.height!==p.height){
     // Reset references before a smaller document can borrow a larger surface.
     stacks.clear();cache.clear();spare.length=0
+    styledPreview=undefined; parentMask.canvas.width=parentMask.canvas.height=1
     preparedCel=undefined;lastGhosts=undefined;previewGhosts=false
     for(const c of [layerBuffer,replay])allocate(c,p)
     for(const c of [active,below,above,ink,ghosts]){c.canvas.width=1;c.canvas.height=1}
@@ -186,6 +228,11 @@ export function raster(p:Project,index:number){
   if(surface)out.clearRect(0,0,p.width,p.height)
   // Only reuse a prepared stack if every visible drawing still matches.
   // Onion skins are display-only and must never enter a saved frame.
+  if(needsComposition(p.layers)){
+    drawComposite(out,p,index)
+    cache.set(frame,out.canvas)
+    return out.canvas
+  }
   const visible=frame.cels.filter((c,i)=>p.layers[i].visible&&c.length)
   const lower=stacks.get(below),upper=stacks.get(above)
   if(lower&&upper&&preparedCel&&visible.length===lower.length+upper.length+1&&
@@ -205,6 +252,20 @@ function allocate(ctx:CanvasRenderingContext2D,p:Project){
   }
 }
 let preparedCel:Cel|undefined
+let previewLocked=false
+let styledPreview:{project:Project,index:number,layer:number}|undefined
+
+// In a blended stack, moving the active layer changes the appearance of
+// adjacent layers too. Reuse the usual below/above buffers as scratch space
+// for the active preview and its complete stack. Keep ghosts out of both.
+function compositePreview(ctx:CanvasRenderingContext2D){
+  const {project,index,layer}=styledPreview!
+  above.clearRect(0,0,project.width,project.height)
+  drawComposite(above,project,index,layer)
+  ctx.clearRect(0,0,project.width,project.height)
+  if(previewGhosts)ctx.drawImage(ghosts.canvas,0,0)
+  ctx.drawImage(above.canvas,0,0)
+}
 
 // Only the live pen mask may be appended. Selection previews invalidate this cache.
 export function finishStroke(previous:Cel,next:Cel,line:Stroke){
@@ -228,8 +289,16 @@ export function prepare(p:Project,index:number,layer:number,onion:OnionRange){
   allocate(active,p);allocate(ink,p)
   const cels=p.frames[index].cels
   previewGhosts=ghost(undefined,p,index,onion)
-  prepareStack(below,cels.filter((c,i)=>i<layer&&p.layers[i].visible&&c.length),p)
-  prepareStack(above,cels.filter((c,i)=>i>layer&&p.layers[i].visible&&c.length),p)
+  previewLocked=!!p.layers[layer].alphaLock
+  styledPreview=needsComposition(p.layers)?{project:p,index,layer}:undefined
+  if(styledPreview){
+    stacks.clear()
+    allocate(below,p);allocate(above,p)
+  }else{
+    below.globalAlpha=1;below.globalCompositeOperation='source-over'
+    prepareStack(below,cels.filter((c,i)=>i<layer&&p.layers[i].visible&&c.length),p)
+    prepareStack(above,cels.filter((c,i)=>i>layer&&p.layers[i].visible&&c.length),p)
+  }
   const current=cels[layer]
   if(current!==preparedCel){
     active.globalAlpha=1;active.globalCompositeOperation='source-over'
@@ -241,6 +310,10 @@ export function prepare(p:Project,index:number,layer:number,onion:OnionRange){
 }
 // The temporary cel is never cached or saved. Only pointer-up commits it.
 export function previewObjects(ctx:CanvasRenderingContext2D,cel:Cel){
+  if(styledPreview){
+    renderCel(cel,below,replay)
+    return compositePreview(ctx)
+  }
   ctx.clearRect(0,0,ctx.canvas.width,ctx.canvas.height)
   if(previewGhosts)ctx.drawImage(ghosts.canvas,0,0)
   ctx.drawImage(below.canvas,0,0)
@@ -250,7 +323,12 @@ export function previewObjects(ctx:CanvasRenderingContext2D,cel:Cel){
 export function preview(ctx:CanvasRenderingContext2D,line:Stroke){
   layerBuffer.globalAlpha=1;layerBuffer.globalCompositeOperation='copy'
   layerBuffer.drawImage(active.canvas,0,0)
-  stamp(line)
+  if(!previewLocked||!line.erase)stamp(previewLocked?{...line,atop:true}:line)
+  if(styledPreview){
+    below.globalAlpha=1;below.globalCompositeOperation='copy'
+    below.drawImage(layerBuffer.canvas,0,0)
+    return compositePreview(ctx)
+  }
   ctx.clearRect(0,0,ctx.canvas.width,ctx.canvas.height)
   if(previewGhosts)ctx.drawImage(ghosts.canvas,0,0)
   for(const part of [below,layerBuffer,above])ctx.drawImage(part.canvas,0,0)
@@ -270,14 +348,19 @@ export function prepareMove(p:Project,index:number,layer:number,onion:OnionRange
   ink.putImageData(pixels,0,0)
 }
 export function previewMove(ctx:CanvasRenderingContext2D,r:Rect,m?:DOMMatrix){
-  ctx.clearRect(0,0,ctx.canvas.width,ctx.canvas.height)
-  if(previewGhosts)ctx.drawImage(ghosts.canvas,0,0)
-  ctx.drawImage(below.canvas,0,0)
-  ctx.drawImage(active.canvas,0,0)
-  ctx.save()
-  if(m)ctx.transform(m.a,m.b,m.c,m.d,m.e,m.f)
-  ctx.drawImage(ink.canvas,0,0,r.w,r.h,r.x,r.y,r.w,r.h)
-  ctx.restore()
+  const target=styledPreview?below:ctx
+  target.save()
+  target.globalAlpha=1;target.globalCompositeOperation='source-over'
+  target.clearRect(0,0,ctx.canvas.width,ctx.canvas.height)
+  if(!styledPreview){
+    if(previewGhosts)ctx.drawImage(ghosts.canvas,0,0)
+    ctx.drawImage(below.canvas,0,0)
+  }
+  target.drawImage(active.canvas,0,0)
+  if(m)target.transform(m.a,m.b,m.c,m.d,m.e,m.f)
+  target.drawImage(ink.canvas,0,0,r.w,r.h,r.x,r.y,r.w,r.h)
+  target.restore()
+  if(styledPreview)return compositePreview(ctx)
   ctx.drawImage(above.canvas,0,0)
 }
 // Keep just one composite. A long range must not rerasterize on every pen-down.

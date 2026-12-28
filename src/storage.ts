@@ -14,7 +14,8 @@ function validateProject(p:Project,binary=false){
   if(p?.formatVersion!==1&&p?.formatVersion!==2)throw Error('Unsupported project version')
   check(canvasSizes.some(size=>size.width===p.width&&size.height===p.height)&&range(p.fps,1,60))
   check(Array.isArray(p.layers)&&range(p.layers.length,1,24))
-  for(const l of p.layers)check((l.sketch===undefined||typeof l.sketch==='boolean')&&typeof l.visible==='boolean'&&typeof l.name==='string'&&l.name.length<=64)
+  for(const l of p.layers)check((l.blend===undefined||['normal','multiply','screen','overlay'].includes(l.blend))&&
+    (l.clipBelow===undefined||typeof l.clipBelow==='boolean')&&(l.alphaLock===undefined||typeof l.alphaLock==='boolean')&&(l.sketch===undefined||typeof l.sketch==='boolean')&&typeof l.visible==='boolean'&&typeof l.name==='string'&&l.name.length<=64)
   check(Array.isArray(p.frames)&&range(p.frames.length,1,1000))
   for(const f of p.frames){
     check(range(f.hold,1,120)&&Array.isArray(f.cels)&&f.cels.length===p.layers.length)
@@ -25,6 +26,8 @@ function validateProject(p:Project,binary=false){
       for(const s of cel){
         if(validated.has(s))continue
         validated.add(s)
+        if(s.atop!==undefined)check(typeof s.atop==='boolean'&&('kind' in s?!!(s.runs||s.rgba):!s.erase))
+        if(!('kind' in s)&&s.behind!==undefined)check(typeof s.behind==='boolean'&&!s.erase)
         if('kind' in s){
           check(p.formatVersion===2&&s.kind==='patch'&&range(s.w,1,p.width)&&range(s.h,1,p.height))
           check(range(s.x,0,p.width-s.w)&&range(s.y,0,p.height-s.h))

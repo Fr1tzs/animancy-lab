@@ -1,12 +1,12 @@
 export type Sample = {x:number,y:number,pressure:number,tiltX:number,tiltY:number,time:number}
 // Older drawings have no nib and keep their original round geometry.
 export type Nib = {angle:number,aspect:number}
-export type Stroke = {nib?:Nib,clip?:Rect[],points:Sample[],color:string,size:number,opacity:number,erase:boolean}
+export type Stroke = {atop?:boolean,behind?:boolean,nib?:Nib,clip?:Rect[],points:Sample[],color:string,size:number,opacity:number,erase:boolean}
 export type Rect = {x:number,y:number,w:number,h:number}
 // A missing pixel stream clears a rectangle. Otherwise pairs encode count and RGBA.
-export type Patch = Rect & {kind:'patch',behind?:boolean,runs?:number[],rgba?:Uint8ClampedArray}
+export type Patch = Rect & {kind:'patch',atop?:boolean,behind?:boolean,runs?:number[],rgba?:Uint8ClampedArray}
 export type Cel = (Stroke|Patch)[]
-export type Layer = {name:string,visible:boolean,sketch?:boolean}
+export type Layer = {name:string,visible:boolean,sketch?:boolean,clipBelow?:boolean,alphaLock?:boolean,blend?:'normal'|'multiply'|'screen'|'overlay'}
 export type Frame = {hold:number,cels:Cel[]}
 export type Project = {formatVersion:1|2,width:number,height:number,fps:number,layers:Layer[],frames:Frame[]}
 export type State = {project:Project,frame:number,layer:number}
@@ -55,6 +55,8 @@ export function editLayer(s:State,op:'add'|'delete'|'toggle'):State {
   }
   if(op==='add')layers.push({name:'Ink '+(layers.length+1),visible:true})
   else layers.splice(i,1)
+  // A clipped layer cannot use a deleted parent as an invisible mask.
+  if(op==='delete'&&layers[i]?.clipBelow)layers[i]={...layers[i],clipBelow:false}
   // A reference to a layer remains meaningful when a neighboring layer is removed.
   if(op==='add'){
     let number=1

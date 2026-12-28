@@ -5,7 +5,7 @@ type Menu = [name:string, items:(Item|null)[]]
 const menus: Menu[] = [
   ['File', [
     ['newProject','New project\u2026'], ['open','Open project…','Ctrl+O'], ['save','Save project…','Ctrl+S'],
-    ['recover','Recover project…'], null, ['png','Export current frame as PNG']
+    ['importPsd','Import Photoshop file…'], ['recover','Recover project…'], null, ['png','Export current frame as PNG']
   ]],
   ['Edit', [
     ['undo','Undo','Ctrl+Z'], ['redo','Redo','Ctrl+Shift+Z'], null,
@@ -13,7 +13,7 @@ const menus: Menu[] = [
   ]],
   ['View', [
     ['penOptions','Pen and touch…'], null, ['more','Zoom in'], ['less','Zoom out'], ['fit','Reset view'], null,
-    ['rotate','Rotate view 15°']
+    ['guides','Drawing guides…'], ['flipView','Flip view horizontally'], ['layerSettings','Layer settings…'], ['rotate','Rotate view 15°']
   ]],
   ['Animation', [
     ['play','Play / Stop'], ['onion','Toggle onion skin'], null, ['blank','Add frame'],
@@ -43,7 +43,7 @@ export function setupMenus(){
         key.textContent = shortcut
         cmd.append(key)
       }
-      const direct = id==='newProject'||id==='penOptions'||id==='recover'||id==='open'||id==='png'||id==='rotate'
+      const direct = ['importPsd','guides','flipView','layerSettings'].includes(id)||id==='newProject'||id==='penOptions'||id==='recover'||id==='open'||id==='png'||id==='rotate'
       if(direct)cmd.id = id
       const target = direct?cmd:document.getElementById(id) as HTMLButtonElement
       if(!target)throw Error('Menu target is missing: '+id)

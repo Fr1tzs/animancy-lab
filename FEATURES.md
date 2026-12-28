@@ -57,3 +57,12 @@ Enable **Angle Ink and Marker using pen tilt** in Pen and touch to align the nib
 Pinch to zoom, twist to rotate the view, or move two fingers together to pan. Tap with two fingers to undo or three to redo. System gestures can interfere. The wheel and timeline zoom buttons also zoom. Wider layouts include a zoom slider. Select the toolbar zoom percentage or View → Reset view to restore the initial view.
 
 Tap or drag the toolbox and timeline grips to collapse or restore those panels. Layout preferences stay in this browser. Project limits are 24 layers, 1,000 drawings and up to 80 history steps within a memory budget. Large projects may reach device limits sooner.
+
+## Finding tools and setting up a drawing
+
+- **Tools & help** (F1 or ?) is the home for search, shortcuts, action hints and favorite brushes. Type a tool name or an action and choose the result. Use Save project before replacing artwork.
+- **Brush** has a stroke preview on its preset buttons. Normal draws over existing paint. Behind draws underneath. Each tip remembers its mode. The star saves one favorite per tip, including size, opacity, mode and stabilization, in this browser. Choose it in Tools & help.
+- **Edit colors** supports named palettes and remembers the selected palette locally. The original saved colors remain in Favorites.
+- **View** offers a horizontal flip and rotation of the workspace. Reset view restores normal orientation. Drawing guides provides a grid, one-point perspective and symmetry. Symmetry copies Brush strokes on release across the selected axes. Guides stay out of exports. These preferences are local.
+- **Layers** opens settings for the selected layer. Multiply, Screen and Overlay change color interaction. Clip to layer below uses the immediate lower layer's opacity, including its visibility. Lock transparency recolors existing pixels while preserving their coverage. Unlock before erasing or moving. A stamp or caption preview may extend beyond the lock until release. These layer choices travel with the project.
+- **File → Import Photoshop file** opens 8-bit RGB PSDs up to 64 MiB, 16 megapixels and 8,192 pixels per side. Simple raw and PackBits raster layers retain names and visibility with baked opacity. Complex documents need a compatible merged image and open flattened. Art is centered or reduced to fit a supported canvas. Save a separate editable Animancy copy.

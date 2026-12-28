@@ -104,3 +104,7 @@ A future 3D plane can display the transparent frame raster and map intersections
 | Frame reuse | `src/render.ts` can borrow a composite only with the same layer list and identical immutable cels in the same order. A hold affects timing only. | Run `scripts/playback-check.cjs` and independently edit a duplicate. |
 
 Maintain one shared guide across assistants. See [OpenAI workflow guidance](https://developers.openai.com/cookbook/examples/codex/iterating-development-workflows-with-codex), [Copilot instruction support](https://docs.github.com/en/copilot/reference/custom-instructions-support) and [Claude Code memory](https://code.claude.com/docs/en/memory).
+
+## Studio controls and composition
+
+studio.ts indexes live menu and tool commands. guides.ts draws workspace-only guides separately and creates ordinary mirrored strokes. compositing.ts decides the order of masking and blending and protects transparency during artwork commits. Timeline edits bypass alphaEdit. Older files without compositing flags use normal paint. psd.ts decodes bounded source data before replacing a document. Test with scripts/studio-check.cjs, compositing-check.cjs, psd-check.cjs, guides-check.cjs and palettes-check.cjs.

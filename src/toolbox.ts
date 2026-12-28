@@ -134,6 +134,7 @@ export function setupToolbox(preferences:Preferences,choose:(id:ToolId)=>void,se
   const entries = tools.map(tool=>{
     const button = document.createElement('button')
     button.id = tool.id
+    button.dataset.hint=tool.hint
     button.title = (tool.id==='bucket'?'Paint Bucket':tool.label)+' ('+tool.key.toUpperCase()+')'
     button.onclick = ()=>choose(tool.id)
     const icon = document.createElement('span')

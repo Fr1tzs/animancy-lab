@@ -40,6 +40,10 @@
           <button id="fadeSketch" title="Set existing sketch strokes to the current opacity">Fade to opacity</button>
         </div>
         <div id="brushStyles" role="group" aria-label="Brush style" hidden></div>
+        <div id="brushMode">
+          <select id="inkMode" aria-label="Brush mode"><option>Normal</option><option>Behind</option></select>
+          <button id="favorite" title="Save this brush as a favorite" aria-label="Save favorite brush">☆</button>
+        </div>
         <div id="erasers" role="group" aria-label="Eraser mode" hidden>
           <button id="pixels" aria-label="Pixel eraser" aria-pressed="true">Pixel<span> eraser</span></button>
           <button id="soft" aria-label="Soft eraser" aria-pressed="false">Soft</button>
@@ -119,6 +123,7 @@
     <span id="zoomStatus"></span>
   </div>
 
+  <input hidden type="file" id="psdFile" accept=".psd">
   <input hidden type="file" id="file" accept=".json,.animancy">
   <dialog id="newCanvas" aria-labelledby="newTitle">
     <h2 id="newTitle">New project</h2>

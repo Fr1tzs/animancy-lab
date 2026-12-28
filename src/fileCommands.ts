@@ -1,4 +1,5 @@
 import {exportArtwork} from './sketch.ts'
+import {readPsd} from './psd.ts'
 import {fresh,canvasSizes} from './project.ts'
 import type {Platform} from './platform.ts'
 import type {Project,State} from './project.ts'
@@ -10,7 +11,7 @@ interface FileActions {
   stop():void
   status(text:string):void
   markSaved(project:Project):void
-  replaceProject(state:State,name:string):void
+  replaceProject(state:State,name:string,recovered?:boolean):void
 }
 
 // Keep dialog lifetimes here. The editor owns history and the saved checkpoint.
@@ -84,6 +85,19 @@ export function setupFileCommands(platform:Platform,actions:FileActions){
     try{
       await platform.save(await platform.png(exportArtwork(project,include),frame),'Drawing-'+(frame+1)+'.png')
     }catch{status('Could not export PNG. Please retry.')}
+  }
+  const psd=el('psdFile') as HTMLInputElement
+  el('importPsd').onclick=()=>{stop();psd.click()}
+  psd.onchange=async()=>{
+    const file=psd.files?.[0]
+    psd.value=''
+    if(!file)return
+    try{
+      const project=await readPsd(file)
+      if(dirty()&&!confirm('Replace unsaved work with the imported drawing?'))return
+      replaceProject({project,frame:0,layer:0},file.name,true)
+      status(project.layers[0].name==='PSD composite'?'Imported a flattened Photoshop image':'Imported Photoshop layers')
+    }catch(error){status(error instanceof Error?error.message:'Could not import PSD')}
   }
   el('open').onclick=()=>{
     stop()

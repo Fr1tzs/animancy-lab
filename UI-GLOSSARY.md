@@ -254,3 +254,16 @@ Use the same name across desktop and tablet layouts, even when a label is shorte
 | Zoom tool | Magnify the view | #zoom |
 
 At compact sizes the toolbox uses two icon columns. Choose a tool to see the action hint and its settings above the page.
+
+## Studio controls
+
+| Name | Where to find it |
+| --- | --- |
+| Tools & help | #help opens #studioHome with #findTool and favorite brushes |
+| Brush mode and favorite | #inkMode and #favorite beside the brush presets |
+| Named palette | #paletteList and #newPalette in Edit colors |
+| Flip view and Drawing guides | #flipView and #guides under View |
+| Layer settings | #editLayer or View → Layer settings opens #layerPanel with #clipBelow, #alphaLock and #layerBlend |
+| Import Photoshop file | #importPsd under File |
+
+Compact layouts group brush controls vertically and use the layers symbol in the timeline. Keyboard users can always reach search with F1 outside a dialog.

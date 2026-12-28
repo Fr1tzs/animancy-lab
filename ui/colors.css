@@ -137,3 +137,15 @@
 #colorDialog { margin:auto max(5.6vw,75px) auto auto }
 #colorDialog .ink-actions button[type=submit] { outline:none }
 @media(max-width:740px){#colorDialog { margin:auto }}
+
+.ink-palettes { display:flex; gap:5px; align-items:center }
+.ink-palettes :is(select,input) {
+  flex:1; min-width:0; height:36px; border-radius:6px; border:1px solid var(--shadow);
+  background:white; color:var(--dark); font:inherit; padding:4px;
+}
+.ink-palettes button { min-height:36px; padding-inline:9px }
+@media(max-height:680px){
+  #colorDialog form { gap:6px; padding:6px 10px }
+  .ink-plane { height:100px }
+  .ink-saved [role=group] { max-height:50px }
+}

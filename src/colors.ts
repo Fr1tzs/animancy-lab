@@ -49,6 +49,81 @@ function inkButton(name:string, hex:string, select:()=>void) {
   return b
 }
 
+// Keep the original favorites key so an upgrade never discards existing
+// swatches. Each named palette uses its own key to isolate edits across tabs.
+export function colorPalettes(preferences:Preferences){
+  const root='animancy-palettes-v1'
+  const favorite='Favorites'
+  const names=new Set<string>([favorite])
+  const local=new Map<string,string>()
+  const read=(key:string)=>local.get(key)??preferences.get(key)??''
+  function write(key:string,value:string){
+    preferences.set(key,value)
+    if(preferences.get(key)===value)local.delete(key)
+    else local.set(key,value)
+  }
+  function refresh(){
+    const stored=read(root)
+    names.clear()
+    names.add(favorite)
+    try{
+      const records=JSON.parse(stored)
+      if(Array.isArray(records))for(const name of records){
+        if(typeof name==='string'&&name.trim()&&name.length<=32)names.add(name)
+      }
+    }catch{/* A missing or damaged index must not hide Favorites. */}
+  }
+  refresh()
+  let current=read(root+'-current')
+  function reload(){
+    refresh()
+    if(!names.has(current))current=favorite
+  }
+  reload()
+  function select(name:string){
+    current=names.has(name)?name:favorite
+    write(root+'-current',current)
+  }
+  const key=()=>current===favorite?'animancy-saved-colors-v1':root+'-colors-'+current
+  function colors(){
+    return new Set(read(key()).split(',').filter(value=>/^#[0-9a-f]{6}$/.test(value)))
+  }
+  return {
+    names,colors,select,reload,
+    get current(){return current},
+    get custom(){return current!==favorite},
+    get temporary(){return local.size>0},
+    add(input:string){
+      refresh()
+      const name=input.trim()
+      if(!name||name.length>32||[...names].some(item=>item.toLowerCase()===name.toLowerCase()))return false
+      names.add(name)
+      write(root,JSON.stringify([...names]))
+      select(name)
+      return true
+    },
+    remove(){
+      if(current===favorite)return
+      refresh()
+      names.delete(current)
+      write(root,JSON.stringify([...names]))
+      write(key(),'')
+      select(favorite)
+    },
+    update(value:string,removing:boolean){
+      // A palette deleted in another tab must not redirect an edit to Favorites.
+      const before=current
+      reload()
+      if(before!==current||!/^#[0-9a-f]{6}$/.test(value))return false
+      const set=colors()
+      if(removing)set.delete(value)
+      else set.add(value)
+      write(key(),[...set].join(','))
+      return true
+    }
+  }
+}
+
 export function setupColors(preferences:Preferences,onPick:()=>void) {
   let ink = '#'+inkSwatches[0][1]
   const palette = document.querySelector<HTMLElement>('#palette')!
@@ -116,6 +191,16 @@ export function setupColors(preferences:Preferences,onPick:()=>void) {
         <span>Current<i class="ink-old"></i></span>
         <span>New<i class="ink-new"></i></span>
       </div>
+      <div class="ink-palettes">
+        <select id="paletteList" aria-label="Saved palette"></select>
+        <button type="button" id="newPalette">New</button>
+        <button type="button" id="deletePalette">Delete</button>
+      </div>
+      <div class="ink-palettes" hidden>
+        <input type="text" id="paletteName" aria-label="Palette name" maxlength="32" placeholder="Palette name">
+        <button type="button" id="createPalette">Create</button>
+        <button type="button" id="cancelPalette">Back</button>
+      </div>
       <div class="ink-saved">
         <div>Saved colors <button type="button" id="saveColor">Save color</button>
           <button type="button" id="removeColor">Remove</button></div>
@@ -141,23 +226,55 @@ export function setupColors(preferences:Preferences,onPick:()=>void) {
   const saveColor=dialog.querySelector<HTMLButtonElement>('#saveColor')!
   const removeColor=dialog.querySelector<HTMLButtonElement>('#removeColor')!
   const notice=dialog.querySelector<HTMLElement>('.ink-saved small')!
-  const key='animancy-saved-colors-v1'
-  const saved=new Set<string>()
+  const palettes=colorPalettes(preferences)
+  const paletteList=dialog.querySelector<HTMLSelectElement>('#paletteList')!
+  const paletteName=dialog.querySelector<HTMLInputElement>('#paletteName')!
+  const deletePalette=dialog.querySelector<HTMLButtonElement>('#deletePalette')!
+  const createPalette=dialog.querySelector<HTMLButtonElement>('#createPalette')!
   const savedButtons=new Map<string,HTMLButtonElement>()
   let marked:HTMLButtonElement|undefined
-  function readSaved(){
-    const data=preferences.get(key)
-    saved.clear()
-    if(data===null)return
-    for(const value of data.split(','))if(/^#[0-9a-f]{6}$/.test(value))saved.add(value)
-  }
   function drawSaved(){
+    paletteList.replaceChildren(...Array.from(palettes.names,name=>new Option(name,name)))
+    paletteList.value=palettes.current
+    deletePalette.hidden=!palettes.custom
+    notice.textContent=palettes.temporary?'Storage unavailable. Changes apply to this tab only.':''
     savedButtons.clear()
-    for(const value of saved){
+    for(const value of palettes.colors()){
       const button=inkButton('Saved',value,()=>{hsv=inkToHSV(value,hsv.hue);previewInk()})
       savedButtons.set(value,button)
     }
     savedGrid.replaceChildren(...savedButtons.values())
+  }
+  function naming(open:boolean){
+    paletteList.parentElement!.hidden=open
+    paletteName.parentElement!.hidden=!open
+    paletteName.value=''
+    if(open)paletteName.focus()
+    else{drawSaved();previewInk()}
+  }
+  dialog.querySelector<HTMLButtonElement>('#newPalette')!.onclick=()=>naming(true)
+  dialog.querySelector<HTMLButtonElement>('#cancelPalette')!.onclick=()=>naming(false)
+  paletteName.onkeydown=e=>{
+    if(e.key==='Enter'){e.preventDefault();createPalette.click()}
+    if(e.key==='Escape'){e.preventDefault();naming(false)}
+  }
+  createPalette.onclick=()=>{
+    if(!palettes.add(paletteName.value)){
+      notice.textContent='Choose a unique palette name.'
+      paletteName.focus()
+      return
+    }
+    naming(false)
+  }
+  deletePalette.onclick=()=>{
+    if(!confirm('Delete the palette “'+palettes.current+'” and its saved colors?'))return
+    palettes.remove()
+    naming(false)
+  }
+  paletteList.onchange=()=>{
+    palettes.select(paletteList.value)
+    drawSaved()
+    previewInk()
   }
   // Saving a favorite is explicit. Cancel only discards the pending ink change.
   saveColor.onclick=()=>changeSaved(false)
@@ -165,14 +282,9 @@ export function setupColors(preferences:Preferences,onPick:()=>void) {
   function changeSaved(removing:boolean){
     if(!dialog.querySelector('form')!.reportValidity())return
     const value=inkToHex(hsv)
-    // Merge changes made by other tabs while this picker was open.
-    if(!notice.textContent)readSaved()
-    if(removing)saved.delete(value)
-    else saved.add(value)
-    const data=Array.from(saved).join(',')
-    preferences.set(key,data)
-    notice.textContent=preferences.get(key)===data?'':'Storage unavailable. Changes apply to this tab only.'
+    const updated=palettes.update(value,removing)
     drawSaved()
+    if(!updated)notice.textContent='The palette changed in another tab. Select a palette and try again.'
     if(!removing)savedGrid.scrollTop=savedGrid.scrollHeight
     previewInk()
   }
@@ -200,8 +312,8 @@ export function setupColors(preferences:Preferences,onPick:()=>void) {
   function openColors() {
     hsv = inkToHSV(ink,hsv.hue)
     oldColor.style.backgroundColor = ink
-    if(!notice.textContent)readSaved()
-    drawSaved()
+    palettes.reload()
+    naming(false)
     recent.hidden = !history.length
     recent.firstElementChild!.replaceChildren(...history.map(value=>
       inkButton('Recent',value,()=>{hsv=inkToHSV(value,hsv.hue);previewInk()})

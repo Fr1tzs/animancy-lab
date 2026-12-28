@@ -5,7 +5,7 @@ import {stripTypeScriptTypes} from 'node:module'
 const read=path=>readFileSync(path,'utf8')
 const moduleBody=name=>stripTypeScriptTypes(read('src/'+name+'.ts')).replace(/^import .*$/gm,'').replace(/^export /gm,'')
 const workerCode=['storage','projectWorker'].map(moduleBody).join('\n')
-const code=['project','input','strokes','objects','pen','storage','recovery','selection','mask','bucket','onion','render','lift','transform','gif','mp4','export','colors','handles','timeline','toolbox','menus','browserDrafts','projectJobs','browser','panels','sketch','artGeometry','artTools','fxMath','fxTools','reshape','fileCommands','main'].map(moduleBody).join('\n')
+const code=['project','input','strokes','objects','pen','storage','recovery','selection','mask','bucket','onion','compositing','render','lift','transform','gif','mp4','export','colors','handles','timeline','toolbox','menus','browserDrafts','projectJobs','browser','panels','sketch','artGeometry','artTools','fxMath','fxTools','reshape','studio','guides','psd','fileCommands','main'].map(moduleBody).join('\n')
   .replace("new URL('./projectWorker.ts',import.meta.url)",()=> 'embeddedWorker')
   .replace('async function encodeProject',()=> 'const embeddedWorker=URL.createObjectURL(new Blob(['+JSON.stringify(workerCode)+'],{type:"text/javascript"}))\nasync function encodeProject')
 // Keep the offline editor self-contained while leaving source icons easy to swap.

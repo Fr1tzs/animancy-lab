@@ -9,6 +9,8 @@
 @import "./ui/menus.css";
 @import "./ui/drawing-icons.css";
 @import "./ui/tools.css";
+@import "./ui/guides.css";
+@import "./ui/studio.css";
 
 :root {
   --face: #ecf3f9;

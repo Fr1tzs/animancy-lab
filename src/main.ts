@@ -1,3 +1,6 @@
+import {setupStudio} from './studio.ts'
+import {alphaEdit} from './compositing.ts'
+import {setupGuides} from './guides.ts'
 import {setupArtTools} from './artTools.ts'
 import {setupReshape,cutSelection} from './reshape.ts'
 import {setupFxTools} from './fxTools.ts'
@@ -36,6 +39,7 @@ let saved:Project|undefined=book.current.project
 let tool:ToolId='brush'
 const onion:OnionRange={enabled:true,before:1,after:1}
 let playing=false,space=false
+let flip=1
 let zoom=1,angle=0,dx=0,dy=0,scale=1
 let line:Stroke|undefined,pointer=-1,drag=false
 const status=(text:string)=>el('status').textContent=text
@@ -65,8 +69,10 @@ const actions=document.createElement('section')
 actions.id='selectionActions'
 for(const id of ['transformArea','copyArt','pasteArt','deleteArea','clearBox'])actions.append(el(id))
 el('menus').append(actions)
+const guides=setupGuides(platform.preferences)
+const studio=setupStudio(()=>book.current,commit,platform.preferences)
 const art=setupArtTools(el('artOptions'),platform.preferences,{
-  current:()=>book.current,commit,selection:currentArea,color:()=>colors.value,status,applyInk:colors.applyInk
+  current:()=>book.current,commit:commitArt,selection:currentArea,color:()=>colors.value,status,applyInk:colors.applyInk
 })
 const fx=setupFxTools(el('fxOptions'),platform.preferences,onion)
 const reshape=setupReshape(el('reshapeOptions'),()=>book.current,currentArea,commit,cutArt,s=>{
@@ -118,7 +124,8 @@ function activeTip(e:PointerEvent){
   const style=tool==='brush'?toolbox.brush():'round'
   // Freeze the nib in canvas coordinates at contact. Replay and object
   // erasing then agree even if the pen or view rotates during the stroke.
-  const direction=style!=='round'&&prefs.tilt()?penAngle(e,angle):undefined
+  const tilt=style!=='round'&&prefs.tilt()?penAngle(e,angle):undefined
+  const direction=tilt===undefined?undefined:flip*tilt
   return brushTip(style,+field('size').value,direction)
 }
 function updateTip(){
@@ -136,7 +143,7 @@ function updateTip(){
   tip.style.top=(clientY-bounds.top)+'px'
   tip.style.width=diameter+'px'
   tip.style.height=diameter*(nib?.aspect??1)+'px'
-  tip.style.transform='translate(-50%,-50%) rotate('+(nib&&diameter>=6?nib.angle+angle:0)+'rad)'
+  tip.style.transform='translate(-50%,-50%) rotate('+(nib&&diameter>=6?flip*nib.angle+angle:0)+'rad)'
   tip.classList.toggle('fine',diameter<6)
   tip.hidden=false
 }
@@ -145,6 +152,7 @@ function setTool(name:ToolId){
   if(tool!==name){gesture=undefined;combine='new'}
   tool=name
   toolbox.show(name)
+  studio.show(name)
   art.show(name)
   fx.show(fxMode())
   document.querySelector('.tool-options')!.scrollLeft=0
@@ -199,7 +207,14 @@ for(const mode of ['add','subtract'] as const){
   }
 }
 button('invertArea').onclick=()=>{if(box)setArea(combineArea({box,shape},undefined,false,paper))}
+function lockedAlpha(){
+  const {project,layer}=book.current
+  if(!project.layers[layer].alphaLock)return false
+  status('Unlock transparency in Layers to change the outline')
+  return true
+}
 function deleteArea(){
+  if(lockedAlpha())return
   if(!box||!book.current.project.layers[book.current.layer].visible)return
   const cuts=selectionCuts(box,shape)
   commit(changeCel(book.current,cel=>cel.concat(cuts)))
@@ -228,12 +243,12 @@ function outline(){
   if(!box)return
   if(!shape&&!gesture?.points)setContour('M0 0H'+box.w+'V'+box.h+'H0Z',box.w,box.h)
   const pose=transform?.pose??initialPose(box)
-  const x=(pose.x-paper.width/2)*scale,y=(pose.y-paper.height/2)*scale
+  const x=(pose.x-paper.width/2)*scale*flip,y=(pose.y-paper.height/2)*scale
   region.style.width=box.w*scale*pose.k+'px';region.style.height=box.h*scale*pose.k+'px'
   ;(contour as SVGElement).style.transform='scale('+pose.fx+','+pose.fy+')'
   region.style.left='calc(50% + '+(dx+x*Math.cos(angle)-y*Math.sin(angle))+'px)'
   region.style.top='calc(50% + '+(dy+y*Math.cos(angle)+x*Math.sin(angle))+'px)'
-  region.style.transform='translate(-50%,-50%) rotate('+(angle+pose.turn)+'rad)'
+  region.style.transform='translate(-50%,-50%) rotate('+(angle+pose.turn*flip)+'rad) scaleX('+flip+')'
 }
 function clearSelection(){
   document.getElementById('priorRegion')?.remove()
@@ -248,6 +263,7 @@ function captureRegion(){
   return placed?.preview??(box?copyRegion(p.frames[frame].cels[layer],box,shape):undefined)
 }
 function cutArt(){
+  if(lockedAlpha())return
   if(!box)return
   const next=cutSelection(book.current,{box,shape},copyArt)
   if(next!==book.current)commit(next)
@@ -270,7 +286,7 @@ function showPlaced(s:State,r:Rect,selection:Lasso|undefined,item:Lift){
   outline();updateTip()
 }
 function pasteArt(){
-  if(!clip)return
+  if(!clip||lockedAlpha())return
   stop();setTool('select')
   const s=book.current
   if(!s.project.layers[s.layer].visible)return status('Show the layer before pasting')
@@ -297,6 +313,7 @@ function transformMode(enabled:boolean){
   outline()
 }
 button('transformArea').onclick=()=>{
+  if(lockedAlpha())return
   if(!box)return
   const {project,frame,layer}=book.current
   if(!project.layers[layer].visible)return status('Show the layer before transforming')
@@ -409,7 +426,8 @@ function endSelection(e:PointerEvent){
 }
 function view(){
   scale=Math.max(.01,Math.min((desk.clientWidth-26)/paper.width,(desk.clientHeight-26)/paper.height))*zoom
-  paper.style.transform='translate(-50%,-50%) translate('+dx+'px,'+dy+'px) rotate('+angle+'rad) scale('+scale+')'
+  paper.style.transform='translate(-50%,-50%) translate('+dx+'px,'+dy+'px) rotate('+angle+'rad) scale('+scale*flip+','+scale+')'
+  guides.view(scale)
   outline()
   field('zoomRange').value=String(Math.round(100*zoom))
   el('fit').textContent=Math.round(100*zoom)+'%'
@@ -421,7 +439,8 @@ function magnify(factor:number){zoom=stepZoom(zoom,factor);view()}
 field('zoomRange').oninput=()=>{zoom=+field('zoomRange').value/100;view()}
 el('less').onclick=()=>magnify(.8)
 el('more').onclick=()=>magnify(1.25)
-el('fit').onclick=()=>{zoom=1;angle=dx=dy=0;view()}
+el('fit').onclick=()=>{zoom=flip=1;angle=dx=dy=0;view()}
+el('flipView').onclick=()=>{flip*=-1;view()}
 el('rotate').onclick=()=>{angle+=Math.PI/12;view()}
 desk.onwheel=e=>{e.preventDefault();if(pointer<0)magnify(e.deltaY<0?1.12:1/1.12)}
 function paint(){
@@ -462,6 +481,15 @@ function refresh(keep=false){
   status(saved===book.current.project?'':'Unsaved changes')
   paint()
 }
+function commitArt(s:State,keep=false){
+  const result=alphaEdit(book.current,s)
+  if(result===book.current){
+    paint()
+    status('Unlock transparency in Layers to edit this area')
+    return
+  }
+  commit(result,keep)
+}
 function commit(s:State,keep=false){stop();book.commit(s);checkpoint();refresh(keep)}
 function select(i:number){
   stop()
@@ -499,7 +527,7 @@ let lastRaw:Sample|undefined
 function coords(e:PointerEvent){
   const r=desk.getBoundingClientRect()
   const x=(e.clientX-r.left-r.width/2-dx)/scale,y=(e.clientY-r.top-r.height/2-dy)/scale
-  return {x:paper.width/2+x*Math.cos(angle)+y*Math.sin(angle),y:paper.height/2+y*Math.cos(angle)-x*Math.sin(angle),
+  return {x:paper.width/2+flip*(x*Math.cos(angle)+y*Math.sin(angle)),y:paper.height/2+y*Math.cos(angle)-x*Math.sin(angle),
     pressure:prefs.pressure(e.pointerType,force(e).value),tiltX:e.tiltX??0,tiltY:e.tiltY??0,time:e.timeStamp}
 }
 function sample(e:PointerEvent){
@@ -517,7 +545,7 @@ function fillAt(point:{x:number,y:number}){
   const target=bucketReference(p,layer,reference.value)
   const source=fillSource(p,frame,target,options.visible)
   const patch=bucketPatch(source,p.width,p.height,point.x,point.y,colors.value,options,box?maskBytes({box,shape},paper):undefined)
-  if(patch)commit(changeCel(book.current,cel=>[...cel,patch]),true)
+  if(patch)commitArt(changeCel(book.current,cel=>[...cel,patch]),true)
   else status(options.gaps?'No fill. Try turning off Close gaps.':'No change')
 }
 
@@ -540,6 +568,7 @@ function startInput(e:PointerEvent,pan:boolean){
     const {project:p,layer,frame}=book.current
     if(tool==='zoom'){magnify(e.shiftKey ? .8 : 1.25);return false}
     if(tool==='dropper'){pickInk(e);return false}
+    if((tool==='erase'||tool==='select'||tool==='blend')&&lockedAlpha())return false
     if(tool==='pencil'){
       rough=sketchTarget(book.current)
       if(!rough){status('Show the sketch layer or make room for it first');return false}
@@ -567,7 +596,7 @@ function startInput(e:PointerEvent,pan:boolean){
         // Freeze the preset for the entire gesture, including its final sample.
         const strokeStyle=tool==='brush'?toolbox.brush():'round'
         const opacity=+field('opacity').value/100
-        line={...(stencil?{clip:stencil}:{}),points:[],color:rough?'#2467dc':colors.value,...activeTip(e),
+        line={...(tool==='brush'&&studio.behind()?{behind:true}:{}),...(stencil?{clip:stencil}:{}),points:[],color:rough?'#2467dc':colors.value,...activeTip(e),
           opacity:strokeStyle==='marker'?opacity*.4:opacity,erase:tool==='erase'}
         sample(e);preview(ctx,line)
       }
@@ -618,7 +647,7 @@ function endInput(e:PointerEvent){
     const active=session
     session=undefined
     const result=active.end(coords(e))
-    if(result&&result!==book.current)commit(result,active===reshape||active===fx&&result.frame===book.current.frame)
+    if(result&&result!==book.current)commitArt(result,active===reshape||active===fx&&result.frame===book.current.frame)
     else paint()
     return
   }
@@ -657,9 +686,10 @@ function endInput(e:PointerEvent){
     return
   }
   if(stroke&&target)return commit(addSketch(book.current,target,stroke),true)
-  if(stroke)commit(changeCel(book.current,cel=>{
-    const next=[...cel,stroke]
-    finishStroke(cel,next,stroke)
+  if(stroke)commitArt(changeCel(book.current,cel=>{
+    const copies=tool==='brush'?guides.mirrors(stroke):[]
+    const next=[...cel,stroke,...copies]
+    if(!copies.length&&!book.current.project.layers[book.current.layer].alphaLock)finishStroke(cel,next,stroke)
     return next
   }),true)
 }
@@ -732,6 +762,7 @@ document.onkeydown=e=>{
     }
     return
   }
+  if(e.key==='F1'||e.key==='?'){e.preventDefault();button('help').click();return}
   if(e.ctrlKey||e.metaKey){
     if(e.key.toLowerCase()==='x'&&box){e.preventDefault();cutArt();return}
     if(e.key.toLowerCase()==='c'&&box){e.preventDefault();copyArt();return}
