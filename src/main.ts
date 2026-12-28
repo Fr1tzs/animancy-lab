@@ -4,7 +4,7 @@ import {lift,translateLift,clipped,type Lift} from './lift.ts'
 import {combineArea,maskBytes,strips,type Area} from './mask.ts'
 import {bucketPatch} from './bucket.ts'
 import {objectSweep} from './objects.ts'
-import {brushTip,steadyPoint,trackForce,strokeEvents} from './strokes.ts'
+import {brushTip,penAngle,steadyPoint,trackForce,strokeEvents} from './strokes.ts'
 import {setupInput} from './input.ts'
 import {penPreferences} from './pen.ts'
 import {setupRecovery} from './recovery.ts'
@@ -96,6 +96,13 @@ tip.id='tip'
 tip.setAttribute('aria-hidden','true')
 desk.append(tip)
 let hover:PointerEvent|undefined
+function activeTip(e:PointerEvent){
+  const style=tool==='brush'?toolbox.brush():'round'
+  // Freeze the nib in canvas coordinates at contact. Replay and object
+  // erasing then agree even if the pen or view rotates during the stroke.
+  const direction=style!=='round'&&prefs.tilt()?penAngle(e,angle):undefined
+  return brushTip(style,+field('size').value,direction)
+}
 function updateTip(){
   const panning=tool==='pan'||space||(pointer!==-1&&drag)
   const crosshair=tool==='bucket'||(tool==='erase'&&toolbox.whole())
@@ -104,7 +111,7 @@ function updateTip(){
   const {clientX,clientY}=hover
   if(document.elementFromPoint(clientX,clientY)!==paper){tip.hidden=true;return}
   const pressure=line?.points.at(-1)?.pressure??1
-  const {size,nib}=line??brushTip(tool==='brush'?toolbox.brush():'round',+field('size').value)
+  const {size,nib}=line??activeTip(hover)
   const diameter=tipDiameter(size,pressure)*scale
   const bounds=desk.getBoundingClientRect()
   tip.style.left=(clientX-bounds.left)+'px'
@@ -444,7 +451,7 @@ function coords(e:PointerEvent){
   const r=desk.getBoundingClientRect()
   const x=(e.clientX-r.left-r.width/2-dx)/scale,y=(e.clientY-r.top-r.height/2-dy)/scale
   return {x:paper.width/2+x*Math.cos(angle)+y*Math.sin(angle),y:paper.height/2+y*Math.cos(angle)-x*Math.sin(angle),
-    pressure:prefs.pressure(e.pointerType,force(e).value),tiltX:e.tiltX,tiltY:e.tiltY,time:e.timeStamp}
+    pressure:prefs.pressure(e.pointerType,force(e).value),tiltX:e.tiltX??0,tiltY:e.tiltY??0,time:e.timeStamp}
 }
 function sample(e:PointerEvent){
   if(!line)return
@@ -495,7 +502,7 @@ function startInput(e:PointerEvent,pan:boolean){
         // Freeze the preset for the entire gesture, including its final sample.
         const strokeStyle=tool==='erase'?'round':toolbox.brush()
         const opacity=+field('opacity').value/100
-        line={...(stencil?{clip:stencil}:{}),points:[],color:colors.value,...brushTip(strokeStyle,+field('size').value),
+        line={...(stencil?{clip:stencil}:{}),points:[],color:colors.value,...activeTip(e),
           opacity:strokeStyle==='marker'?opacity*.4:opacity,erase:tool==='erase'}
         sample(e);preview(ctx,line)
       }

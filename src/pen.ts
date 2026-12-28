@@ -4,6 +4,8 @@ import {trackForce,strokeEvents} from './strokes.ts'
 export function penPreferences(preferences:Preferences){
   const dialog=document.getElementById('penSettings') as HTMLDialogElement
   const only=document.getElementById('penOnly') as HTMLInputElement
+  const tilt=document.getElementById('penTilt') as HTMLInputElement
+  const tiltReport=document.getElementById('tiltReport')!
   const slider=document.getElementById('sensitivity') as HTMLInputElement
   const label=document.getElementById('sensitivityValue')!
   const meter=document.getElementById('testPressure') as HTMLMeterElement
@@ -17,6 +19,7 @@ export function penPreferences(preferences:Preferences){
     slider.valueAsNumber=sensitivityLevel(saved)
     if(['0','14','28','55'].includes(saved?.steady))steady.value=saved.steady
     only.checked=saved?.only===true
+    tilt.checked=saved?.tilt===true
   }catch{/* Preferences are optional in private browsing. */}
   // Both controls edit the same stored preference, even after reopening Pen and touch.
   const quick=document.getElementById('brushSteady') as HTMLSelectElement
@@ -28,7 +31,7 @@ export function penPreferences(preferences:Preferences){
   }
   dialog.onchange=()=>{
     quick.value=steady.value
-    preferences.set(key,JSON.stringify({only:only.checked,sensitivity:slider.valueAsNumber,steady:steady.value}))
+    preferences.set(key,JSON.stringify({only:only.checked,tilt:tilt.checked,sensitivity:slider.valueAsNumber,steady:steady.value}))
   }
   let low=1,high=0,current=0,id=-1,source=''
   // Share one mapping with canvas input. Keep the measured range raw so
@@ -50,6 +53,8 @@ export function penPreferences(preferences:Preferences){
   previewResponse()
   function test(e:PointerEvent){
     if(e.pointerId!==id)return
+    tiltReport.textContent=e.pointerType==='pen'&&(e.tiltX||e.tiltY)
+      ? 'Tilt X '+e.tiltX+'° / Y '+e.tiltY+'°' : 'No tilt detected'
     if(e.pointerType!=='pen'){
       report.textContent=read(e).source+' input. Use the Pencil to test pressure.'
       return
@@ -74,5 +79,5 @@ export function penPreferences(preferences:Preferences){
   sample.onpointermove=test
   sample.onlostpointercapture=e=>{if(e.pointerId===id){id=-1;previewResponse()}}
   document.getElementById('penOptions')!.onclick=()=>dialog.showModal()
-  return {strength:()=>Number(steady.value),penOnly:()=>only.checked,pressure}
+  return {strength:()=>Number(steady.value),penOnly:()=>only.checked,tilt:()=>tilt.checked,pressure}
 }

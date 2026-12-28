@@ -39,6 +39,8 @@ Use the rainbow ring or current color to open **Edit colors**. Choose a hue, dra
 
 Use **View → Pen and touch** to test pen pressure, adjust Pressure Sensitivity, set stroke stabilization and enable pen-only drawing. Pressure requires a compatible pen and browser. Pen-only mode lets one finger pan and helps prevent accidental marks. Wide layouts also show Stabilizer next to the brush settings.
 
+Enable **Angle Ink and Marker using pen tilt** in Pen and touch to align the nib with your pen at the start of each stroke. Lean the pen in the test pad to check the sensor. Nearly upright pens, fingers and mice use the preset angle. Round stays circular. This choice stays in this browser. Saved strokes keep their original angle.
+
 Pinch to zoom, twist to rotate the view, or move two fingers together to pan. Tap with two fingers to undo or three to redo. System gestures can interfere. The wheel and timeline zoom buttons also zoom. Wider layouts include a zoom slider. Select the toolbar zoom percentage or View → Reset view to restore the initial view.
 
 Tap or drag the toolbox and timeline grips to collapse or restore those panels. Layout preferences stay in this browser. Project limits are 24 layers, 1,000 drawings and up to 80 history steps within a memory budget. Large projects may reach device limits sooner.

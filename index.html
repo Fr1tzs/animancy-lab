@@ -123,6 +123,7 @@
     <h2 id="penTitle">Pen and touch</h2>
     <form method="dialog">
       <label><input type="checkbox" id="penOnly"> Draw with pen only. One finger pans.</label>
+      <label><input type="checkbox" id="penTilt"> Angle Ink and Marker using pen tilt at the start of each stroke.</label>
       <div class="sensitivity">
         <div><label for="sensitivity">Pressure Sensitivity</label>
           <output id="sensitivityValue" for="sensitivity">50</output>
@@ -140,6 +141,7 @@
       </label>
       <div id="penSample">Draw here from light to firm
         <output id="pressureReport">Waiting for a stroke</output>
+        <output id="tiltReport">Tilt unavailable</output>
         <meter id="testPressure" aria-label="Adjusted pressure" min="0" max="1" value="0"></meter>
       </div>
       <div>Use two fingers to pan, pinch or rotate. Tap with two fingers to undo and three to redo. Hold a finger on artwork to sample color when finger drawing is enabled.</div>

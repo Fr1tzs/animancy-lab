@@ -162,7 +162,30 @@ test('pinch anchors the artwork under moving fingers and clamps zoom',()=>{
   assert.equal(pinch({...view,zoom:.25},to,from).zoom,.25)
 })
 
-import {brushTip,pressureSource,steadyPoint,strokeEvents} from '../src/strokes.ts'
+import {brushTip,penAngle,pressureSource,steadyPoint,strokeEvents} from '../src/strokes.ts'
+test('pen tilt follows the screen direction, without moving upright or mouse tips',()=>{
+  const pen={pointerType:'pen',tiltX:30,tiltY:30}
+  assert.equal(penAngle(pen,Math.PI/2),-Math.PI/4)
+  assert.equal(penAngle({...pen,tiltX:60,tiltY:0},0),0)
+  assert.equal(brushTip('ink',24,0).nib?.angle,0)
+  assert.deepEqual(brushTip('round',24,Math.PI/4),brushTip('round',24))
+  for(const fallback of [{pointerType:'mouse'},{pointerType:'touch'},{tiltX:1,tiltY:1},{tiltX:NaN},{tiltX:91}]){
+    assert.equal(penAngle({...pen,...fallback},0),undefined)
+  }
+})
+test('one tilted stroke keeps its nib and changing pressure after undo, redo, save and reopen',async()=>{
+  const first={x:4,y:6,time:2,tiltX:0,tiltY:40,pressure:.12}
+  const direction=penAngle({...first,pointerType:'pen'},0)
+  const line={...stroke,...brushTip('marker',32,direction),points:[first,{...first,x:60,time:18,tiltX:40,tiltY:0,pressure:.94}]}
+  const history=new History()
+  history.commit(changeCel(history.current,()=>[line]))
+  history.undo()
+  assert.deepEqual(history.current,fresh())
+  history.redo()
+  const restored=await readProject(projectBlob(history.current.project))
+  assert.equal(line.nib?.angle,Math.PI/2)
+  assert.deepEqual(restored.frames[0].cels[0],[line])
+})
 test('stylus force covers missing pressure without replacing live pen or mouse data',()=>{
   const e={pointerType:'pen',pressure:.5,timeStamp:30,clientX:10,clientY:10} as PointerEvent
   const touch={force:.84,clientX:10,clientY:9,time:24}

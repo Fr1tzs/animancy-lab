@@ -4,10 +4,20 @@ export type BrushStyle='round'|'ink'|'marker'
 
 // Keep width and darkness separate from measured pressure. The same preset
 // works with a full-width mouse sample or a calibrated pen sample.
-export function brushTip(style:BrushStyle,size:number):{size:number,nib?:Nib}{
-  if(style==='ink')return {size:Math.max(1,size*.78),nib:{aspect:.22,angle:-Math.PI/6}}
-  if(style==='marker')return {size:size*1.75,nib:{aspect:.48,angle:-Math.PI/3}}
+export function brushTip(style:BrushStyle,size:number,angle?:number):{size:number,nib?:Nib}{
+  if(style==='ink')return {size:Math.max(1,size*.78),nib:{aspect:.22,angle:angle??-Math.PI/6}}
+  if(style==='marker')return {size:size*1.75,nib:{aspect:.48,angle:angle??-Math.PI/3}}
   return {size}
+}
+
+// Pointer tilts are two projections measured in degrees from upright. Near
+// vertical, a one-degree wobble can reverse direction, so keep the preset.
+export function penAngle(contact:{pointerType:string,tiltX:number,tiltY:number},viewAngle:number){
+  const {pointerType,tiltX,tiltY}=contact
+  if(pointerType!=='pen'||!Number.isFinite(tiltX)||!Number.isFinite(tiltY))return
+  if(Math.abs(tiltX)>90||Math.abs(tiltY)>90||Math.hypot(tiltX,tiltY)<3)return
+  const radians=Math.PI/180
+  return Math.atan2(Math.tan(tiltY*radians),Math.tan(tiltX*radians))-viewAngle
 }
 
 // Work in coordinates where the angled tip is circular. Both drawing and

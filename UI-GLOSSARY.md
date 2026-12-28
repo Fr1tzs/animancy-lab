@@ -201,6 +201,8 @@ Open **View → Pen and touch** (`#penOptions`). See [pen.ts](src/pen.ts) and [i
 | Sensitivity readout | Slider setting from 0 to 100 | `#sensitivityValue` |
 | Stroke stabilization dropdown | Off, Light, Normal or Strong | `#steady` |
 | Pressure test pad | White area for a test stroke | `#penSample` |
+| Pen tilt checkbox | Set Ink and Marker direction at pen contact | `#penTilt` |
+| Tilt report | Horizontal and vertical pen angles on the test pad | `#tiltReport` |
 | Pressure report | Input source, measured range and adjusted peak response | `#pressureReport` |
 | Pressure meter | Bar showing the adjusted response | `#testPressure` |
 | Gesture help | Text explaining pan, pinch, rotate, two-finger undo, three-finger redo and color sampling | `#penSettings form` |

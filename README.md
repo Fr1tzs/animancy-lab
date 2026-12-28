@@ -2,11 +2,11 @@
 
 See [GitHub Pages setup](PAGES.md) for automatic tests and deployment. Open the published site or run the offline build below and open Animancy.html. Make a few marks, choose + in the timeline, use the faint previous drawing to place your next one and press Play. Choose File → Save project → Editable project and confirm that the download finished before leaving. Local recovery copies are temporary. Download editable files regularly. File → Open project restores a saved animation. File → Export current frame as PNG saves visible artwork with transparency and excludes onion skins.
 
-See the [feature guide](FEATURES.md) for the current tools, controls, workflows and limitations. Use the [UI terminology glossary](UI-GLOSSARY.md) to name controls in mock-ups, feedback, bug reports and code reviews.
+Track acceptance checks in the [development board](ROADMAP.md). See the [feature guide](FEATURES.md) for the current tools, controls, workflows and limitations. Use the [UI terminology glossary](UI-GLOSSARY.md) to name controls in mock-ups, feedback, bug reports and code reviews.
 
 ## Tablet controls and recovery
 
-- Draw with a pen or one finger. Under View → Pen and touch, adjust Pressure Sensitivity using the test pad. Pen-only mode turns a single finger into a pan tool. Mouse input stays available. Palm filtering is approximate, so enable pen-only mode if you see stray marks.
+- Draw with a pen or one finger. Under View → Pen and touch, adjust Pressure Sensitivity using the test pad. Optionally enable pen tilt to orient Ink and Marker at contact. Pen-only mode turns a single finger into a pan tool. Mouse input stays available. Palm filtering is approximate, so enable pen-only mode if you see stray marks.
 - Move two fingers together to pan, pinch to zoom or twist to rotate. Tap with two fingers to undo or three to redo. The zoom percentage resets the view. On compact screens use View > Reset view. System gestures may intercept taps, so the toolbar buttons remain available.
 - With finger drawing enabled and Brush selected, hold on ink for about half a second to sample its color. Swipe the timeline to scroll or hold a thumbnail briefly and slide across drawings to scrub.
 - File → Recover project shows up to two revisions per editing session in this browser. A prompt offers recovery when the newest draft has unsaved changes. Remove old copies there after saving a separate file.
