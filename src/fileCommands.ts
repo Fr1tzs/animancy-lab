@@ -1,3 +1,4 @@
+import {exportTransparent} from './outputs.ts'
 import {exportArtwork} from './sketch.ts'
 import {readPsd} from './psd.ts'
 import {fresh,canvasSizes} from './project.ts'
@@ -40,20 +41,23 @@ export function setupFileCommands(platform:Platform,actions:FileActions){
     includeSketch.checked=false
     const seconds=p.frames.reduce((n,f)=>n+f.hold,0)/p.fps
     el('summary').textContent=p.width+' \u00d7 '+p.height+' · '+p.fps+' FPS · '+seconds.toFixed(2)+' seconds'
-    el('exportInfo').textContent='Videos and GIFs use a white background. Save an editable copy to keep your layers.'
+    el('exportInfo').textContent='PNG and MOV preserve transparency. MP4 and GIF use white. Save an editable copy to keep layers.'
     saveMenu.showModal()
   }
   el('cancelSave').onclick=()=>{exporting?.abort();saveMenu.close()}
   saveMenu.oncancel=()=>{exporting?.abort()}
-  async function saveAnimation(format:'gif'|'mp4'){
+  async function saveAnimation(format:'gif'|'mp4'|'zip'|'mov'){
     if(exporting)return
     const task=exporting=new AbortController()
     const p=exportArtwork(current().project,includeSketch.checked),info=el('exportInfo')
-    const options=['videoFile','gifFile','savePng','projectFile','includeSketch'].map(button)
+    const options=['videoFile','gifFile','savePng','projectFile','includeSketch','sequenceFile','transparentFile'].map(button)
     options.forEach(b=>b.disabled=true)
     try{
       info.textContent='Preparing '+format.toUpperCase()+'…'
-      const blob=await platform.animation(p,format,n=>info.textContent='Rendering drawing '+n+' of '+p.frames.length+'…',task.signal)
+      const progress=(n:number)=>{info.textContent='Rendering drawing '+n+' of '+p.frames.length+'.'}
+      const blob=format==='mov'||format==='zip'
+        ? await exportTransparent(p,format,(project,i)=>platform.png(project,i),progress,task.signal)
+        : await platform.animation(p,format,progress,task.signal)
       if(!task.signal.aborted){
         if(!await platform.save(blob,'Flipbook.'+format)||task.signal.aborted)return
         saveMenu.close()
@@ -68,6 +72,8 @@ export function setupFileCommands(platform:Platform,actions:FileActions){
   }
   el('videoFile').onclick=()=>saveAnimation('mp4')
   el('gifFile').onclick=()=>saveAnimation('gif')
+  el('sequenceFile').onclick=()=>saveAnimation('zip')
+  el('transparentFile').onclick=()=>saveAnimation('mov')
   el('projectFile').onclick=async()=>{
     saveMenu.close()
     try{

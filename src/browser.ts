@@ -2,7 +2,7 @@ import {encodeProject} from './projectJobs.ts'
 import type {Platform} from './platform.ts'
 import {openDrafts} from './browserDrafts.ts'
 import {exportLoop} from './export.ts'
-import {raster} from './render.ts'
+import {shotRaster} from './shot.ts'
 
 export const platform:Platform={
   openDrafts,encodeProject,
@@ -33,7 +33,7 @@ export const platform:Platform={
   },
   png(project,frame){
     return new Promise((resolve,reject)=>{
-      raster(project,frame).toBlob(blob=>blob?resolve(blob):reject(Error('PNG encoding failed')))
+      shotRaster(project,frame).toBlob(blob=>blob?resolve(blob):reject(Error('PNG encoding failed')))
     })
   },
   animation:exportLoop

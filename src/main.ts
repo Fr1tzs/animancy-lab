@@ -1,3 +1,6 @@
+import {setupAudio} from './audio.ts'
+import {setupShot,shotRaster} from './shot.ts'
+import {setupScenes} from './scenes.ts'
 import {setupStudio} from './studio.ts'
 import {alphaEdit} from './compositing.ts'
 import {setupGuides} from './guides.ts'
@@ -59,6 +62,7 @@ const timeline = setupTimeline({
     refresh()
   },
   editLayer(op,index) {
+    if(op==='delete'&&protectedLayer())return
     commit(editLayer({...book.current,layer:index},op))
   }
 })
@@ -69,6 +73,10 @@ const actions=document.createElement('section')
 actions.id='selectionActions'
 for(const id of ['transformArea','copyArt','pasteArt','deleteArea','clearBox'])actions.append(el(id))
 el('menus').append(actions)
+for(const id of ['audio','scenes','shot','layerSettings'])el(id).addEventListener('click',stop)
+const scenes=setupScenes(()=>book.current,commit,select,platform.preferences)
+const sound=setupAudio(()=>book.current,commit,status)
+const shot=setupShot(()=>book.current,commit,paint)
 const guides=setupGuides(platform.preferences)
 const studio=setupStudio(()=>book.current,commit,platform.preferences)
 const art=setupArtTools(el('artOptions'),platform.preferences,{
@@ -207,7 +215,14 @@ for(const mode of ['add','subtract'] as const){
   }
 }
 button('invertArea').onclick=()=>{if(box)setArea(combineArea({box,shape},undefined,false,paper))}
+function protectedLayer(){
+  const s=book.current
+  if(!s.project.layers[s.layer].locked)return false
+  status('Unlock this layer in Layers to edit it')
+  return true
+}
 function lockedAlpha(){
+  if(protectedLayer())return true
   const {project,layer}=book.current
   if(!project.layers[layer].alphaLock)return false
   status('Unlock transparency in Layers to change the outline')
@@ -428,6 +443,7 @@ function view(){
   scale=Math.max(.01,Math.min((desk.clientWidth-26)/paper.width,(desk.clientHeight-26)/paper.height))*zoom
   paper.style.transform='translate(-50%,-50%) translate('+dx+'px,'+dy+'px) rotate('+angle+'rad) scale('+scale*flip+','+scale+')'
   guides.view(scale)
+  shot.view(playing)
   outline()
   field('zoomRange').value=String(Math.round(100*zoom))
   el('fit').textContent=Math.round(100*zoom)+'%'
@@ -446,8 +462,15 @@ desk.onwheel=e=>{e.preventDefault();if(pointer<0)magnify(e.deltaY<0?1.12:1/1.12)
 function paint(){
   const {project:p,frame:i}=book.current
   ctx.clearRect(0,0,p.width,p.height)
-  if(onion.enabled&&!playing)ghost(ctx,p,i,onion)
-  ctx.drawImage(raster(p,i),0,0)
+  const camera=playing||shot.inCamera()
+  shot.view(playing)
+  if(onion.enabled&&!camera){
+    const offset=shot.ghostOffset()
+    Object.assign(onion,{offsetX:offset.x,offsetY:offset.y})
+    ghost(ctx,p,i,onion)
+  }
+  ctx.drawImage(camera?shotRaster(p,i):raster(p,i),0,0)
+  scenes.position(book.current)
   timeline.position(book.current,playing)
 }
 
@@ -470,7 +493,10 @@ el('sketchToggle').onclick=()=>{
   const s=book.current,layer=s.project.layers.findIndex(l=>l.sketch)
   if(layer>=0)commit({...editLayer({...s,layer},'toggle'),layer:s.layer})
 }
-el('fadeSketch').onclick=()=>commit(fadeSketch(book.current,+field('opacity').value/100))
+el('fadeSketch').onclick=()=>{
+  if(book.current.project.layers.some(l=>l.sketch&&l.locked))return status('Unlock Blue pencil first')
+  commit(fadeSketch(book.current,+field('opacity').value/100))
+}
 function refresh(keep=false){
   updateLayers()
   if(!keep)clearSelection()
@@ -482,6 +508,7 @@ function refresh(keep=false){
   paint()
 }
 function commitArt(s:State,keep=false){
+  if(protectedLayer()){paint();return}
   const result=alphaEdit(book.current,s)
   if(result===book.current){
     paint()
@@ -506,16 +533,24 @@ field('hold').onchange=()=>commit(editFrame(book.current,'hold',number('hold')))
 let raf=0
 function stop(){
   if(!playing)return
-  playing=false;cancelAnimationFrame(raf);refresh()
+  playing=false;sound.stop();cancelAnimationFrame(raf);refresh()
 }
 el('play').onclick=()=>{
   if(playing)return stop()
   clearSelection();playing=true
   const start=performance.now(),p=book.current.project
   const offset=p.frames.slice(0,book.current.frame).reduce((t,f)=>t+f.hold,0)*1000/p.fps
+  const duration=p.frames.reduce((n,f)=>n+f.hold,0)*1000/p.fps
+  const loop=scenes.loop()
+  sound.play(offset,loop)
   paint()
   function tick(){
-    const frame=frameAt(p,performance.now()-start+offset)
+    const elapsed=performance.now()-start+offset
+    if(!loop&&elapsed>=duration){
+      book.current={...book.current,frame:p.frames.length-1}
+      return stop()
+    }
+    const frame=frameAt(p,elapsed)
     if(frame!==book.current.frame){book.current={...book.current,frame};paint()}
     raf=requestAnimationFrame(tick)
   }
@@ -568,9 +603,12 @@ function startInput(e:PointerEvent,pan:boolean){
     const {project:p,layer,frame}=book.current
     if(tool==='zoom'){magnify(e.shiftKey ? .8 : 1.25);return false}
     if(tool==='dropper'){pickInk(e);return false}
+    if(shot.inCamera()){status('Switch to My View to draw');return false}
+    if(tool!=='pencil'&&protectedLayer())return false
     if((tool==='erase'||tool==='select'||tool==='blend')&&lockedAlpha())return false
     if(tool==='pencil'){
       rough=sketchTarget(book.current)
+      if(rough?.project.layers[rough.layer].locked){rough=undefined;status('Unlock Blue pencil to draw');return false}
       if(!rough){status('Show the sketch layer or make room for it first');return false}
     }
     if(!rough&&!p.layers[layer].visible){status('Show the selected layer to draw');return false}

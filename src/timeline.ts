@@ -147,7 +147,8 @@ export function setupTimeline(actions: TimelineActions) {
         row.querySelector<HTMLButtonElement>('button:last-child')!.onclick = () => actions.editLayer('toggle', i)
       }
       const [name, eye] = row.querySelectorAll('button')
-      name.textContent = layer.name
+      name.textContent = (layer.locked?'🔒 ':'')+(layer.folder?layer.folder+' / ':'')+layer.name
+      name.title=name.textContent
       name.setAttribute('aria-pressed', String(i === selectedLayer))
       eye.setAttribute('aria-label', 'Show ' + layer.name)
       eye.setAttribute('aria-pressed', String(layer.visible))
@@ -217,7 +218,8 @@ export function setupTimeline(actions: TimelineActions) {
       const item = (frameList.children[index] as HTMLButtonElement | undefined) ?? frameButton(index)
       if(inView.has(item))queue(item)
       item.setAttribute('aria-label', 'Frame ' + (index + 1) + ', hold ' + frame.hold)
-      item.lastElementChild!.textContent = String(index + 1).padStart(2, '0') + '  ×' + frame.hold
+      item.title=[frame.scene??'Scene 1',frame.tag,frame.key?'Camera key':''].filter(Boolean).join(' · ')
+      item.lastElementChild!.textContent = (frame.key?'◆ ':'')+(frame.tag?frame.tag+' ':'')+String(index + 1).padStart(2, '0') + '  ×' + frame.hold
     })
     displayed = project.frames
   }

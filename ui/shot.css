@@ -1,0 +1,44 @@
+#shotBoundary {
+  position:absolute;
+  left:50%;
+  top:50%;
+  pointer-events:none;
+}
+#shotBoundary div {
+  position:absolute;
+  outline:4px dashed #ce4e56;
+  box-shadow:0 0 0 3px white;
+}
+.shot-preview :is(#region,#guideOverlay,#tip) { visibility:hidden }
+.shot-preview #paper { cursor:default !important }
+.workspace:has(#exitShot) { position:relative }
+#exitShot { position:absolute; bottom:10px; left:10px; min-height:42px }
+#shotControls {
+  position:fixed;
+  z-index:5;
+  top:min(105px,12dvh);
+  right:clamp(8px,6vw,76px);
+  width:min(322px,94vw);
+  max-height:76dvh;
+  padding:12px;
+  display:grid;
+  gap:7px;
+  overflow:auto;
+  border-radius:14px;
+  background:var(--panel);
+  box-shadow:var(--edge),0 5px 12px #16305433;
+}
+#shotControls :is(div,label,fieldset) { display:flex; align-items:center; gap:6px }
+#shotControls div { justify-content:space-between }
+#shotControls fieldset { min-width:0; margin:0; padding:0; border:none; flex-wrap:wrap }
+#shotControls legend { padding:4px 0; font-weight:bold }
+#shotControls button, #shotControls input { min-height:38px }
+#shotControls button[aria-pressed=true] { background:var(--pressed); box-shadow:var(--active) }
+#shotControls button { padding:5px 10px }
+#shotControls input[type=checkbox] { width:20px }
+#shotControls input[type=range] { min-width:0; width:100%; margin:0 }
+#shotControls :is(#cameraPose,#shotEasing) label { display:grid; width:100%; grid-template-columns:60px minmax(0,1fr) 70px }
+#shotControls label span { text-align:right; font-variant-numeric:tabular-nums }
+#shotControls svg { width:100%; height:54px; background:white; border-radius:5px }
+#traceControls input { width:74px; text-align:center; font-size:16px }
+#traceControls small { font-size:14px }

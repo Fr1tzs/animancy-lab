@@ -16,6 +16,7 @@ const menus: Menu[] = [
     ['guides','Drawing guides…'], ['flipView','Flip view horizontally'], ['layerSettings','Layer settings…'], ['rotate','Rotate view 15°']
   ]],
   ['Animation', [
+    ['scenes','Scenes and timing…'],['shot','Camera and keys…'],['audio','Sound and recording…'],null,
     ['play','Play / Stop'], ['onion','Toggle onion skin'], null, ['blank','Add frame'],
     ['copy','Duplicate frame'], ['remove','Delete frame'], null,
     ['addLayer','Add layer'], ['removeLayer','Delete selected layer']
@@ -43,7 +44,7 @@ export function setupMenus(){
         key.textContent = shortcut
         cmd.append(key)
       }
-      const direct = ['importPsd','guides','flipView','layerSettings'].includes(id)||id==='newProject'||id==='penOptions'||id==='recover'||id==='open'||id==='png'||id==='rotate'
+      const direct = ['shot','audio','scenes','importPsd','guides','flipView','layerSettings'].includes(id)||id==='newProject'||id==='penOptions'||id==='recover'||id==='open'||id==='png'||id==='rotate'
       if(direct)cmd.id = id
       const target = direct?cmd:document.getElementById(id) as HTMLButtonElement
       if(!target)throw Error('Menu target is missing: '+id)

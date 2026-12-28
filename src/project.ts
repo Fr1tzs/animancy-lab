@@ -1,3 +1,5 @@
+import type {SoundClip} from './audio.ts'
+import type {ShotKey} from './keyframes.ts'
 export type Sample = {x:number,y:number,pressure:number,tiltX:number,tiltY:number,time:number}
 // Older drawings have no nib and keep their original round geometry.
 export type Nib = {angle:number,aspect:number}
@@ -6,16 +8,16 @@ export type Rect = {x:number,y:number,w:number,h:number}
 // A missing pixel stream clears a rectangle. Otherwise pairs encode count and RGBA.
 export type Patch = Rect & {kind:'patch',atop?:boolean,behind?:boolean,runs?:number[],rgba?:Uint8ClampedArray}
 export type Cel = (Stroke|Patch)[]
-export type Layer = {name:string,visible:boolean,sketch?:boolean,clipBelow?:boolean,alphaLock?:boolean,blend?:'normal'|'multiply'|'screen'|'overlay'}
-export type Frame = {hold:number,cels:Cel[]}
-export type Project = {formatVersion:1|2,width:number,height:number,fps:number,layers:Layer[],frames:Frame[]}
+export type Layer = {folder?:string,locked?:boolean,name:string,visible:boolean,sketch?:boolean,clipBelow?:boolean,alphaLock?:boolean,blend?:'normal'|'multiply'|'screen'|'overlay'}
+export type Frame = {key?:ShotKey,scene?:string,tag?:string,hold:number,cels:Cel[]}
+export type Project = {audio?:SoundClip[],formatVersion:1|2,width:number,height:number,fps:number,layers:Layer[],frames:Frame[]}
 export type State = {project:Project,frame:number,layer:number}
 
 export const defaultSize={width:1920,height:1080}
 export const canvasSizes=[defaultSize,{width:1280,height:720},{width:960,height:540}]
 export function fresh({width,height}=defaultSize):State {
   if(!canvasSizes.some(size=>size.width===width&&size.height===height))throw Error('Unsupported canvas size')
-  return {frame:0,layer:0,project:{formatVersion:1,width,height,fps:12,
+  return {frame:0,layer:0,project:{formatVersion:1,width,height,fps:24,
     layers:[{name:'Ink 1',visible:true}],frames:[{hold:1,cels:[[]]}]}}
 }
 
@@ -33,7 +35,7 @@ export function editFrame(s:State,op:'blank'|'copy'|'delete'|'left'|'right'|'hol
   let frame=i
   if(op==='blank'||op==='copy'){
     frame++
-    frames.splice(frame,0,op==='copy'?frames[i]:{hold:1,cels:p.layers.map(()=>[])})
+    frames.splice(frame,0,op==='copy'?frames[i]:{...(frames[i].scene?{scene:frames[i].scene}:{}),hold:1,cels:p.layers.map(()=>[])})
   }else if(op==='delete'){
     if(frames.length===1)return s
     frames.splice(i,1)
@@ -90,6 +92,10 @@ function retainedBytes(from:Project,to:Project){
   const keep=new Set(to.frames)
   const removed=from.frames.filter(f=>!keep.has(f))
   let bytes=128+from.frames.length*8
+  // Settings edits share the same encoded sound. Charge only removed audio.
+  if(from.audio!==to.audio)for(const clip of from.audio??[]){
+    if(!to.audio?.some(next=>next.pcm===clip.pcm))bytes+=clip.pcm.length*2
+  }
   if(!removed.length)return bytes
   const old=new Set(from.frames)
   const payload=(op:Cel[number])=>'kind' in op ? op.rgba??op.runs : op.points

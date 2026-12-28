@@ -20,6 +20,9 @@ export function setupStudio(current:()=>State,commit:(s:State)=>void,prefs:Prefe
   layer.id='layerPanel'
   layer.innerHTML=`<h2>Layer settings</h2>
     <form method="dialog">
+      <label>Folder <input id="folderName" maxlength="32" placeholder="Group name"></label>
+      <label><input type="checkbox" id="lockLayer"> Lock layer</label>
+      <button type="button" id="folderVisibility">Hide folder</button>
       <label>Blend <select id="layerBlend"><option value="normal">Normal</option><option value="multiply">Multiply</option><option value="screen">Screen</option><option value="overlay">Overlay</option></select></label>
       <label><input type="checkbox" id="alphaLock"> Lock transparency</label>
       <label><input type="checkbox" id="clipBelow"> Clip to layer below</label>
@@ -30,15 +33,30 @@ export function setupStudio(current:()=>State,commit:(s:State)=>void,prefs:Prefe
   byId('layerSettings').onclick=()=>{
     const state=current(),l=state.project.layers[state.layer]
     layer.querySelector('h2')!.textContent=l.name+' settings'
+    input('folderName').value=l.folder??''
+    input('lockLayer').checked=!!l.locked
+    input('folderVisibility').disabled=!l.folder
+    byId('folderVisibility').textContent=l.visible?'Hide folder':'Show folder'
     blend.value=l.blend??'normal'
     input('alphaLock').checked=!!l.alphaLock
     input('clipBelow').disabled=state.layer===0
     input('clipBelow').checked=!!l.clipBelow&&state.layer!==0
     layer.showModal()
   }
-  layer.onchange=()=>commit(updateLayer(current(),{
+  byId('folderVisibility').onclick=()=>{
+    const s=current(),active=s.project.layers[s.layer]
+    const layers=s.project.layers.map(l=>l.folder===active.folder?{...l,visible:!active.visible}:l)
+    commit({...s,project:{...s.project,layers}})
+    layer.close()
+  }
+  layer.onchange=()=>{
+    const folder=input('folderName').value.trim()
+    input('folderVisibility').disabled=!folder
+    commit(updateLayer(current(),{
+    folder,locked:input('lockLayer').checked,
     blend:blend.value as Layer['blend'],alphaLock:input('alphaLock').checked,clipBelow:input('clipBelow').checked
-  }))
+    }))
+  }
   const layerTitle=document.querySelector<HTMLElement>('.layer-heading strong')!
   const settings=document.createElement('button')
   settings.id='editLayer'

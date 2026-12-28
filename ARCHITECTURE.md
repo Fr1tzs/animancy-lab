@@ -108,3 +108,7 @@ Maintain one shared guide across assistants. See [OpenAI workflow guidance](http
 ## Studio controls and composition
 
 studio.ts indexes live menu and tool commands. guides.ts draws workspace-only guides separately and creates ordinary mirrored strokes. compositing.ts decides the order of masking and blending and protects transparency during artwork commits. Timeline edits bypass alphaEdit. Older files without compositing flags use normal paint. psd.ts decodes bounded source data before replacing a document. Test with scripts/studio-check.cjs, compositing-check.cjs, psd-check.cjs, guides-check.cjs and palettes-check.cjs.
+
+## Animation editing
+
+scenes.ts groups consecutive scene names. Unmarked drawings default to Scene 1. New project timing is independent of stored FPS. keyframes.ts interpolates optional camera keys at exposure boundaries. shot.ts applies them after compositing. audio.ts bounds the decoded clips, mixes them on the same clock and shares that mix with mp4.ts. outputs.ts packages transparent PNG frames. Archives retain optional metadata across saves and local drafts. Check scripts/scenes-check.cjs, shot-check.cjs, audio-check.cjs and outputs-check.cjs.

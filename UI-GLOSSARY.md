@@ -267,3 +267,17 @@ At compact sizes the toolbox uses two icon columns. Choose a tool to see the act
 | Import Photoshop file | #importPsd under File |
 
 Compact layouts group brush controls vertically and use the layers symbol in the timeline. Keyboard users can always reach search with F1 outside a dialog.
+
+## Timing and output
+
+| Name | Location |
+| --- | --- |
+| Timing and scene tabs | #timingMenu and #sceneTabs in the filmstrip heading |
+| Frame tag, Split hold, Loop, Timeline zoom | #frameTag, #splitDrawing, #loopPlay, #stripZoom |
+| Folder and layer lock | #folderName, #folderVisibility and #lockLayer in Layer settings |
+| Camera and keys | #shotControls with #myView, #cameraView, #setKey, #autoKey and #motionCurve |
+| Shift and trace | #traceControls offset onion skins in My View |
+| Sound tracks | #audioPanel contains #soundRows, #importSound, #recordSound and #listenSound |
+| PNG sequence and Transparent video | #sequenceFile and #transparentFile in Save project |
+
+Small screens scroll scene tabs horizontally. Return to My View exits the camera preview even after closing the panel.

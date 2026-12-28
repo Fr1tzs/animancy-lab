@@ -1,5 +1,9 @@
 // Session preferences count thumbnails. A drawing's playback hold never changes its distance.
-export type OnionRange = {enabled:boolean, before:number, after:number}
+export type OnionRange = {enabled:boolean, before:number, after:number,offsetX?:number,offsetY?:number}
+// Shift and trace is a temporary registration offset, never a drawing edit.
+export function traceOffset(range:OnionRange){
+  return {x:Math.round(range.offsetX??0),y:Math.round(range.offsetY??0)}
+}
 export type Side = 'before' | 'after'
 export const maxGhosts = 10
 

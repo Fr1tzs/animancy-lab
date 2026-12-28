@@ -2,7 +2,7 @@ import {compositionPlan,needsComposition} from './compositing.ts'
 import {nibPoint} from './strokes.ts'
 import type {Project,Stroke,Sample,Frame,Cel,Rect,Patch} from './project.ts'
 import {pixelPayload,unpackPixels,maskSelection,selectionCuts,type Lasso} from './selection.ts'
-import {onionFrames,type OnionRange} from './onion.ts'
+import {onionFrames,traceOffset,type OnionRange} from './onion.ts'
 
 function buffer(width=1920,height=1080){
   const c=document.createElement('canvas')
@@ -263,7 +263,7 @@ function compositePreview(ctx:CanvasRenderingContext2D){
   above.clearRect(0,0,project.width,project.height)
   drawComposite(above,project,index,layer)
   ctx.clearRect(0,0,project.width,project.height)
-  if(previewGhosts)ctx.drawImage(ghosts.canvas,0,0)
+  if(previewGhosts)drawGhostLayer(ctx)
   ctx.drawImage(above.canvas,0,0)
 }
 
@@ -315,7 +315,7 @@ export function previewObjects(ctx:CanvasRenderingContext2D,cel:Cel){
     return compositePreview(ctx)
   }
   ctx.clearRect(0,0,ctx.canvas.width,ctx.canvas.height)
-  if(previewGhosts)ctx.drawImage(ghosts.canvas,0,0)
+  if(previewGhosts)drawGhostLayer(ctx)
   ctx.drawImage(below.canvas,0,0)
   drawLayer(ctx,cel)
   ctx.drawImage(above.canvas,0,0)
@@ -330,7 +330,7 @@ export function preview(ctx:CanvasRenderingContext2D,line:Stroke){
     return compositePreview(ctx)
   }
   ctx.clearRect(0,0,ctx.canvas.width,ctx.canvas.height)
-  if(previewGhosts)ctx.drawImage(ghosts.canvas,0,0)
+  if(previewGhosts)drawGhostLayer(ctx)
   for(const part of [below,layerBuffer,above])ctx.drawImage(part.canvas,0,0)
 }
 // Reuse the three layer buffers during a drag, even on a complex drawing.
@@ -353,7 +353,7 @@ export function previewMove(ctx:CanvasRenderingContext2D,r:Rect,m?:DOMMatrix){
   target.globalAlpha=1;target.globalCompositeOperation='source-over'
   target.clearRect(0,0,ctx.canvas.width,ctx.canvas.height)
   if(!styledPreview){
-    if(previewGhosts)ctx.drawImage(ghosts.canvas,0,0)
+    if(previewGhosts)drawGhostLayer(ctx)
     ctx.drawImage(below.canvas,0,0)
   }
   target.drawImage(active.canvas,0,0)
@@ -365,16 +365,23 @@ export function previewMove(ctx:CanvasRenderingContext2D,r:Rect,m?:DOMMatrix){
 }
 // Keep just one composite. A long range must not rerasterize on every pen-down.
 const ghosts=buffer(1,1)
+let registration={x:0,y:0}
+function drawGhostLayer(ctx?:CanvasRenderingContext2D){
+  // Shift only when displaying the cached composite so adjusting the
+  // registration does not rebuild all the neighbouring drawings.
+  ctx?.drawImage(ghosts.canvas,registration.x,registration.y)
+}
 let lastGhosts:{layers:Project['layers'],frames:Frame[],offsets:number[]}|undefined
 export function ghost(ctx:CanvasRenderingContext2D|undefined,p:Project,index:number,range:OnionRange){
   // On open, ghosts can be the first paint before the current frame.
   ensureResolution(p)
   const samples=onionFrames(range,index,p.frames.length)
   if(!samples.length)return false
+  registration=traceOffset(range)
   const previous=lastGhosts
   if(previous && previous.layers===p.layers && previous.frames.length===samples.length &&
     samples.every((s,i)=>previous.frames[i]===p.frames[s.index] && previous.offsets[i]===s.index-index)){
-    ctx?.drawImage(ghosts.canvas,0,0)
+    drawGhostLayer(ctx)
     return true
   }
   allocate(ghosts,p)
@@ -390,6 +397,6 @@ export function ghost(ctx:CanvasRenderingContext2D|undefined,p:Project,index:num
     ghosts.drawImage(layerBuffer.canvas,0,0)
   }
   lastGhosts={layers:p.layers,frames:samples.map(s=>p.frames[s.index]),offsets:samples.map(s=>s.index-index)}
-  ctx?.drawImage(ghosts.canvas,0,0)
+  drawGhostLayer(ctx)
   return true
 }

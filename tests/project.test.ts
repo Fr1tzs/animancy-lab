@@ -63,7 +63,7 @@ test('last frame and layer remain',()=>{
   assert.deepEqual(editFrame(fresh(),'delete'),fresh());assert.deepEqual(editLayer(fresh(),'delete'),fresh())
 })
 test('holds and FPS determine playback without changing drawings',()=>{
-  const p=editFrame(editFrame(ink(),'hold',2),'blank').project
+  const p={...editFrame(editFrame(ink(),'hold',2),'blank').project,fps:12}
   assert.equal(frameAt(p,100),0);assert.equal(frameAt(p,170),1);assert.equal(frameAt(p,250),0)
   assert.equal(frameAt({...p,fps:24},100),1);assert.deepEqual(p.frames[0].cels[0],[stroke])
 })

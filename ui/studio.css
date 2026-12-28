@@ -29,3 +29,21 @@
   #menus:has(#selectionActions button:not([hidden])) #help {display:none}
   #timeline #editLayer {min-width:32px}
 }
+
+#timeline .timeline-heading { min-width:0;display:flex;gap:6px;align-items:center }
+#sceneTabs {display:flex;overflow:auto;gap:4px;scrollbar-width:none}
+#timeline .timeline-heading button {white-space:nowrap;min-height:36px;min-width:max-content;padding-inline:10px;font-size:14px}
+#timeline #sceneTabs button[aria-pressed=true] {background:#c5eeff;box-shadow:var(--active)}
+#timeline #frames.resized button {flex-basis:var(--film-width)}
+#timeline .frame-info { white-space:nowrap;text-overflow:ellipsis;overflow:hidden }
+.sceneSettings { display:grid;gap:12px;padding:14px }
+.sceneSettings :is(input:not([type=checkbox]),button) {min-height:36px}
+#saveMenu {max-height:92dvh;overflow:auto}
+
+#audioPanel { max-width:min(720px,95vw);max-height:88dvh;overflow:auto }
+#audioPanel :is(p,div,output) { display:block;margin:10px 14px }
+#audioPanel fieldset {display:flex;flex-wrap:wrap;gap:10px;align-items:center;min-width:0;border:1px solid var(--shadow);border-radius:8px}
+#audioPanel legend {overflow-wrap:anywhere}
+#audioPanel :is(button,input) {min-height:36px}
+#audioPanel label {display:grid;gap:4px}
+#layerPanel input[type=text],#folderName {height:36px;max-width:50vw}
