@@ -29,13 +29,20 @@
           <label for="tolerance">Tolerance <output id="toleranceValue" for="tolerance"></output>
             <input id="tolerance" type="range" min="0" max="100" value="12">
           </label>
+          <select id="referenceLayer" aria-label="Fill reference" title="Layer to use for fill boundaries"><option value="">Active layer</option></select>
           <button id="gaps" aria-pressed="false" title="Close gaps up to 4 canvas pixels">Close gaps</button>
           <button id="visible" aria-pressed="false" title="Use all visible layers as boundaries">All visible</button>
           <button id="under" aria-pressed="false" title="Fill behind existing ink on this layer">Under ink</button>
         </div>
+        <div id="artOptions" class="extraOptions" hidden></div>
+        <div id="sketchOptions" class="extraOptions" hidden>
+          <button id="sketchToggle">Hide sketches</button>
+          <button id="fadeSketch" title="Set existing sketch strokes to the current opacity">Fade to opacity</button>
+        </div>
         <div id="brushStyles" role="group" aria-label="Brush style" hidden></div>
         <div id="erasers" role="group" aria-label="Eraser mode" hidden>
           <button id="pixels" aria-label="Pixel eraser" aria-pressed="true">Pixel<span> eraser</span></button>
+          <button id="soft" aria-label="Soft eraser" aria-pressed="false">Soft</button>
           <button id="objects" aria-label="Object eraser" aria-pressed="false">Object<span> eraser</span></button>
         </div>
         <div id="selectionTools" hidden>
@@ -53,6 +60,8 @@
           <button id="applyArea">Done</button>
           <button id="cancelArea">Cancel</button>
         </div>
+        <div id="reshapeOptions" class="extraOptions" hidden></div>
+        <div id="fxOptions" class="extraOptions" hidden></div>
         <label for="size">Size <output id="px" for="size"></output>
           <input id="size" type="range" min="1" max="120" value="12">
         </label>
@@ -158,6 +167,8 @@
     <h2 id="saveTitle">Save project</h2>
     <div class="save-options">
       <p id="summary"></p>
+      <label id="sketchExport" hidden><input type="checkbox" id="includeSketch"> Include Blue pencil in PNG, GIF and video (even if hidden)</label>
+      <button type="button" id="savePng">Current frame PNG</button>
       <button id="projectFile"><strong>Editable project</strong><small>Keep layers and timeline</small><b>.animancy</b></button>
       <button id="videoFile"><strong>MP4 video</strong><small>Play or share your animation</small><b>.mp4</b></button>
       <button id="gifFile"><strong>Looping GIF</strong><small>Repeat automatically</small><b>.gif</b></button>

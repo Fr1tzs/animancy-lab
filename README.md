@@ -13,6 +13,10 @@ Track acceptance checks in the [development board](ROADMAP.md). See the [feature
 - Completed edits queue a local save after 750 ms of inactivity or about five seconds of continuous editing. A sudden shutdown can lose recent changes. Private browsing, low storage, changing browsers or clearing site data can remove access. If a warning appears, download an editable copy immediately.
 - The website still needs a connection to load. Recovery does not sync across devices.
 
+## Illustration checks
+
+The [feature guide](FEATURES.md) covers the two-column drawing tools and opt-in sketch export. After building the standalone editor run the drawing, art, fx and reshape checks in scripts using Node and Chrome. Test with a rough, ink on another layer, a reference fill and a caption. Check undo, reopen and exports both with and without the rough layer.
+
 ## Controls
 
 - Drag the arrow grip beside the toolbox left or the grip above the timeline down to collapse that panel. Drag back or tap the grip to restore it. A tap also collapses an open panel. Keyboard users can Tab to either grip and press Enter or Space. Each panel remembers its state in this browser.

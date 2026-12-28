@@ -110,7 +110,7 @@ See [main.ts](src/main.ts) and [workspace.css](ui/workspace.css). The **tool opt
 
 The **toolbox grip** (`.tool-dock .panel-grip`) is the pale blue arrow tab straddling the right edge. Drag left to collapse or right to restore. Both grips remain visible on narrow screens and support tapping, clicking, Enter and Space.
 
-See [toolbox.ts](src/toolbox.ts). The **left toolbox** (`aside`) contains the single-column **tool grid** (`#toolGrid`).
+See [toolbox.ts](src/toolbox.ts). The **left toolbox** (`aside`) contains the two-column **tool grid** (`#toolGrid`).
 
 | Preferred name | What to look for | Code locator |
 | --- | --- | --- |
@@ -236,3 +236,21 @@ See [main.ts](src/main.ts) and [recovery.ts](src/recovery.ts). Use **save** for 
 ## Keeping names consistent
 
 Use the same name across desktop and tablet layouts, even when a label is shortened or hidden. If a control changes, update its row and any affected menu paths. Add a row for each new component, including those visible only in specific modes. Keep proposed tools in design notes until they ship.
+
+## Drawing additions
+
+| Preferred name | Action | Controls |
+| --- | --- | --- |
+| Blue pencil | Draw on a separate rough layer. Hide or fade earlier roughs. | #pencil, #sketchOptions |
+| Include Blue pencil | Add sketches to a rendered export | #sketchExport |
+| Blend | Pull pigment with a brush tip | #blend, #fxPreset, #fxStrength |
+| Soft eraser | Feather an erased edge | #soft |
+| Fill reference | Read another layer's boundaries | #referenceLayer |
+| Eyedropper | Sample the drawing | #dropper |
+| Text and Shapes | Set type, balloon, sides, paint or line width above the canvas | #text, #shapes, #artOptions |
+| Stamp and Magic Stamp | Place static or animated designs | #stamp, #magicStamp |
+| Magic Brush | Trail, Living line or Pulse fill | #magic, #fxEffect |
+| Warp, Line adjust and Cut | Visible with a selection | #reshapeOptions |
+| Zoom tool | Magnify the view | #zoom |
+
+At compact sizes the toolbox uses two icon columns. Choose a tool to see the action hint and its settings above the page.

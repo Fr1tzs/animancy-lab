@@ -14,7 +14,7 @@ function validateProject(p:Project,binary=false){
   if(p?.formatVersion!==1&&p?.formatVersion!==2)throw Error('Unsupported project version')
   check(canvasSizes.some(size=>size.width===p.width&&size.height===p.height)&&range(p.fps,1,60))
   check(Array.isArray(p.layers)&&range(p.layers.length,1,24))
-  for(const l of p.layers)check(typeof l.visible==='boolean'&&typeof l.name==='string'&&l.name.length<=64)
+  for(const l of p.layers)check((l.sketch===undefined||typeof l.sketch==='boolean')&&typeof l.visible==='boolean'&&typeof l.name==='string'&&l.name.length<=64)
   check(Array.isArray(p.frames)&&range(p.frames.length,1,1000))
   for(const f of p.frames){
     check(range(f.hold,1,120)&&Array.isArray(f.cels)&&f.cels.length===p.layers.length)

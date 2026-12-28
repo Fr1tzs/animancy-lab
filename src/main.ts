@@ -1,3 +1,7 @@
+import {setupArtTools} from './artTools.ts'
+import {setupReshape,cutSelection} from './reshape.ts'
+import {setupFxTools} from './fxTools.ts'
+import {sampleInk,bucketReference,stepZoom,sketchTarget,addSketch,fadeSketch} from './sketch.ts'
 import {setupPanels} from './panels.ts'
 import {initialPose,dragPose,poseMatrix,warp,type Pose} from './transform.ts'
 import {lift,translateLift,clipped,type Lift} from './lift.ts'
@@ -54,13 +58,27 @@ const timeline = setupTimeline({
     commit(editLayer({...book.current,layer:index},op))
   }
 })
-const colors = setupColors(platform.preferences,()=>{if(tool!=='bucket')setTool('brush')})
+const colors = setupColors(platform.preferences,()=>{if(!['bucket','text','shapes','stamp','magic','magicStamp'].includes(tool))setTool('brush')})
 setupMenus()
 el('openFile').onclick=()=>button('open').click()
 const actions=document.createElement('section')
 actions.id='selectionActions'
 for(const id of ['transformArea','copyArt','pasteArt','deleteArea','clearBox'])actions.append(el(id))
 el('menus').append(actions)
+const art=setupArtTools(el('artOptions'),platform.preferences,{
+  current:()=>book.current,commit,selection:currentArea,color:()=>colors.value,status,applyInk:colors.applyInk
+})
+const fx=setupFxTools(el('fxOptions'),platform.preferences,onion)
+const reshape=setupReshape(el('reshapeOptions'),()=>book.current,currentArea,commit,cutArt,s=>{
+  ctx.clearRect(0,0,paper.width,paper.height)
+  ctx.drawImage(raster(s.project,s.frame),0,0)
+})
+// Each tool owns a disposable preview. Only its completed gesture may enter history.
+let session:typeof art|typeof fx|typeof reshape|undefined
+let rough:State|undefined
+const reference=el('referenceLayer') as HTMLSelectElement
+const fxMode=()=>tool==='erase'&&toolbox.soft()?'soft':tool
+const usingFx=()=>['blend','soft','magic'].includes(fxMode())
 const prefs=penPreferences(platform.preferences)
 const initialProject=saved
 const recovery=setupRecovery(platform.openDrafts,(state,name)=>{
@@ -105,13 +123,13 @@ function activeTip(e:PointerEvent){
 }
 function updateTip(){
   const panning=tool==='pan'||space||(pointer!==-1&&drag)
-  const crosshair=tool==='bucket'||(tool==='erase'&&toolbox.whole())
+  const crosshair=['bucket','shapes','text','stamp','magicStamp','dropper','zoom'].includes(tool)||(tool==='erase'&&toolbox.whole())
   paper.style.cursor=panning?'grab':crosshair?'crosshair':tool==='select'?(box&&hover&&insideSelection(coords(hover))?'move':'crosshair'):'none'
   if(!hover||panning||crosshair||tool==='select'){tip.hidden=true;return}
   const {clientX,clientY}=hover
   if(document.elementFromPoint(clientX,clientY)!==paper){tip.hidden=true;return}
   const pressure=line?.points.at(-1)?.pressure??1
-  const {size,nib}=line??activeTip(hover)
+  const {size,nib}=usingFx()?{size:fx.diameter(),nib:undefined}:line??activeTip(hover)
   const diameter=tipDiameter(size,pressure)*scale
   const bounds=desk.getBoundingClientRect()
   tip.style.left=(clientX-bounds.left)+'px'
@@ -127,6 +145,9 @@ function setTool(name:ToolId){
   if(tool!==name){gesture=undefined;combine='new'}
   tool=name
   toolbox.show(name)
+  art.show(name)
+  fx.show(fxMode())
+  document.querySelector('.tool-options')!.scrollLeft=0
   outline()
   settings()
 }
@@ -165,6 +186,7 @@ function selectionControls(){
   for(const id of ['transformArea','deleteArea','copyArt'])button(id).hidden=!active||tool!=='select'
   button('addArea').setAttribute('aria-pressed',String(combine==='add'))
   button('subtractArea').setAttribute('aria-pressed',String(combine==='subtract'))
+  reshape.show(transform?'transform':tool)
   el('selectionTools').classList.toggle('editing',!!box)
   el('selectionTools').classList.toggle('transforming',!!transform)
   for(const id of ['flipX','flipY','applyArea','cancelArea'])button(id).hidden=!transform
@@ -225,14 +247,20 @@ function captureRegion(){
   const {project:p,frame,layer}=book.current
   return placed?.preview??(box?copyRegion(p.frames[frame].cels[layer],box,shape):undefined)
 }
+function cutArt(){
+  if(!box)return
+  const next=cutSelection(book.current,{box,shape},copyArt)
+  if(next!==book.current)commit(next)
+}
 function copyArt(){
   const patch=captureRegion()
-  if(!patch){el('hint').textContent='Select artwork on this layer first';return}
+  if(!patch){el('hint').textContent='Select artwork on this layer first';return false}
   const {project,frame,layer}=book.current
   const {ops}=placed??lift(project.frames[frame].cels[layer],{box:box!,shape},patch,paper)
   clip={preview:patch,base:[],ops}
   clipShape=shape;outline()
   el('hint').textContent='Copied · paste here or on another frame'
+  return true
 }
 function showPlaced(s:State,r:Rect,selection:Lasso|undefined,item:Lift){
   commit(s)
@@ -389,7 +417,7 @@ function view(){
   updateTip()
 }
 new ResizeObserver(view).observe(desk)
-function magnify(factor:number){zoom=Math.min(10,Math.max(.25,zoom*factor));view()}
+function magnify(factor:number){zoom=stepZoom(zoom,factor);view()}
 field('zoomRange').oninput=()=>{zoom=+field('zoomRange').value/100;view()}
 el('less').onclick=()=>magnify(.8)
 el('more').onclick=()=>magnify(1.25)
@@ -404,7 +432,28 @@ function paint(){
   timeline.position(book.current,playing)
 }
 
+function updateLayers(){
+  const {layers}=book.current.project
+  const i=layers.findIndex(l=>l.sketch)
+  button('sketchToggle').disabled=button('fadeSketch').disabled=i<0
+  button('sketchToggle').textContent=layers[i]?.visible?'Hide sketches':'Show sketches'
+  const value=reference.value
+  reference.replaceChildren(new Option('Active layer',''))
+  for(const l of layers)reference.add(new Option(l.name,l.name))
+  reference.value=layers.some(l=>l.name===value)?value:''
+  reference.hidden=layers.length<=1
+}
+reference.onchange=()=>{
+  if(reference.value&&toolbox.bucket.visible)button('visible').click()
+}
+button('visible').addEventListener('click',()=>{if(toolbox.bucket.visible)reference.value=''})
+el('sketchToggle').onclick=()=>{
+  const s=book.current,layer=s.project.layers.findIndex(l=>l.sketch)
+  if(layer>=0)commit({...editLayer({...s,layer},'toggle'),layer:s.layer})
+}
+el('fadeSketch').onclick=()=>commit(fadeSketch(book.current,+field('opacity').value/100))
 function refresh(keep=false){
+  updateLayers()
   if(!keep)clearSelection()
   else{placed=undefined;outline()}
   timeline.refresh(book.current)
@@ -465,7 +514,8 @@ let fillPoint:{x:number,y:number}|undefined
 function fillAt(point:{x:number,y:number}){
   const {project:p,frame,layer}=book.current
   const options=toolbox.bucket
-  const source=fillSource(p,frame,layer,options.visible)
+  const target=bucketReference(p,layer,reference.value)
+  const source=fillSource(p,frame,target,options.visible)
   const patch=bucketPatch(source,p.width,p.height,point.x,point.y,colors.value,options,box?maskBytes({box,shape},paper):undefined)
   if(patch)commit(changeCel(book.current,cel=>[...cel,patch]),true)
   else status(options.gaps?'No fill. Try turning off Close gaps.':'No change')
@@ -488,21 +538,36 @@ function startInput(e:PointerEvent,pan:boolean){
   if(!drag){
     if(e.target!==paper&&!transform)return false
     const {project:p,layer,frame}=book.current
-    if(!p.layers[layer].visible){status('Show the selected layer to draw');return false}
+    if(tool==='zoom'){magnify(e.shiftKey ? .8 : 1.25);return false}
+    if(tool==='dropper'){pickInk(e);return false}
+    if(tool==='pencil'){
+      rough=sketchTarget(book.current)
+      if(!rough){status('Show the sketch layer or make room for it first');return false}
+    }
+    if(!rough&&!p.layers[layer].visible){status('Show the selected layer to draw');return false}
     if(transform)transform.drag={point:coords(e),handle:(e.target as HTMLElement).dataset.handle??'',start:transform.pose}
     else if(tool==='bucket')fillPoint=coords(e)
-    else if(tool==='select')startSelection(e)
+    else if(usingFx()){
+      if(!fx.begin(fxMode(),coords(e),book.current,colors.value,box?maskBytes({box,shape},paper):undefined))return false
+      session=fx
+    }else if(['text','shapes','stamp','magicStamp'].includes(tool)){
+      if(!art.begin(tool,coords(e),book.current,colors.value))return false
+      session=art
+    }else if(tool==='select'){
+      if(reshape.begin(tool,coords(e),book.current,colors.value))session=reshape
+      else startSelection(e)
+    }
     else{
-      prepare(p,frame,layer,onion)
+      prepare(rough?.project??p,frame,rough?.layer??layer,onion)
       if(tool==='erase'&&toolbox.whole()){
         const mask=box?maskBytes({box,shape},paper):undefined
         sweep=objectSweep(p.frames[frame].cels[layer],mask,mask?line=>clipped(line,mask,true,paper):undefined,paper)
         removeObjects(e)
       }else{
         // Freeze the preset for the entire gesture, including its final sample.
-        const strokeStyle=tool==='erase'?'round':toolbox.brush()
+        const strokeStyle=tool==='brush'?toolbox.brush():'round'
         const opacity=+field('opacity').value/100
-        line={...(stencil?{clip:stencil}:{}),points:[],color:colors.value,...activeTip(e),
+        line={...(stencil?{clip:stencil}:{}),points:[],color:rough?'#2467dc':colors.value,...activeTip(e),
           opacity:strokeStyle==='marker'?opacity*.4:opacity,erase:tool==='erase'}
         sample(e);preview(ctx,line)
       }
@@ -525,6 +590,7 @@ function moveInput(e:PointerEvent,deltaX:number,deltaY:number){
     transform.pose=dragPose(start,point,{x,y},handle)
     drawTransform()
   }
+  else if(session)session.move(coords(e))
   else if(sweep)removeObjects(e)
   else if(gesture)moveSelection(e)
   else if(line){
@@ -546,6 +612,14 @@ function endInput(e:PointerEvent){
     transform.pose=dragPose(start,point,coords(e),handle)
     transform.drag=undefined
     drawTransform()
+    return
+  }
+  if(session){
+    const active=session
+    session=undefined
+    const result=active.end(coords(e))
+    if(result&&result!==book.current)commit(result,active===reshape||active===fx&&result.frame===book.current.frame)
+    else paint()
     return
   }
   if(fillPoint){
@@ -576,10 +650,13 @@ function endInput(e:PointerEvent){
   const stroke=line;line=undefined
   hover=e.type==='pointerup'&&e.pointerType!=='touch'?e:undefined
   updateTip()
+  const target=rough
+  rough=undefined
   if(stroke&&stencil&&!clipped(stroke,maskBytes({box:box!,shape},paper),false,paper)){
     paint()
     return
   }
+  if(stroke&&target)return commit(addSketch(book.current,target,stroke),true)
   if(stroke)commit(changeCel(book.current,cel=>{
     const next=[...cel,stroke]
     finishStroke(cel,next,stroke)
@@ -593,6 +670,8 @@ const interacting=setupInput(desk,{
     previewRequest=0
     pointer=-1
     sweep=undefined
+    session?.cancel()
+    session=rough=undefined
     fillPoint=undefined
     line=hover=lastRaw=undefined
     if(transform){
@@ -615,19 +694,22 @@ const interacting=setupInput(desk,{
   penOnly:prefs.penOnly,
   history(redo){if(!transform)button(redo?'redo':'undo').click()},
   canPick:()=>tool==='brush'&&!drag,
-  pick(e){
+  pick:pickInk
+})
+function pickInk(e:PointerEvent){
     const {x,y}=coords(e)
     if(x<0||y<0||x>=paper.width||y>=paper.height)return
     const {project,frame}=book.current
     const pixel=raster(project,frame).getContext('2d')!.getImageData(Math.floor(x),Math.floor(y),1,1).data
-    if(!pixel[3])return status('No color here')
-    colors.applyInk('#'+Array.from(pixel.slice(0,3),v=>v.toString(16).padStart(2,'0')).join(''))
+    const color=sampleInk(pixel)
+    if(!color)return status('No color here')
+    colors.applyInk(color)
     status('Picked '+colors.value)
-  }
-})
+}
 setupPanels(platform.preferences,interacting)
 document.addEventListener('click',e=>{if(interacting())e.stopPropagation()},true)
 document.onkeydown=e=>{
+  if(e.target instanceof HTMLTextAreaElement||e.target instanceof HTMLInputElement&&e.target.type==='text')return
   if(e.target instanceof HTMLSelectElement||interacting()||document.querySelector('dialog[open]')||(e.target instanceof HTMLInputElement&&e.target.type==='number'))return
   if(transform){
     if(e.key==='Escape')button('cancelArea').click()
@@ -651,6 +733,7 @@ document.onkeydown=e=>{
     return
   }
   if(e.ctrlKey||e.metaKey){
+    if(e.key.toLowerCase()==='x'&&box){e.preventDefault();cutArt();return}
     if(e.key.toLowerCase()==='c'&&box){e.preventDefault();copyArt();return}
     if(e.key.toLowerCase()==='v'&&clip){e.preventDefault();pasteArt();return}
     const id=({o:'open',s:'save',z:e.shiftKey?'redo':'undo',y:'redo'} as Record<string,string>)[e.key.toLowerCase()]
@@ -665,6 +748,8 @@ document.onkeydown=e=>{
   if(e.key==='ArrowLeft'||e.key==='ArrowRight')select(book.current.frame+(e.key==='ArrowLeft'?-1:1))
   if((e.key==='Delete'||e.key==='Backspace')&&box){e.preventDefault();deleteArea()}
   if(e.key==='Escape')clearSelection()
+  if(e.key==='+'||e.key==='=')magnify(1.25)
+  if(e.key==='-')magnify(.8)
   if(!e.altKey)toolbox.shortcut(e.key)
 }
 document.onkeyup=e=>{if(e.code==='Space'){space=false;updateTip()}}

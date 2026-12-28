@@ -6,7 +6,7 @@ export type Rect = {x:number,y:number,w:number,h:number}
 // A missing pixel stream clears a rectangle. Otherwise pairs encode count and RGBA.
 export type Patch = Rect & {kind:'patch',behind?:boolean,runs?:number[],rgba?:Uint8ClampedArray}
 export type Cel = (Stroke|Patch)[]
-export type Layer = {name:string,visible:boolean}
+export type Layer = {name:string,visible:boolean,sketch?:boolean}
 export type Frame = {hold:number,cels:Cel[]}
 export type Project = {formatVersion:1|2,width:number,height:number,fps:number,layers:Layer[],frames:Frame[]}
 export type State = {project:Project,frame:number,layer:number}
@@ -55,7 +55,12 @@ export function editLayer(s:State,op:'add'|'delete'|'toggle'):State {
   }
   if(op==='add')layers.push({name:'Ink '+(layers.length+1),visible:true})
   else layers.splice(i,1)
-  layers.forEach((l,j)=>layers[j]={...l,name:'Ink '+(j+1)})
+  // A reference to a layer remains meaningful when a neighboring layer is removed.
+  if(op==='add'){
+    let number=1
+    while(p.layers.some(l=>l.name==='Ink '+number))number++
+    layers[layers.length-1].name='Ink '+number
+  }
   const frames=p.frames.map(f=>({...f,cels:op==='add'?[...f.cels,[]]:f.cels.filter((_,j)=>j!==i)}))
   return {...s,layer:op==='add'?layers.length-1:Math.min(i,layers.length-1),project:{...p,layers,frames}}
 }

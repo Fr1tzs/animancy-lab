@@ -22,10 +22,23 @@ This guide covers the shipped browser editor. Use the [UI glossary](UI-GLOSSARY.
 
 Use the rainbow ring or current color to open **Edit colors**. Choose a hue, drag in the color field, or enter HSV values or a hex code. Compare the preview with the original and choose OK to apply. Save color and Remove manage browser-local favorites. Cancel keeps palette changes but leaves the drawing color unchanged. Recent colors keep up to ten session choices. With finger drawing enabled, hold a finger on artwork with Brush selected to sample its color.
 
+### Illustration tools
+
+- **Blue pencil (P)** draws on a separate bottom layer. Erase or select roughs by choosing that layer. Hide sketches toggles visibility. Fade to opacity applies the current opacity to existing sketch strokes across drawings. Editable saves keep everything. For PNG, GIF and video, Save project offers an unchecked **Include Blue pencil** option that includes even hidden roughs. Quick PNG always excludes roughs.
+- **Blend (U)** pulls pigment across the active layer. Choose Round, Ink or Marker, size and strength. **Soft** in Eraser feathers the edge and remembers its own size and opacity. Pressure changes the tip width.
+- **Eyedropper (I)** samples the visible drawing and returns to Brush. Bucket can take boundaries from a particular named layer while filling the active layer.
+- **Text (T)** lets you type one line, choose a font, size and optional balloon, then tap the page. Tap the caption again and choose Apply to revise it. Raster transformations can flatten captions into pixels. Available typefaces depend on the device.
+- **Shapes (S)** draws a line, rectangle, ellipse or regular polygon with 3–16 sides. Drag to set its bounds. Choose outline, fill or both.
+- **Stamp (D)** places a star, heart or flower. Capture uses the selection or active layer. Change size and rotation above the drawing.
+- **Magic Brush (W)** draws a Trail or Living line across 2–12 drawings. Pulse fill animates color inside the original boundary. Newly generated strokes remain editable. One undo reverses the sequence.
+- **Magic Stamp (A)** spins or pulses a stamp. Import a project or a sequence of PNG, WebP or JPEG images (up to 48 images, 32 MB combined, scaled to 384 px). Adjust speed and loop through the timeline. The source stays in this tab. Placed pixels are saved on each affected frame. Both magic tools extend the timeline if needed.
+- **Zoom (Z)** zooms in on tap. Shift-click zooms out. The + and - keys also work.
+
 ## Select and edit
 
 - Add to, subtract from or invert a selection. The brush, erasers and bucket respect the outline. Use Deselect or Escape to release it.
 - Copy and paste artwork across layers and frames within the same tab. Delete clears selected artwork. Undo and redo are available on the right rail, in Edit and by keyboard.
+- **Cut** (Ctrl/Cmd+X) copies and clears a selection. **Warp** pulls a local patch inside the outline. **Line adjust** bends just the editable line under your pointer. Tap the active option again to move normally.
 - Transform moves, rotates, flips and proportionally scales selected artwork. Drag the corners to resize or the round handle to rotate. Done commits one edit. Cancel discards the preview. Artwork beyond the canvas is cropped when applied.
 
 ## Animate

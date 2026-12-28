@@ -54,7 +54,7 @@ Keep Animancy Lab usable on the first visit. Before adding a control, check whet
 
 - Make actions discoverable through clear labels, recognizable artwork and visible feedback. Provide useful defaults so a first drawing needs no configuration.
 - Prefer dragging the thing being edited. Place contextual controls near it. Avoid nested menus, radial menus and extra dialogs whenever a direct interaction works.
-- Keep similar controls consistent in placement, appearance and behavior. Keep the toolbox to one column without placeholders. Only working features get interactive controls.
+- Keep similar controls consistent in placement, appearance and behavior. Use two tool columns without placeholders, with short labels where space permits. See [the design review](DESIGN-REVIEW.md). Only working features get interactive controls.
 - Preserve legibility and space. Aim for 64–80 px primary buttons, 40–48 px secondary buttons, at least 36 px hit targets, 16 px text and a 14 px text floor on desktop. Reflow or simplify crowded layouts before shrinking controls.
 - Support mouse, pen, touch and keyboard. Pair color with direction, text or shape. Avoid requiring hover or precise pointing.
 - Review changes at desktop and narrow widths. Check that a beginner can find the action, perform it and reverse it without instructions. Verify the drawing area stays steady and the guides never enter saved artwork.
@@ -78,6 +78,10 @@ The [UI terminology glossary](UI-GLOSSARY.md) maps the names used in design disc
 | Onion skin | `src/onion.ts` defines range and falloff. `src/handles.ts` handles input and markers. Rendering and the timeline use the same list of neighbors. Range belongs to the editing session. |
 
 Keep drawing coordinates independent of the chrome. Place borders outside `#desk` so input, cursor and canvas use the same origin. If you add a module, include it in `offline.mjs` and check both builds. A visual change should leave existing projects and exported pixels intact.
+
+## Illustration modules
+
+Keep tool gestures disposable until release. The input dispatcher in main.ts routes gestures to artTools.ts, fxTools.ts or reshape.ts. The geometry in artGeometry.ts, pixel kernels in fxMath.ts and sketch rules in sketch.ts can be tested apart from the browser. Caption patches carry optional editing metadata. Older projects have no sketch flag, so their layers remain ordinary ink. A sketch is a normal editable layer excluded by the export snapshot unless requested. New marks reuse the archive format.
 
 ## Future boundary
 

@@ -1,0 +1,21 @@
+# Studio design review
+
+## Five perspectives
+
+| Perspective | Recommendations and reasons |
+| --- | --- |
+| 1. First-time artist | Name tools where space allows so unfamiliar icons make sense. Show a short action hint when a tool is selected so beginners know what to do next. |
+| 2. Animator | Keep shortcuts and direct dragging to reduce repeated taps. Preserve established timing when opening a file so existing work still plays as intended. |
+| 3. Tablet designer | Put tools in two columns so the common choices fit at a usable size. Show only the active tool's settings to leave the canvas steady when changing tools. |
+| 4. Artwork preservation | Keep sketches separate so erasing a rough need not touch ink. Compare reopened documents with originals so a successful download alone cannot hide data loss. |
+| 5. Performance engineer | Keep costly maths separate from controls so it can move to another language. Reuse unchanged drawings and measure demanding cases to avoid slowing down ordinary pen strokes. |
+
+## Where the proposals conflict
+
+The first-time artist challenges the tablet designer's reliance on icons. The tablet designer points out that long labels can shrink the drawing area. Use short names and a concise action hint. Keep labels reachable on small screens. The animator wants fewer taps, but shortcuts alone exclude touch users. Provide buttons for the same actions.
+
+The preservation reviewer challenges the engineer's reuse of drawings because an edit could leak into another frame. Share immutable content and test independent edits. Keeping every version indefinitely would exhaust tablet memory, so retain the history budget. The engineer's benchmarks cannot reveal how a real stylus feels. Track physical checks separately.
+
+## Decisions
+
+Use the supplied artwork, two columns and contextual top controls. Favor visible verbs and reversible steps. Keep advanced options alongside the selected tool or in a named workspace, never in a chain of menus. Start with ordinary 2D drawing. Only expose 3D controls when an artist chooses to work in 3D. Check keyboard, touch, file preservation and frame timing at phase boundaries.

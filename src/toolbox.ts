@@ -4,9 +4,18 @@ import type {BucketOptions} from './bucket.ts'
 // Add a working tool here to claim a slot, hotkey and status hint together.
 const tools = [
   {id:'brush', label:'Brush', key:'b', hint:'Drag to draw with the current color.'},
+  {id:'pencil', label:'Blue pencil', key:'p', hint:'Draw roughs below your ink. Use the sketch layer to erase.'},
   {id:'erase', label:'Eraser', key:'e', hint:'Drag to erase on the selected layer.'},
   {id:'bucket', label:'Bucket', key:'g', hint:'Tap a connected area to fill it on this layer.'},
+  {id:'blend', label:'Blend', key:'u', hint:'Pull color along the drawing.'},
+  {id:'dropper', label:'Eyedropper', key:'i', hint:'Pick a color from visible artwork.'},
+  {id:'text', label:'Text', key:'t', hint:'Type a caption, then tap the page.'},
+  {id:'shapes', label:'Shapes', key:'s', hint:'Drag to draw a shape.'},
+  {id:'stamp', label:'Stamp', key:'d', hint:'Place a preset or your own drawing.'},
   {id:'select', label:'Select', key:'m', hint:'Drag around artwork on this layer.'},
+  {id:'magic', label:'Magic Brush', key:'w', hint:'Drag to animate marks across drawings.'},
+  {id:'magicStamp', label:'Magic Stamp', key:'a', hint:'Place a sequence of drawings.'},
+  {id:'zoom', label:'Zoom', key:'z', hint:'Tap to zoom in. Hold Shift to zoom out.'},
   {id:'pan', label:'Pan', key:'h', hint:'Drag to move your view. Choose Fit to reset it.'}
 ] as const
 
@@ -24,19 +33,19 @@ function bindToolSlider(preferences:Preferences,input:HTMLInputElement){
   // Never write back to it or an untouched brush could change after reload.
   const shared=read('brush')
   const values={
-    round:read('brush-round',shared),ink:read('brush-ink',shared),
+    pencil:read('pencil',input.id==='size'?'6':'45'),round:read('brush-round',shared),ink:read('brush-ink',shared),
     marker:read('brush-marker',shared),erase:read('erase')
   }
-  let active:BrushStyle|'erase'='round'
+  let active:BrushStyle|'erase'|'pencil'='round'
   input.addEventListener('input',()=>{values[active]=input.value})
   // Write once at the end of a drag to keep slider movement responsive.
   input.addEventListener('change',()=>{
-    preferences.set(key(active==='erase'?active:'brush-'+active),values[active])
+    preferences.set(key(active==='erase'||active==='pencil'?active:'brush-'+active),values[active])
   })
   return (id:ToolId,whole:boolean,style:BrushStyle)=>{
-    input.disabled=id!=='brush'&&(id!=='erase'||whole)
-    if(id==='brush'||id==='erase'){
-      active=id==='brush'?style:'erase'
+    input.disabled=id!=='pencil'&&id!=='brush'&&(id!=='erase'||whole)
+    if(id==='brush'||id==='erase'||id==='pencil'){
+      active=id==='brush'?style:id
       input.value=values[active]
     }
   }
@@ -131,7 +140,16 @@ export function setupToolbox(preferences:Preferences,choose:(id:ToolId)=>void,se
     icon.className = 'art art-'+tool.id
     icon.setAttribute('aria-hidden','true')
     button.setAttribute('aria-label',tool.label)
-    button.append(icon)
+    if(tool.id==='blend'||tool.id==='dropper'){
+      const path=tool.id==='blend'
+        ? '<path fill="#d3b698" d="M3 37L7 26 29 4 36 11 14 33Z"/><path fill="#65849c" d="M3 37L7 26 14 33Z"/><path stroke="white" d="M11 26L30 7"/>'
+        : '<path fill="#c2edff" d="M3 37L6 29 24 11 29 16 11 34Z"/><path fill="#407bae" d="M18 12L22 8 25 10 31 3 Q39 0 38 9L31 16 33 18 29 22Z"/><path fill="#1685ed" d="M5 35L7 29 14 25 15 28Z"/>'
+      icon.innerHTML='<svg viewBox="0 0 40 40" stroke="#34546b" stroke-width="1.5" stroke-linejoin="round">'+path+'</svg>'
+    }
+    const caption=document.createElement('span')
+    caption.className='tool-name'
+    caption.textContent=tool.label
+    button.append(icon,caption)
     grid.append(button)
     return {tool,button}
   })
@@ -143,17 +161,22 @@ export function setupToolbox(preferences:Preferences,choose:(id:ToolId)=>void,se
   const opacity=document.getElementById('opacity') as HTMLInputElement
   const sliders=[size,opacity].map(input=>bindToolSlider(preferences,input))
   const key='animancy-eraser-v1'
+  const soft=document.getElementById('soft')!
+  let feather=preferences.get(key)==='soft'
   let whole=preferences.get(key)==='object'
-  for(const option of [pixels,objects])option.onclick=()=>{
+  for(const option of [pixels,objects,soft])option.onclick=()=>{
+    feather=option===soft
     whole=option===objects
-    preferences.set(key,whole?'object':'pixel')
+    preferences.set(key,feather?'soft':whole?'object':'pixel')
     choose('erase')
   }
   function show(id:ToolId) {
     brush.group.hidden=id!=='brush'
     bucketOptions.hidden=id!=='bucket'
     modes.hidden=id!=='erase'
-    pixels.setAttribute('aria-pressed',String(!whole))
+    pixels.setAttribute('aria-pressed',String(!whole&&!feather))
+    soft.setAttribute('aria-pressed',String(feather))
+    document.getElementById('sketchOptions')!.hidden=id!=='pencil'
     objects.setAttribute('aria-pressed',String(whole))
     for(const showSlider of sliders)showSlider(id,whole,brush.style())
     rectangle.setAttribute('aria-pressed',String(!freehand))
@@ -170,5 +193,5 @@ export function setupToolbox(preferences:Preferences,choose:(id:ToolId)=>void,se
     const tool = tools.find(item=>item.key===key.toLowerCase())
     if(tool)choose(tool.id)
   }
-  return {brush:brush.style,bucket,show,shortcut,freehand:()=>freehand,whole:()=>whole}
+  return {soft:()=>feather,brush:brush.style,bucket,show,shortcut,freehand:()=>freehand,whole:()=>whole}
 }

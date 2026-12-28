@@ -5,7 +5,7 @@ This board tracks the December 27 protocol through Phase 5. See [FEATURES.md](FE
 | Phase | Work | Acceptance check | State |
 | --- | --- | --- | --- |
 | 0 | Shared repository, builds, license inventory, viewport, pen input, layers, history and recovery | Draw with pressure, undo, redo, save, reopen and compare the drawing | Automated checks complete, hardware pending |
-| 1 | Drawing tools, roughs, fills, editable artwork, selection, stamps and animated marks | Finish an illustration and verify undo, responsiveness and reopening | Queued |
+| 1 | Drawing tools, roughs, fills, editable artwork, selection, stamps and animated marks | Finish an illustration and verify undo, responsiveness and reopening | Automated checks complete |
 | 2 | Context controls, palette, guides, project commands, PSD and compositing | Switch tools without losing settings | Queued |
 | 3 | Scenes, timing, keys, camera, sound and output | Export a ten-second short with sound | Queued |
 | 4 | Room and plane prototype first, then placement, objects, lights and animation | Play and export a character moving in a room | Queued |

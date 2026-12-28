@@ -1,3 +1,4 @@
+import {exportArtwork} from './sketch.ts'
 import {fresh,canvasSizes} from './project.ts'
 import type {Platform} from './platform.ts'
 import type {Project,State} from './project.ts'
@@ -28,11 +29,14 @@ export function setupFileCommands(platform:Platform,actions:FileActions){
     dialog.close()
     replaceProject(fresh(canvasSizes[sizes.selectedIndex]),'Untitled')
   }
+  const includeSketch=el('includeSketch') as HTMLInputElement
   const saveMenu=el('saveMenu') as HTMLDialogElement
   let exporting:AbortController|undefined
   el('save').onclick=()=>{
     stop()
     const p=current().project
+    el('sketchExport').hidden=!p.layers.some(l=>l.sketch)
+    includeSketch.checked=false
     const seconds=p.frames.reduce((n,f)=>n+f.hold,0)/p.fps
     el('summary').textContent=p.width+' \u00d7 '+p.height+' · '+p.fps+' FPS · '+seconds.toFixed(2)+' seconds'
     el('exportInfo').textContent='Videos and GIFs use a white background. Save an editable copy to keep your layers.'
@@ -43,8 +47,8 @@ export function setupFileCommands(platform:Platform,actions:FileActions){
   async function saveAnimation(format:'gif'|'mp4'){
     if(exporting)return
     const task=exporting=new AbortController()
-    const p=current().project,info=el('exportInfo')
-    const options=['videoFile','gifFile','projectFile'].map(button)
+    const p=exportArtwork(current().project,includeSketch.checked),info=el('exportInfo')
+    const options=['videoFile','gifFile','savePng','projectFile','includeSketch'].map(button)
     options.forEach(b=>b.disabled=true)
     try{
       info.textContent='Preparing '+format.toUpperCase()+'…'
@@ -73,10 +77,12 @@ export function setupFileCommands(platform:Platform,actions:FileActions){
     }catch{return status('Download failed. Keep this tab open and retry.')}
     status('Download requested · check your files')
   }
-  el('png').onclick=async()=>{
+  el('savePng').onclick=()=>{saveMenu.close();void savePng(includeSketch.checked)}
+  el('png').onclick=()=>savePng(false)
+  async function savePng(include:boolean){
     const {project,frame}=current()
     try{
-      await platform.save(await platform.png(project,frame),'Drawing-'+(frame+1)+'.png')
+      await platform.save(await platform.png(exportArtwork(project,include),frame),'Drawing-'+(frame+1)+'.png')
     }catch{status('Could not export PNG. Please retry.')}
   }
   el('open').onclick=()=>{
