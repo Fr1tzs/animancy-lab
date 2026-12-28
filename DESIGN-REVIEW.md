@@ -19,3 +19,9 @@ The preservation reviewer challenges the engineer's reuse of drawings because an
 ## Decisions
 
 Use the supplied artwork, two columns and contextual top controls. Favor visible verbs and reversible steps. Keep advanced options alongside the selected tool or in a named workspace, never in a chain of menus. Start with ordinary 2D drawing. Only expose 3D controls when an artist chooses to work in 3D. Check keyboard, touch, file preservation and frame timing at phase boundaries.
+
+## Checks against the finished workspace
+
+The novice and tablet reviews agreed that finding a tool should take one choice after opening its menu. Put less frequent tools under Studio, index them by name in Tools & help, and keep drawing controls above the page. The animator's preference for instant access wins for drawing, playback and onion skin. The tradeoff is an extra tap for brushes made in Studio. Presets can still be recalled without replacing existing artwork.
+
+The preservation and performance reviews agreed on using immutable saved marks for replay. A video recording would preserve drawing pauses, but would add storage and work during pen input. Rebuilding the current drawing in layer order lets older projects replay too. The panel describes that order before the artist commits a scene. The hardware checklist remains open because simulated pointer events cannot establish drawing comfort.

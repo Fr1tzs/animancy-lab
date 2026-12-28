@@ -26,7 +26,7 @@ export function splitDrawing(s:State){
   if(f.hold<2||s.project.frames.length>=1000)return s
   const half=Math.floor(f.hold/2)
   const frames=s.project.frames.slice()
-  const {key,tag,...tail}=f
+  const {key,stageKey,tag,note,...tail}=f
   frames.splice(s.frame,1,{...f,hold:half},{...tail,hold:f.hold-half})
   return {...s,frame:s.frame+1,project:{...s.project,frames}}
 }

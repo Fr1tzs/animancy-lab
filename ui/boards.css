@@ -1,0 +1,36 @@
+.boardDialog { width:min(500px,96vw); padding:14px }
+.boardDialog :is(button,input,label,select) { font:inherit; min-height:40px; min-width:0 }
+.boardDialog .boardRow, .boardDialog label { display:flex; align-items:center; flex-wrap:wrap; gap:8px }
+.boardDialog .boardRow { justify-content:space-between; padding-block:6px }
+.boardDialog input[type=checkbox] { width:20px; margin:0 }
+.boardDialog output { overflow-wrap:anywhere }
+#boardStudio { width:min(1024px,96vw) }
+#boardCards {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,256px),1fr));
+  gap:14px;
+  overflow:auto;
+  max-height:60dvh;
+  padding:4px;
+}
+#boardCards article { min-width:0 }
+#boardCards :is(.boardOpen,textarea,canvas) { display:block; width:100%; border-radius:6px }
+#boardCards .boardOpen { white-space:normal; overflow-wrap:anywhere; padding:5px }
+#boardCards canvas { background:white; margin-bottom:6px }
+#boardCards textarea {
+  padding:7px;
+  margin-top:8px;
+  font:16px "Segoe UI",sans-serif;
+  border:1px solid var(--shadow);
+  resize:vertical;
+  user-select:text;
+  -webkit-user-select:text;
+}
+#boardCards .boardRow button { flex:1 }
+#gifStudio :is(input[type=number],select) { font-size:16px; width:86px; padding:4px 8px }
+#flipStudio { width:min(96vw,148dvh); text-align:center }
+#flipPaper { display:block; width:100%; background:white; touch-action:none; cursor:pointer }
+#flipRange { flex:1; min-width:100px; touch-action:none }
+@media(max-width:760px), (max-height:600px){
+  #flipStudio { width:min(96vw,115dvh) }
+}

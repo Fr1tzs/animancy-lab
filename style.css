@@ -13,6 +13,10 @@
 @import "./ui/studio.css";
 @import "./ui/shot.css";
 @import "./ui/stage.css";
+@import "./ui/prism.css";
+@import "./ui/references.css";
+@import "./ui/boards.css";
+@import "./ui/extras.css";
 
 :root {
   --face: #ecf3f9;

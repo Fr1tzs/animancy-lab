@@ -88,7 +88,7 @@ function reshapePixels(start:Point,r:number,dx:number,dy:number){
       if(result[index]!==pixel){changed=true;result[index]=pixel}
     }
     if(!changed)return patch
-    return {kind:'patch',x,y,w,h,...(patch.behind?{behind:true}:{}),...pixelPayload(new Uint8ClampedArray(result.buffer))}
+    return {kind:'patch',x,y,w,h,...(patch.behind?{behind:true}:{}),...(patch.atop?{atop:true}:{}),...pixelPayload(new Uint8ClampedArray(result.buffer))}
   }
 }
 

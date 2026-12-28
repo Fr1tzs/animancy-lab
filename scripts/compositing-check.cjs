@@ -41,7 +41,7 @@ async function checkCompositing(){
         await page.selectOption('#layerBlend','multiply')
         assert.deepEqual(await pixel(450,270),[48,64,48,255])
         await tap('clipBelow')
-        await page.tap('#layerPanel button')
+        await page.locator('#layerPanel').getByRole('button',{name:'Done'}).tap()
       }
       await page.tap('#layers > div:nth-child(2) button:last-child')
       assert.deepEqual(await pixel(450,270),[255,255,255,255],'Hidden parent hides its clipped child')
@@ -65,7 +65,7 @@ async function checkCompositing(){
     await tap('editLayer')
     assert.ok(await page.isChecked('#alphaLock'))
     await tap('alphaLock')
-    await page.tap('#layerPanel button')
+    await page.locator('#layerPanel').getByRole('button',{name:'Done'}).tap()
     assert.deepEqual(await pixel(530,270),[0,0,0,0],'Turning off alpha lock must not reveal hidden strokes')
     await page.tap('#menus > button:first-child')
     const [png]=await Promise.all([page.waitForEvent('download'),tap('png')])

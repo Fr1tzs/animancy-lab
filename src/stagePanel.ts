@@ -42,6 +42,8 @@ export async function importStageModel(room:Stage,file:Pick<File,'name'|'size'|'
 export function setupStagePanel(current:()=>State,commit:(s:State)=>void,paint:()=>void,redraw?:(s:State)=>void){
   const command=document.getElementById('openStage')!
   const track=document.getElementById('stageTrack')!
+  track.setAttribute('aria-controls','stagePanel')
+  track.title='Show or hide the grouped camera, doll, object and room controls'
   const panel=document.createElement('section')
   panel.id='stagePanel'
   panel.setAttribute('aria-labelledby','stageLabel')
@@ -138,6 +140,7 @@ export function setupStagePanel(current:()=>State,commit:(s:State)=>void,paint:(
     const state=current(),room=state.project.stage
     track.hidden=!room
     if(!room)panel.hidden=true
+    track.setAttribute('aria-expanded',String(active()))
     if(panel.hidden||!room)return
     byId('stageKey').textContent=state.project.frames[state.frame].stageKey?'Remove key':'Add key'
     select('stagePlane').value=room.plane.mode
@@ -169,7 +172,8 @@ export function setupStagePanel(current:()=>State,commit:(s:State)=>void,paint:(
     clearRights()
     paint()
   }
-  command.onclick=track.onclick=open
+  command.onclick=open
+  track.onclick=()=>active()?close():open()
   byId('closeStage').onclick=close
   document.getElementById('shot')?.addEventListener('click',()=>{if(active())close()})
   byId('foldStage').onclick=()=>{

@@ -1,3 +1,9 @@
+import {setupReplay} from './replayPanel.ts'
+import {setupSoundboard} from './soundboardPanel.ts'
+import {setupBoards} from './boardsPanel.ts'
+import {setupStickers} from './stickerPanel.ts'
+import {setupReferences} from './referencePanel.ts'
+import {setupPrism} from './prismPanel.ts'
 import {setupStagePanel} from './stagePanel.ts'
 import {previewStage,planeContact} from './viewport.ts'
 import {setupAudio} from './audio.ts'
@@ -81,6 +87,7 @@ const stagePanel=setupStagePanel(()=>book.current,commit,paint,s=>previewStage(c
 for(const id of ['openStage','stageTrack']){
   el(id).addEventListener('click',()=>{
     stop()
+    if(id==='stageTrack'&&stagePanel.active())return
     clearSelection()
     if(shot.inCamera())button('myView').click()
     setTool('brush')
@@ -89,6 +96,28 @@ for(const id of ['openStage','stageTrack']){
 const sound=setupAudio(()=>book.current,commit,status)
 const shot=setupShot(()=>book.current,commit,paint)
 const guides=setupGuides(platform.preferences)
+el('commands-Studio').addEventListener('click',stop,true)
+setupReplay(()=>book.current,commit)
+setupSoundboard(()=>book.current,commit)
+setupBoards(()=>book.current,commit,select,status)
+setupStickers(()=>book.current,commit,captureRegion,patch=>{
+  if(shot.inCamera())button('myView').click()
+  setTool('select')
+  const s=book.current,base=s.project.frames[s.frame].cels[s.layer]
+  showPlaced(changeCel(s,()=>base.concat(patch)),patch,undefined,{base,ops:[patch],preview:patch})
+},()=>!!box)
+setupReferences(()=>book.current,commit,status)
+setupPrism(()=>book.current,commit,(style,size,opacity,color)=>{
+  setTool('brush')
+  document.querySelector<HTMLButtonElement>('#brushStyles button[value='+style+']')!.click()
+  colors.applyInk(color)
+  for(const id of ['size','opacity']){
+    const input=field(id)
+    input.value=String(id==='size'?size:opacity)
+    input.dispatchEvent(new Event('input'))
+    input.dispatchEvent(new Event('change'))
+  }
+},()=>({style:toolbox.brush(),size:+field('size').value,opacity:+field('opacity').value,color:colors.value}))
 const studio=setupStudio(()=>book.current,commit,platform.preferences)
 const art=setupArtTools(el('artOptions'),platform.preferences,{
   current:()=>book.current,commit:commitArt,selection:currentArea,color:()=>colors.value,status,applyInk:colors.applyInk

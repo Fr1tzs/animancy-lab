@@ -1,3 +1,4 @@
+import {continueDrawing} from './project.ts'
 import type {Nib,Patch,Rect,Sample,State,Stroke} from './project.ts'
 import {pixelPayload} from './selection.ts'
 import {nibPoint} from './strokes.ts'
@@ -158,7 +159,7 @@ export function animateMarks(state:State,count:number,make:(index:number)=>Strok
   const frames=project.frames.slice()
   let formatVersion=project.formatVersion
   for(let i=0;i<count;i++){
-    const target=project.frames[frame+i]??{...project.frames.at(-1)!,hold:1}
+    const target=project.frames[frame+i]??continueDrawing(project)
     const cels=target.cels.slice()
     const mark=make(i)
     if('kind' in mark)formatVersion=2

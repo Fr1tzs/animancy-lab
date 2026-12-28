@@ -61,16 +61,22 @@ function covers(p:Patch,x:number,y:number){
 // remove distant ink, and a second pass over the same spot must not dig deeper.
 function front(cel:Cel,x:number,y:number,size:typeof defaultSize){
   if(x<0||y<0||x>=size.width||y>=size.height)return -1
+  // Destination-over puts each new Behind mark below everything present
+  // at that instant. An opaque cut ends the search for earlier artwork.
+  let behind=-1
   for(let i=cel.length-1;i>=0;i--){
     const op=cel[i]
     if('kind' in op){
-      if(!op.behind&&covers(op,x,y))return -1
-    }else if(touches(op,x,y)){
-      if(!op.erase)return i
-      if(op.opacity===1)return -1
+      if(!covers(op,x,y))continue
+      if(op.behind){behind=-1;continue}
+      return op.rgba||op.runs?-1:behind
     }
+    if(!touches(op,x,y))continue
+    if(op.behind){behind=i;continue}
+    if(!op.erase)return i
+    if(op.opacity===1)return behind
   }
-  return -1
+  return behind
 }
 export function objectSweep(cel:Cel,mask?:Uint8Array,remainder?:(line:Stroke)=>Stroke|undefined,size=defaultSize){
   const removed=new Set<number>()

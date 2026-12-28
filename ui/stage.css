@@ -30,3 +30,7 @@
 @media (max-width:760px){
   #stagePanel { right:6px }
 }
+
+#stageTrack::before { content:'▸' }
+#stageTrack[aria-expanded=true]::before { content:'▾' }
+#timeline #stageTrack[aria-expanded=true] { background:#c5eeff;box-shadow:var(--active) }

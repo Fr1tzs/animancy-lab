@@ -1,4 +1,4 @@
-import {changeCel,type Patch,type State} from './project.ts'
+import {continueDrawing,changeCel,type Patch,type State} from './project.ts'
 import {containsPoint,type Point} from './selection.ts'
 
 export const captionFonts=['sans-serif','serif','monospace','cursive'] as const
@@ -78,7 +78,6 @@ export function inkBox(data:Uint8ClampedArray,width:number){
 export function stampSequence(state:State,patches:(Patch|undefined)[],holds:number[],sourceFps:number,speed:number,loop:boolean){
   const {project,frame,layer}=state
   const frames=project.frames.slice()
-  const start=frames[frame]
   let duration=0
   const ends=holds.map(count=>duration+=count)
   const rate=sourceFps*speed/project.fps
@@ -89,7 +88,7 @@ export function stampSequence(state:State,patches:(Patch|undefined)[],holds:numb
   // remaining drawings if the existing sequence is longer than the stamp.
   for(let i=frame;elapsed<duration||(loop&&i<project.frames.length);i++){
     if(i>=1000)return
-    const current=frames[i]??{...start,hold:1}
+    const current=frames[i]??continueDrawing(project)
     const source=ends.findIndex(end=>end>elapsed%duration)
     const patch=patches[source]
     const cels=current.cels.slice()

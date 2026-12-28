@@ -1,0 +1,27 @@
+#commands-Studio { max-height:calc(100dvh - 142px); overflow-y:auto }
+dialog.studioExtra {
+  width:min(570px,94vw);
+  max-height:90dvh;
+  overflow:auto;
+  color:var(--dark);
+  padding:18px;
+}
+.studioExtra :is(h2,p) { margin:0 0 12px }
+.studioExtra footer, .soundChoice {
+  display:flex; gap:8px; align-items:center; flex-wrap:wrap; justify-content:space-between;
+}
+.studioExtra button { min-height:42px; padding:6px 13px }
+.studioExtra output { display:block; margin:12px 0; min-height:1.2em }
+.stickerGrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(104px,1fr)); gap:12px }
+.stickerGrid > div { display:grid; gap:4px }
+.stickerGrid canvas { width:100%; height:85px; object-fit:contain }
+.stickerGrid button:first-child { background:#fff }
+.soundChoice { padding:7px 0; border-top:1px solid var(--shadow) }
+.soundChoice strong { flex:1; min-width:105px; overflow-wrap:anywhere }
+#replayPaper { width:100%; background:white; box-shadow:var(--sunken) }
+#replayPosition { width:100% }
+#replayPanel label { display:inline-flex; align-items:center; min-height:42px; gap:6px }
+@media(max-width:850px) {
+  #menus:has(#selectionActions button:not([hidden])) > button { padding-inline:4px }
+  #menus #selectionActions button { padding-inline:4px }
+}

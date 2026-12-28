@@ -1,3 +1,4 @@
+import type {MadeBrush} from './brushMaker.ts'
 import type {Stage,StagePose} from './stage.ts'
 import type {SoundClip} from './audio.ts'
 import type {ShotKey} from './keyframes.ts'
@@ -9,9 +10,9 @@ export type Rect = {x:number,y:number,w:number,h:number}
 // A missing pixel stream clears a rectangle. Otherwise pairs encode count and RGBA.
 export type Patch = Rect & {kind:'patch',atop?:boolean,behind?:boolean,runs?:number[],rgba?:Uint8ClampedArray}
 export type Cel = (Stroke|Patch)[]
-export type Layer = {folder?:string,locked?:boolean,name:string,visible:boolean,sketch?:boolean,clipBelow?:boolean,alphaLock?:boolean,blend?:'normal'|'multiply'|'screen'|'overlay'}
-export type Frame = {stageKey?:StagePose,key?:ShotKey,scene?:string,tag?:string,hold:number,cels:Cel[]}
-export type Project = {stage?:Stage,audio?:SoundClip[],formatVersion:1|2,width:number,height:number,fps:number,layers:Layer[],frames:Frame[]}
+export type Layer = {folder?:string,locked?:boolean,name:string,visible:boolean,reference?:boolean,sketch?:boolean,clipBelow?:boolean,alphaLock?:boolean,blend?:'normal'|'multiply'|'screen'|'overlay'}
+export type Frame = {note?:string,stageKey?:StagePose,key?:ShotKey,scene?:string,tag?:string,hold:number,cels:Cel[]}
+export type Project = {sounds?:SoundClip[],brushes?:MadeBrush[],stickers?:Patch[],stage?:Stage,audio?:SoundClip[],formatVersion:1|2,width:number,height:number,fps:number,layers:Layer[],frames:Frame[]}
 export type State = {project:Project,frame:number,layer:number}
 
 export const defaultSize={width:1920,height:1080}
@@ -31,10 +32,17 @@ export function changeCel(s:State,fn:(cel:Cel)=>Cel):State {
   const formatVersion=cels[s.layer].some(op=>'kind' in op)?2:s.project.formatVersion
   return {...s,project:{...s.project,frames,formatVersion}}
 }
+// Generated frames inherit the final drawing and scene only. Copying timing
+// metadata here would silently insert keys or notes into a new animation.
+export function continueDrawing(p:Project):Frame{
+  const last=p.frames[p.frames.length-1]
+  return {hold:1,cels:last.cels,...(last.scene?{scene:last.scene}:{})}
+}
 export function editFrame(s:State,op:'blank'|'copy'|'delete'|'left'|'right'|'hold',hold=1):State {
   const p=s.project,frames=p.frames.slice(),i=s.frame
   let frame=i
   if(op==='blank'||op==='copy'){
+    if(frames.length>=1000)return s
     frame++
     frames.splice(frame,0,op==='copy'?frames[i]:{...(frames[i].scene?{scene:frames[i].scene}:{}),hold:1,cels:p.layers.map(()=>[])})
   }else if(op==='delete'){
@@ -51,7 +59,7 @@ export function editFrame(s:State,op:'blank'|'copy'|'delete'|'left'|'right'|'hol
 }
 export function editLayer(s:State,op:'add'|'delete'|'toggle'):State {
   const p=s.project,layers=p.layers.slice(),i=s.layer
-  if(op==='delete'&&layers.length===1)return s
+  if(op==='delete'&&layers.length===1||op==='add'&&layers.length>=24)return s
   if(op==='toggle'){
     layers[i]={...layers[i],visible:!layers[i].visible}
     return {...s,project:{...p,layers}}
@@ -94,8 +102,15 @@ function retainedBytes(from:Project,to:Project){
   const removed=from.frames.filter(f=>!keep.has(f))
   let bytes=128+from.frames.length*8
   // Settings edits share the same encoded sound. Charge only removed audio.
-  if(from.audio!==to.audio)for(const clip of from.audio??[]){
-    if(!to.audio?.some(next=>next.pcm===clip.pcm))bytes+=clip.pcm.length*2
+  if(from.audio!==to.audio||from.sounds!==to.sounds){
+    const retained=new Set([...(to.audio??[]),...(to.sounds??[])].map(clip=>clip.pcm))
+    for(const clip of [...(from.audio??[]),...(from.sounds??[])]){
+      if(!retained.has(clip.pcm))bytes+=clip.pcm.length*2
+      retained.add(clip.pcm)
+    }
+  }
+  if(from.stickers!==to.stickers)for(const sticker of from.stickers??[]){
+    if(!to.stickers?.includes(sticker))bytes+=sticker.rgba?.byteLength??(sticker.runs?.length??0)*8
   }
   if(!removed.length)return bytes
   const old=new Set(from.frames)

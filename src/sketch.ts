@@ -21,19 +21,29 @@ export function sketchTarget(s:State):State|undefined{
   const layer=p.layers.findIndex(l=>l.sketch)
   if(layer!==-1)return p.layers[layer].visible?{...s,layer}:undefined
   if(p.layers.length>=24)return
-  const layers=[{name:'Blue pencil',visible:true,sketch:true},...p.layers]
-  const frames=p.frames.map(f=>({...f,cels:[[],...f.cels]}))
-  return {...s,layer:0,project:{...p,layers,frames}}
+  // Place roughs above imported references, but below the artist's ink.
+  const layers=p.layers.slice()
+  let at=0
+  while(layers[at]?.reference)at++
+  layers.splice(at,0,{name:'Blue pencil',visible:true,sketch:true})
+  const frames=p.frames.map(f=>{
+    const cels=f.cels.slice()
+    cels.splice(at,0,[])
+    return {...f,cels}
+  })
+  return {...s,layer:at,project:{...p,layers,frames}}
 }
 
 export function addSketch(s:State,target:State,line:Stroke):State{
   const {project,frame,layer}=target
   const frames=project.frames.slice()
   const cels=frames[frame].cels.slice()
-  cels[layer]=[...cels[layer],line]
+  const sketchLayer=project.layers[layer]
+  if(sketchLayer.locked||sketchLayer.alphaLock&&!cels[layer].length)return s
+  cels[layer]=[...cels[layer],sketchLayer.alphaLock?{...line,atop:true}:line]
   frames[frame]={...frames[frame],cels}
   // Return to the artist's layer, including after inserting a new bottom layer.
-  return {...s,layer:s.layer+project.layers.length-s.project.layers.length,project:{...project,frames}}
+  return {...s,layer:s.layer+(layer<=s.layer?project.layers.length-s.project.layers.length:0),project:{...project,frames}}
 }
 
 // Export filters visibility in a temporary snapshot. Editable files always

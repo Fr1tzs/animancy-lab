@@ -1,8 +1,9 @@
+import {validBrushes} from './brushMaker.ts'
 import {validStage,validPose} from './stage.ts'
 import {validAudio} from './audio.ts'
 import {validKey} from './keyframes.ts'
 import {canvasSizes} from './project.ts'
-import type {Project,Cel} from './project.ts'
+import type {Project,Cel,Patch} from './project.ts'
 
 export function parseProject(json:string):Project {
   const data=JSON.parse(json)
@@ -18,16 +19,26 @@ function validateProject(p:Project,binary=false){
   check(canvasSizes.some(size=>size.width===p.width&&size.height===p.height)&&range(p.fps,1,60))
   const label=(value:unknown)=>value===undefined||typeof value==='string'&&value.length<=64
   if(p.stage!==undefined)check(validStage(p.stage))
+  if(p.sounds!==undefined)check(validAudio(p.sounds))
   if(p.audio!==undefined)check(validAudio(p.audio))
   check(Array.isArray(p.layers)&&range(p.layers.length,1,24))
-  for(const l of p.layers)check(label(l.folder)&&(l.locked===undefined||typeof l.locked==='boolean')&&(l.blend===undefined||['normal','multiply','screen','overlay'].includes(l.blend))&&
+  for(const l of p.layers)check(label(l.folder)&&(l.reference===undefined||typeof l.reference==='boolean')&&(l.locked===undefined||typeof l.locked==='boolean')&&(l.blend===undefined||['normal','multiply','screen','overlay'].includes(l.blend))&&
     (l.clipBelow===undefined||typeof l.clipBelow==='boolean')&&(l.alphaLock===undefined||typeof l.alphaLock==='boolean')&&(l.sketch===undefined||typeof l.sketch==='boolean')&&typeof l.visible==='boolean'&&typeof l.name==='string'&&l.name.length<=64)
   check(Array.isArray(p.frames)&&range(p.frames.length,1,1000))
+  if(p.brushes!==undefined)check(validBrushes(p.brushes))
+  if(p.stickers!==undefined){
+    check(Array.isArray(p.stickers)&&p.stickers.length<=12)
+    check(p.stickers.every(item=>item?.kind==='patch'&&!!(item.rgba||item.runs)&&!item.atop&&!item.behind))
+    check(p.stickers.reduce((sum,item)=>sum+item.w*item.h,0)<=4194304)
+  }
   for(const f of p.frames){
+    if(f.note!==undefined)check(typeof f.note==='string'&&f.note.length<=180)
     if(f.stageKey!==undefined)check(!!p.stage&&validPose(f.stageKey))
     check(label(f.scene)&&label(f.tag)&&(f.key===undefined||validKey(f.key)))
     check(range(f.hold,1,120)&&Array.isArray(f.cels)&&f.cels.length===p.layers.length)
-    for(const cel of f.cels){
+    // Stored stickers share the exact patch format and validation with pasted art.
+    const cels=p.stickers&&f===p.frames[0]?[...f.cels,p.stickers]:f.cels
+    for(const cel of cels){
       check(Array.isArray(cel))
       if(checked.has(cel))continue
       checked.add(cel)
@@ -75,23 +86,27 @@ function validateProject(p:Project,binary=false){
 export type Asset=Cel[number]
 export type Archive={
   formatVersion:3,width:number,height:number,fps:number,layers:Project['layers'],
-  stage?:Project['stage'],audio?:Project['audio'],
+  sounds?:Project['sounds'],brushes?:Project['brushes'],stickers?:number[],stage?:Project['stage'],audio?:Project['audio'],
   frames:(Omit<Project['frames'][number],'cels'>&{cels:number[]})[],drawings:number[][]
 }
 export function archiveProject(p:Project){
   const drawings:number[][]=[],assets:Asset[]=[]
   const ids=new Map<Cel,number>(),operations=new Map<Asset,number>()
+  function assetId(op:Asset){
+    if(!operations.has(op))operations.set(op,assets.push(op)-1)
+    return operations.get(op)!
+  }
   function identify(cel:Cel){
     if(!ids.has(cel)){
       ids.set(cel,drawings.length)
-      drawings.push(cel.map(op=>{
-        if(!operations.has(op))operations.set(op,assets.push(op)-1)
-        return operations.get(op)!
-      }))
+      drawings.push(cel.map(assetId))
     }
     return ids.get(cel)!
   }
   const index:Archive={formatVersion:3,width:p.width,height:p.height,fps:p.fps,layers:p.layers,
+    ...(p.sounds?{sounds:p.sounds}:{}),
+    ...(p.brushes?{brushes:p.brushes}:{}),
+    ...(p.stickers?{stickers:p.stickers.map(assetId)}:{}),
     ...(p.stage?{stage:p.stage}:{}),
     ...(p.audio?{audio:p.audio}:{}),
     frames:p.frames.map(({cels,...timing})=>({...timing,cels:cels.map(identify)})),drawings}
@@ -108,7 +123,13 @@ export function restoreArchive(index:Archive,assets:Asset[]):Project{
   const drawings=index.drawings.map(ids=>ids.map(id=>entry(assets,id)))
   const frames=index.frames.map(({cels,...timing})=>({...timing,cels:cels.map(id=>entry(drawings,id))}))
   return validateProject({formatVersion:assets.some(op=>'kind' in op)?2:1,
-    width:index.width,height:index.height,fps:index.fps,layers:index.layers,frames,...(index.stage!==undefined?{stage:index.stage}:{}),...(index.audio!==undefined?{audio:index.audio}:{})},true)
+    ...(index.sounds!==undefined?{sounds:index.sounds}:{}),
+    ...(index.brushes!==undefined?{brushes:index.brushes}:{}),
+    ...(index.stickers!==undefined?{stickers:index.stickers.map(id=>entry(assets,id) as Patch)}:{}),
+    ...(index.stage!==undefined?{stage:index.stage}:{}),
+    ...(index.audio!==undefined?{audio:index.audio}:{}),
+    width:index.width,height:index.height,fps:index.fps,layers:index.layers,frames
+  },true)
 }
 
 // Ordinary projects stay readable JSON. Dense RGBA payloads follow a length-prefixed

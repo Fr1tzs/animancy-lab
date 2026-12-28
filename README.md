@@ -98,3 +98,7 @@ After `node offline.mjs`, run `node scripts/ink-check.cjs` and `node scripts/pla
 ## Room checks
 
 Run the room, plane and stage-panel browser checks after building Animancy.html. Test an angled World drawing and a keyed run with Final selected, then compare with Guide. On a physical tablet, compare both preview detail settings and confirm that the Pencil tip tracks the projected brush.
+
+## Studio checks
+
+After generating Animancy.html run the prism, references, boards and extras checks in scripts. They use local fixtures. Confirm that placed art and timing survive reopening, the storyboard PNG has translucent art and opaque labels, a silent replay can be inserted and undone, and a sound cue is included in MP4. Check [the hardware list](ROADMAP.md#hardware-checks) separately.

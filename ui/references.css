@@ -1,0 +1,18 @@
+#referencePanel {
+  position:fixed; z-index:6; right:clamp(6px,5vw,86px); top:clamp(90px,15vh,164px);
+  width:min(340px,95vw); max-height:78dvh; padding:10px;
+  overflow:auto; overscroll-behavior:contain;
+  border-radius:14px; background:var(--panel); box-shadow:var(--edge),0 5px 12px #16305433;
+}
+#referencePanel.dockLeft { left:clamp(6px,9vw,154px); right:auto }
+#referencePanel :is(div,label) { display:flex; align-items:center; gap:6px; margin:4px 0 }
+#referencePanel :is(button,select,input) { min-width:0; min-height:38px; font:inherit; padding:3px 7px }
+#referencePanel strong,#referencePanel select,#referencePanel input[type=range] { flex:1 }
+#referencePanel select { border:1px solid var(--shadow); border-radius:6px; color:inherit }
+#referencePanel input[type=number] { width:61px }
+#referencePanel input[type=checkbox] { width:20px }
+#referencePanel fieldset { border:0; min-width:0; padding:0; margin:0 }
+#referencePanel small { display:block; font-size:14px; padding:5px; line-height:1.35 }
+#referencePreview { width:100%; background:var(--dither),white; border-radius:8px }
+#referencePlace { width:100%; font-weight:bold }
+@media(max-width:490px) { #referencePanel.dockLeft { left:4px } }

@@ -21,6 +21,11 @@ const menus: Menu[] = [
     ['copy','Duplicate frame'], ['remove','Delete frame'], null,
     ['addLayer','Add layer'], ['removeLayer','Delete selected layer']
   ]],
+  ['Studio', [
+    ['effects','Effects & line wobble'], ['brushMaker','Brush maker'], ['references','Reference board'], null,
+    ['stickers','Sticker book'], ['soundboard','Soundboard'], null, ['storyboard','Storyboard'],
+    ['gifMaker','GIF maker'], ['flipbook','Flipbook'], ['replay','Process replay']
+  ]],
   ['Colors', [['paletteIcon','Edit colors…']]]
 ]
 
@@ -44,7 +49,7 @@ export function setupMenus(){
         key.textContent = shortcut
         cmd.append(key)
       }
-      const direct = ['openStage','shot','audio','scenes','importPsd','guides','flipView','layerSettings'].includes(id)||id==='newProject'||id==='penOptions'||id==='recover'||id==='open'||id==='png'||id==='rotate'
+      const direct = name==='Studio'||['openStage','shot','audio','scenes','importPsd','guides','flipView','layerSettings'].includes(id)||id==='newProject'||id==='penOptions'||id==='recover'||id==='open'||id==='png'||id==='rotate'
       if(direct)cmd.id = id
       const target = direct?cmd:document.getElementById(id) as HTMLButtonElement
       if(!target)throw Error('Menu target is missing: '+id)

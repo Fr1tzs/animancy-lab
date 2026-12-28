@@ -116,3 +116,11 @@ scenes.ts groups consecutive scene names. Unmarked drawings default to Scene 1. 
 ## Room projection
 
 Stage data and interpolation live in stage.ts. Keep mesh validation separate from file selection. space.ts computes projection and its inverse from the same pose. viewport.ts isolates transient onions and preview buffers from full-quality shot output. room.ts and models.ts draw the geometry. Never bake the camera into saved strokes. The scene shares one drawing plane, so a change of placement also moves existing ink. Test an angled plane in both directions before changing projection.
+
+## Studio extras
+
+Keep each operation in the module named for the feature. Its panel translates clicks, taps and local media into data. Pure modules such as references.ts, prism.ts and replay.ts accept explicit inputs and return results without a browser. Attach new commands once through menus.ts, main.ts and the standalone module list. Use platform methods for downloads. Add a local browser check alongside a small unit test.
+
+Archive v3 keeps optional notes, brushes, sound cues and sticker references. An absent field means the older project has no such items. Sticker IDs share validated pixel assets with drawing operations. Store placed reference pixels only. Never serialize local media URLs or retain hidden recordings. A new scene uses explicit timing and keys. When extending artwork with a tool, use continueDrawing to avoid carrying notes and keys into the extension.
+
+Preserve operation identity where possible. Effects transform copies and never mutate history. Replays share finished layers and cap intermediate operation lists. Previews and exports sample the 2D camera after the room. GIF range exports sample keys before trimming the timeline to avoid losing an off-screen key.

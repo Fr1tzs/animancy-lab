@@ -6,7 +6,7 @@ export type SoundClip={name:string,start:number,fadeIn:number,fadeOut:number,lev
 export const soundRate=48000
 const soundSeconds=30,trackLimit=4,mixLimit=120
 const pcmSamples=(pcm:string)=>(pcm.length*3/4-(pcm.endsWith('==')?2:pcm.endsWith('=')?1:0))/2
-const clipTime=(pcm:string)=>pcmSamples(pcm)/soundRate
+export const clipTime=(pcm:string)=>pcmSamples(pcm)/soundRate
 export function validAudio(value:unknown):boolean{
   if(!Array.isArray(value)||value.length>trackLimit)return false
   return value.every((clip:SoundClip)=>{

@@ -285,3 +285,19 @@ Small screens scroll scene tabs horizontally. Return to My View exits the camera
 ## 3D Set
 
 **3D Set** is both the Animation command and the grouped timeline entry for the room. **Camera**, **Pose Doll**, **Objects** and **Environment** are tabs in its floating panel. **Collapse** keeps drawing available on narrow screens. **Done** closes the panel. The **drawing plane** holds the layered artwork and onion skins. **Guide** and **Final** control room visibility in output. A **set key** records camera, prop and doll together, independently of the 2D camera.
+
+## Studio menu
+
+**Studio** groups the extras in a single list, also indexed by **Tools & help**. The floating **Reference board** stays open for tracing. Its dock button changes sides. The other workspaces open one at a time and scroll on shorter screens.
+
+| Name | Controls and purpose |
+| --- | --- |
+| Effects & line wobble | Layer preview, effect preset, strength, drawing range and Apply effect |
+| Brush maker | Named preset, brush style, size, opacity, color, stroke preview, Replace stroke and Use brush |
+| Reference board | Source list, video position and step controls, drawing count, opacity, Green screen, Threshold and Place for tracing |
+| Sticker book | Grid of saved cutouts, save selection or layer artwork, place and remove |
+| Soundboard | Listen, Add here, Save sound, Remove and Sound and recording |
+| Storyboard | Drawing cards, notes, Earlier and Later, page controls, Add drawing, 50% artwork opacity and PNG export |
+| GIF maker | First and last drawing, speed, sketch inclusion and export |
+| Flipbook | Review page, scrubber, previous, next, play and Edit drawing |
+| Process replay | Drawing preview, step slider, speed, Save GIF and Add as new scene |
